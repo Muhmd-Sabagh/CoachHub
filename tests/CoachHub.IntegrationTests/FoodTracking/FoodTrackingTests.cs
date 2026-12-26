@@ -152,6 +152,71 @@ public sealed class FoodTrackingTests(CoachHubSqlApiFactory factory) : IClassFix
         Assert.Equal(HttpStatusCode.Conflict, (await admin.DeleteAsync($"/api/v1/nutrition/foods/{setup.Bread.Id}")).StatusCode);
     }
 
+    /// <summary>
+    /// The gym coach's trial (2026-12-26): a swap after logging the meal added the alternative to the planned food, and one
+    /// swapped food made the whole meal count as eaten.
+    /// </summary>
+    [Fact]
+    public async Task Swaps_replace_the_planned_food_and_a_meal_is_logged_only_when_every_food_is()
+    {
+        var setup = await SetUpAsync();
+        // Lunch gets a second food, in place, so the version stays the same.
+        var edit = Edit(setup.Plan);
+        var variant = edit.Variants.Single();
+        var lunchInput = variant.Meals.Last();
+        var breadRow = Guid.NewGuid();
+        var plan = await ReadAsync<DietPlanResponse>(await setup.Coach.PutAsJsonAsync($"/api/v1/diet-plans/{setup.Plan.Id}/revisions/current", edit with
+        {
+            Variants = [variant with { Meals = [variant.Meals.First(), lunchInput with
+                { FoodItems = [.. lunchInput.FoodItems, new(breadRow, setup.Bread.Id, 60, 1, null)] }] }]
+        }));
+        var (breakfast, lunch) = (plan.Variants[0].Meals[0], plan.Variants[0].Meals[1]);
+        var chickenRow = lunch.FoodItems[0].Id;
+        var day = $"/api/v1/me/nutrition/days/{Today:yyyy-MM-dd}";
+        Task<NutritionDayResponse> DayAsync() => setup.Portal.GetFromJsonAsync<NutritionDayResponse>(day)!;
+        async Task<FoodLogEntryResponse> LogAsync(Guid row, Guid? swap = null, decimal? quantity = null) => await ReadAsync<FoodLogEntryResponse>(
+            await setup.Portal.PostAsJsonAsync("/api/v1/me/nutrition/entries", new FoodLogEntryInput(Today, MealType.Lunch,
+                PlannedMealFoodItemId: row, ReplacementOptionId: swap, Quantity: quantity)));
+        async Task ExpectAsync(bool breakfastLogged, bool lunchLogged, params string[] foods)
+        {
+            var now = await DayAsync();
+            Assert.Equal((breakfastLogged, lunchLogged), (now.Plan!.Meals[0].IsLogged, now.Plan.Meals[1].IsLogged));
+            Assert.Equal((breakfastLogged ? 1 : 0) + (lunchLogged ? 1 : 0), now.Summary.CompletedMeals);
+            Assert.Equal(foods.Order(), now.Entries.Select(x => x.NameEn.Split(' ')[0]).Order());
+        }
+        var turkey = (await setup.Portal.GetFromJsonAsync<FoodAlternativeResponse[]>($"{day}/foods/{chickenRow}/alternatives"))![0].OptionId;
+
+        // One swapped food of two is not the meal; the rest is added beside the swap.
+        await LogAsync(chickenRow, turkey);
+        await ExpectAsync(false, false, "Turkey");
+        await ReadAsync<NutritionDayResponse>(await setup.Portal.PostAsync($"{day}/meals/{lunch.Id}/log", null));
+        await ExpectAsync(false, true, "Turkey", "Bread");
+        Assert.Equal(HttpStatusCode.Conflict, (await setup.Portal.PostAsync($"{day}/meals/{lunch.Id}/log", null)).StatusCode);
+
+        // Changing one's mind replaces the entry, whichever way.
+        await LogAsync(chickenRow);
+        await ExpectAsync(false, true, "Chicken", "Bread");
+        await LogAsync(chickenRow, turkey);
+        await LogAsync(breadRow, quantity: 30);
+        await ExpectAsync(false, true, "Turkey", "Bread");
+        Assert.Equal(30m, (await DayAsync()).Entries.Single(x => x.PlannedMealFoodItemId == breadRow).Quantity);
+
+        // Without one of its foods the meal is no longer complete.
+        (await setup.Portal.DeleteAsync($"/api/v1/me/nutrition/entries/{(await DayAsync()).Entries.Single(x => x.PlannedMealFoodItemId == breadRow).Id}")).EnsureSuccessStatusCode();
+        await ExpectAsync(false, false, "Turkey");
+
+        // Option A eaten, then option B chosen: choosing deletes nothing, logging B replaces A.
+        await ReadAsync<NutritionDayResponse>(await setup.Portal.PostAsync($"{day}/meals/{breakfast.Id}/log", null));
+        await ExpectAsync(true, false, "Turkey", "Eggs");
+        await ReadAsync<NutritionDayResponse>(await setup.Portal.PutAsJsonAsync(day + "/choices",
+            new NutritionDayChoicesInput(null, [new MealOptionChoiceInput(breakfast.Id, breakfast.Options[1].Id)])));
+        await ExpectAsync(false, false, "Turkey", "Eggs");
+        await ReadAsync<NutritionDayResponse>(await setup.Portal.PostAsync($"{day}/meals/{breakfast.Id}/log", null));
+        await ExpectAsync(true, false, "Turkey", "Yogurt");
+        await LogAsync(breakfast.FoodItems[0].Id);
+        Assert.Equal(["Eggs", "Turkey"], (await DayAsync()).Entries.Select(x => x.NameEn.Split(' ')[0]).Order());
+    }
+
     [Fact]
     public async Task Choices_and_logged_meals_carry_over_to_a_mid_day_new_version()
     {

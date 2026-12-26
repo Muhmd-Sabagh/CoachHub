@@ -23,7 +23,7 @@
 | Exact vs flexible alternatives | **Exact:** the client gets the quantity the coach set. **Flexible:** the quantity is calculated to match the original food, by calories or its dominant macro per the coach's replacement rule (§49). A quantity the coach sets overrides the calculation. |
 | Which variant counts for a day | The client picks the variant per day (default: the first). Meal options are picked the same way (default: the first). |
 | Daily adherence | Calories, protein, carbohydrates and fat are each scored 100 − \|actual − target\| / target × 100, never below 0, then averaged. The target is the version's targets, falling back to the planned food for any value not set. |
-| Completed day | Every meal of the day's plan has been logged, as planned, swapped, or via its chosen option. |
+| Completed day | Every meal of the day's plan has been logged: every food of its chosen option has an entry, as planned or swapped (since 2026-12-26; one entry used to be enough). |
 
 ## Delivered
 
@@ -66,7 +66,7 @@
   | `GET days/{date}` | The day's plan, diary and summary |
   | `PUT days/{date}/choices` | Choose the variant and meal options |
   | `GET days/{date}/foods/{plannedFoodId}/alternatives` | Change Food: only the permitted alternatives, with quantities |
-  | `POST days/{date}/meals/{mealId}/log` | Log the chosen option of a meal as planned; 409 if the meal is already logged |
+  | `POST days/{date}/meals/{mealId}/log` | Log the foods of the meal's chosen option that aren't logged yet, as planned; 409 if nothing is missing |
   | `POST entries` | A planned food, an alternative, a catalog extra, or a custom food |
   | `PUT entries/{id}` | Change quantity or unit, slot, or a custom food's nutrients |
   | `DELETE entries/{id}` | Delete an entry |

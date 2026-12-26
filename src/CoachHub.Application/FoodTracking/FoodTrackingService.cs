@@ -130,8 +130,8 @@ public sealed class FoodTrackingService(
         }
         else if (input.PlannedMealFoodItemId is { } rowId)
         {
-            var planned = (await DayAsync(clientId, input.Date, cancellationToken)).Planned
-                ?? throw Validation("plannedMealFoodItemId", "No diet plan applies to this day.");
+            var context = await DayAsync(clientId, input.Date, cancellationToken);
+            var planned = context.Planned ?? throw Validation("plannedMealFoodItemId", "No diet plan applies to this day.");
             var row = planned.Row(rowId) ?? throw Validation("plannedMealFoodItemId", "The food is not part of the day's plan.");
             if (input.ReplacementOptionId is { } optionId)
             {
@@ -153,6 +153,8 @@ public sealed class FoodTrackingService(
                 entry = Entry(coachId, clientId, input.Date, input.Slot, food, quantity, unit,
                     new PlannedFoodReference(row.MealId, row.Id), now);
             }
+            // A planned food is eaten once: this entry takes the place of what was logged for it, and of the meal's other option.
+            Remove(context.Entries.Where(x => x.PlannedMealFoodItemId == row.Id).Concat(planned.OfOtherOptions(row, context.Entries)));
         }
         else if (input.FoodItemId is { } foodId)
         {
@@ -172,7 +174,10 @@ public sealed class FoodTrackingService(
         return Map(entry);
     }
 
-    /// <summary>Logs a whole planned meal (§8): every food of its chosen option, as planned.</summary>
+    /// <summary>
+    /// Logs a planned meal (§8): every food of its chosen option that isn't logged yet, as planned. What the client logged
+    /// for its foods stays, swaps included; entries for the meal's other options give way.
+    /// </summary>
     public async Task<NutritionDayResponse> LogMealAsync(Guid clientId, DateOnly date, Guid mealId, CancellationToken cancellationToken)
     {
         var coachId = await ClientCoachAsync(clientId, cancellationToken);
@@ -180,15 +185,21 @@ public sealed class FoodTrackingService(
         var context = await DayAsync(clientId, date, cancellationToken);
         var planned = context.Planned ?? throw new NotFoundException("Planned meal", mealId);
         var meal = planned.Meals.SingleOrDefault(x => x.Id == mealId) ?? throw new NotFoundException("Planned meal", mealId);
-        if (planned.Logged(meal, context.Entries))
+        if (planned.Logged(meal, context.Day, context.Entries))
             throw new ConflictException("This meal is already logged. Edit or delete its foods instead.");
         var rows = planned.Figures.RowsOf(meal.Id, planned.ChosenOption(meal, context.Day));
         if (rows.Count == 0) throw Validation("mealId", "The meal has no foods to log.");
+        Remove(planned.OfOtherOptions(rows[0], context.Entries));
         var now = timeProvider.GetUtcNow();
-        repository.Add(rows.Select(row => Entry(coachId, clientId, date, meal.Type, planned.Figures.Food(row.FoodItemId),
+        repository.Add(rows.Where(row => context.Entries.All(x => x.PlannedMealFoodItemId != row.Id)).Select(row => Entry(coachId, clientId, date, meal.Type, planned.Figures.Food(row.FoodItemId),
             row.Quantity, row.FoodUnitId, new PlannedFoodReference(meal.Id, row.Id), now)).ToArray());
         await repository.SaveChangesAsync(cancellationToken);
         return Map(await DayAsync(clientId, date, cancellationToken));
+    }
+
+    private void Remove(IEnumerable<FoodLogEntry> entries)
+    {
+        foreach (var entry in entries.ToArray()) repository.Remove(entry);
     }
 
     public async Task<FoodLogEntryResponse> UpdateAsync(
@@ -286,7 +297,7 @@ public sealed class FoodTrackingService(
         var target = new MacroAmounts(
             targets.Calories ?? plannedTotals.Calories, targets.Protein ?? plannedTotals.Protein,
             targets.Carbohydrates ?? plannedTotals.Carbohydrates, targets.Fat ?? plannedTotals.Fat, plannedTotals.Fiber);
-        var completed = planned.Meals.Count(meal => planned.Logged(meal, entries));
+        var completed = planned.Meals.Count(meal => planned.Logged(meal, day, entries));
         return new(target, plannedTotals, consumed, (target - consumed).Rounded(), planned.Meals.Count, completed,
             NutritionAdherence.Share(completed, planned.Meals.Count),
             entries.Count == 0 ? null : NutritionAdherence.Percent(target, consumed),
@@ -315,7 +326,7 @@ public sealed class FoodTrackingService(
                             label, labelAr, MacroAmounts.From(planned.Figures.Row(row.Id)), planned.AlternativesFor(row.Id).Count, row.Notes);
                     }).ToArray(),
                     MacroAmounts.From(planned.Figures.Meal(meal.Id, chosen)),
-                    planned.Logged(meal, context.Entries));
+                    planned.Logged(meal, context.Day, context.Entries));
             }).ToArray();
             plan = new PlannedDayResponse(aggregate.Plan.Id, aggregate.Plan.NameEn, aggregate.Plan.NameAr,
                 aggregate.Revision.VersionNumber, planned.Variant.Id,
@@ -400,9 +411,27 @@ public sealed class FoodTrackingService(
             return earlier is null ? null : Figures.OptionsOf(meal.Id).FirstOrDefault(x => Continues(earlier.MealOptionId, x.LineageId))?.Id;
         }
 
-        /// <summary>Whether the meal is logged, also against the same meal of an earlier version.</summary>
-        public bool Logged(Meal meal, IEnumerable<FoodLogEntry> entries) =>
-            entries.Any(x => x.PlannedMealId == meal.Id || x.PlannedMealId is { } stored && Continues(stored, meal.LineageId));
+        /// <summary>
+        /// Whether the meal is logged: every food of its chosen option has an entry, as planned or swapped. Food rows have no
+        /// lineage, so an entry for the same meal under an earlier version, or for a row the coach has since removed, can't be
+        /// matched to a food; one such entry is enough.
+        /// </summary>
+        public bool Logged(Meal meal, NutritionDay? day, IEnumerable<FoodLogEntry> entries)
+        {
+            var logged = entries.Where(x => x.PlannedMealId is { } stored && (stored == meal.Id || Continues(stored, meal.LineageId)))
+                .Select(x => x.PlannedMealFoodItemId).ToHashSet();
+            var known = Version.FoodItems.Where(x => x.MealId == meal.Id).Select(x => (Guid?)x.Id).ToHashSet();
+            if (logged.Any(x => !known.Contains(x))) return true;
+            var rows = Figures.RowsOf(meal.Id, ChosenOption(meal, day));
+            return rows.Count > 0 && rows.All(x => logged.Contains(x.Id));
+        }
+
+        /// <summary>The entries for foods of the meal's other options (§13): the client ate one option, that of <paramref name="row"/>.</summary>
+        public IEnumerable<FoodLogEntry> OfOtherOptions(MealFoodItem row, IEnumerable<FoodLogEntry> entries)
+        {
+            var others = Version.FoodItems.Where(x => x.MealId == row.MealId && x.MealOptionId != row.MealOptionId).Select(x => x.Id).ToHashSet();
+            return entries.Where(x => x.PlannedMealFoodItemId is { } id && others.Contains(id));
+        }
 
         /// <summary>A food row of one of the day's meals (of any of its options).</summary>
         public MealFoodItem? Row(Guid rowId)

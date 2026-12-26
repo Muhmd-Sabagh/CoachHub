@@ -67,6 +67,14 @@ Backend work that the production review of 2026-12-26 asked for, after P23. No c
 
 The plan's own totals and the saved-plans list added a diet's variants together, so a plan with a training day and a rest day showed the calories of both. They now show the first variant, which the food diary also starts with. The list's filters and sorting use the same figure.
 
+## Swaps in the food diary
+
+- **Problem.** Swapping a food after logging the meal added the alternative to the planned food, and a single swapped food made the whole meal count as eaten.
+- **A planned food is eaten once.** Logging a planned food, as planned or swapped, takes the place of what was logged for it that day.
+- **A meal is logged** when every food of its chosen option has an entry. An entry made under an earlier version of the plan can't be matched to a food, so for such a meal one entry is still enough.
+- **Log meal** adds only the foods that are missing and keeps swaps. It answers 409 when nothing is missing.
+- **Options.** Choosing another option deletes nothing. Logging it removes the entries of the meal's other options.
+
 ## An expired client can write in the chat
 
 The default access rule for chat with an Expired subscription is now Full, so a client can ask about renewing. Suspended and every other feature are unchanged, and the Administrator can still restrict it. A cell saved as read-only before this change was the default then and was never stored, so it opens too; set it again if it should stay read-only.
