@@ -16,3 +16,9 @@ How the API delivers the features of P24 (Coach trial features), and the choices
 - **Dates** follow UTC, like every other status.
 - **Notice.** `SubscriptionEndingSoon`, once per client and end date, to the coach and the client. A client who was told and then renews is told again near the new end date.
 - **Speed.** Measured on 2,820 clients with 634,500 diary entries, for a coach with 500 clients: the quiet count took 2.5 s, and 0.15 s with `IX_FoodLogEntries_ClientId_UpdatedAt`. A page of 20 clients takes under 0.1 s and the ending-soon count a few milliseconds.
+
+## 3. Package price and duration
+
+- **API.** `PackageInput` and `PackageResponse` carry `defaultPrice`, `defaultCurrencyId` and `defaultDurationMonths` (1–36). All are optional; price and currency go together. The response also names the currency in `defaultCurrencyCode`. A `PUT` that leaves one out clears it, like the other fields of a package.
+- **The screen fills in the sale.** Sales and renewals keep their own input and their own copy, so nothing reads the package's defaults afterwards.
+- **Currencies.** One that a package or an invoice uses can't be deleted, only deactivated (409). An invoice without a subscription was not checked before and answered 500.

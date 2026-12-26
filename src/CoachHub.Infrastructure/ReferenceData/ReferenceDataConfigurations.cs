@@ -12,6 +12,9 @@ public sealed class PackageConfiguration : IEntityTypeConfiguration<Package>
         ConfigureBilingual(builder, uniqueName: false);
         builder.HasIndex(item => new { item.CoachId, item.NameEn }).IsUnique();
         builder.Property(item => item.Description).HasMaxLength(500);
+        builder.Property(item => item.DefaultPrice).HasPrecision(18, 2);
+        builder.HasOne(item => item.DefaultCurrency).WithMany().HasForeignKey(item => item.DefaultCurrencyId).OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(item => item.DefaultCurrency).AutoInclude();
     }
 
     internal static void ConfigureBilingual<T>(EntityTypeBuilder<T> builder, bool uniqueName = true)

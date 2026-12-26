@@ -26,6 +26,7 @@ public abstract class ReferenceDataService<TEntity, TInput, TResponse>(
     public async Task<TResponse> CreateAsync(TInput input, CancellationToken cancellationToken)
     {
         Validate(input);
+        await CheckReferencesAsync(input, cancellationToken);
         var ownerCoachId = await ResolveOwnerAsync(input, cancellationToken);
         await EnsureUniqueAsync(UniquenessKey(input), null, ownerCoachId, cancellationToken);
         var entity = Create(input, ownerCoachId);
@@ -36,6 +37,7 @@ public abstract class ReferenceDataService<TEntity, TInput, TResponse>(
     public async Task<TResponse> UpdateAsync(Guid id, TInput input, CancellationToken cancellationToken)
     {
         Validate(input);
+        await CheckReferencesAsync(input, cancellationToken);
         var entity = await FindRequiredAsync(id, cancellationToken);
         await EnsureUniqueAsync(UniquenessKey(input), id, OwnerOf(entity), cancellationToken);
         Update(entity, input);
@@ -51,6 +53,9 @@ public abstract class ReferenceDataService<TEntity, TInput, TResponse>(
 
     protected abstract string ResourceName { get; }
     protected abstract void Validate(TInput input);
+    /// <summary>Records the input points at must exist.</summary>
+    protected virtual Task CheckReferencesAsync(TInput input, CancellationToken cancellationToken) => Task.CompletedTask;
+
     protected abstract string UniquenessKey(TInput input);
     protected abstract TEntity Create(TInput input, Guid? ownerCoachId);
 

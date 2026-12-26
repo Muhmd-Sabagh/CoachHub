@@ -1,6 +1,7 @@
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Models;
 using CoachHub.Application.ReferenceData;
+using CoachHub.Domain.Billing;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.Nutrition;
 using CoachHub.Domain.ReferenceData;
@@ -138,6 +139,13 @@ public sealed class ReferenceRepository<TEntity>(CoachHubDbContext dbContext)
              await dbContext.Set<SubscriptionRenewal>()
                 .AnyAsync(renewal => renewal.CurrencyId == currency.Id, cancellationToken)))
             throw new ConflictException("Currency is referenced by subscriptions. Deactivate it instead.");
+        // Any coach's package or invoice counts, so both read across tenants (standalone queries).
+        if (entity is Currency used &&
+            (await dbContext.Set<Package>().IgnoreQueryFilters()
+                .AnyAsync(package => package.DefaultCurrencyId == used.Id, cancellationToken) ||
+             await dbContext.Set<Invoice>().IgnoreQueryFilters()
+                .AnyAsync(invoice => invoice.CurrencyId == used.Id, cancellationToken)))
+            throw new ConflictException("Currency is used by packages or invoices. Deactivate it instead.");
         if (entity is PaymentAccount account &&
             (await dbContext.Set<Subscription>()
                 .AnyAsync(subscription => subscription.PaymentAccountId == account.Id, cancellationToken) ||

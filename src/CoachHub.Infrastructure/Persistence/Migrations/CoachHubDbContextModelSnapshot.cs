@@ -3336,6 +3336,16 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CoachId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("DefaultCurrencyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("DefaultDurationMonths")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("DefaultPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -3353,6 +3363,8 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DefaultCurrencyId");
 
                     b.HasIndex("CoachId", "NameEn")
                         .IsUnique();
@@ -5538,6 +5550,13 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CoachId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("CoachHub.Domain.ReferenceData.Currency", "DefaultCurrency")
+                        .WithMany()
+                        .HasForeignKey("DefaultCurrencyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("DefaultCurrency");
                 });
 
             modelBuilder.Entity("CoachHub.Domain.ReferenceData.PaymentAccount", b =>
