@@ -8,6 +8,7 @@ import { apiErrorMessage } from '../../shared/services/api-error';
 import { Coach, CoachesService } from '../coaches/coaches.service';
 import { ReferenceDataService, ReferenceRecord } from '../settings/reference-data.service';
 import { Client, ClientDetail, ClientsService, Subscription } from './clients.service';
+import { addDays, isoDate } from '../nutrition-tracking/nutrition-tracking.service';
 import { ReportsService, saveFile } from '../reports/reports.service';
 @Component({
   selector: 'app-clients', templateUrl: './clients.component.html', standalone: false })
@@ -37,6 +38,9 @@ export class ClientsComponent implements OnInit {
   readonly accounts = signal<ReferenceRecord[]>([]);
   readonly coaches = signal<Coach[]>([]);
   readonly transferCoachId = signal('');
+  readonly suspending = signal<Subscription | null>(null);
+  readonly suspension = signal({ reason: '', resumesOn: '' });
+  readonly tomorrow = addDays(isoDate(new Date()), 1);
   readonly isAdmin: boolean;
   readonly editor = signal(this.emptyClient());
   readonly subscription = signal(this.emptySubscription());
@@ -81,6 +85,8 @@ export class ClientsComponent implements OnInit {
     const detail = this.detail();
     if (!detail || !this.transferCoachId()) return;
     const id = detail.client.id;
+    const coach = this.coachName(this.transferCoachId());
+    if (!confirm(this.i18n.translate('clients.confirmTransfer', { client: detail.client.name, coach }))) return;
     this.saving.set(true);
     this.data
       .transfer(id, this.transferCoachId())
@@ -253,18 +259,20 @@ export class ClientsComponent implements OnInit {
   }
   suspendSubscription(s: Subscription): void {
     this.error.set('');
+    this.suspension.set({ reason: '', resumesOn: '' });
+    this.suspending.set(s);
+  }
+  /** Suspends with a reason and, when given, the day on which the subscription runs again by itself (P22). */
+  saveSuspension(): void {
     const detail = this.detail();
-    if (!detail) return;
-    const reason = prompt(this.i18n.translate('clients.suspendReason'));
-    if (!reason?.trim()) return;
-    // P22: an optional day on which the subscription runs again by itself.
-    const resume = prompt(this.i18n.translate('clients.suspendResumeOn'))?.trim() || null;
-    if (resume && !/^\d{4}-\d{2}-\d{2}$/.test(resume)) {
-      this.error.set(this.i18n.translate('clients.suspendResumeOnInvalid'));
-      return;
-    }
-    this.data.suspendSubscription(detail.client.id, s.id, reason.trim(), resume)
-      .subscribe({ next: () => this.refreshDetail(), error: (e) => (this.error.set(apiErrorMessage(e))) });
+    const suspending = this.suspending();
+    const { reason, resumesOn } = this.suspension();
+    if (!detail || !suspending || !reason.trim()) return;
+    this.error.set('');
+    this.saving.set(true);
+    this.data.suspendSubscription(detail.client.id, suspending.id, reason.trim(), resumesOn || null)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({ next: () => { this.suspending.set(null); this.refreshDetail(); }, error: (e) => (this.error.set(apiErrorMessage(e))) });
   }
   resumeSubscription(s: Subscription): void {
     this.error.set('');
