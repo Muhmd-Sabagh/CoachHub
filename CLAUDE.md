@@ -172,7 +172,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
   - Reports are the progress dashboard (`ProgressDashboardService`) for a Monday–Sunday week or a calendar month (`ReportPeriods`) plus the period's check-ins, never private notes; PDF through `IReportPdfRenderer` (QuestPDF, `PdfFonts`) with the coach's brand.
   - CSV goes through `Csv` (UTF-8 BOM, RFC 4180 quoting, formula-injection guard). Exports run under the tenant filters and are recorded in the audit trail (`DataExport`). Platform exports are AdminOnly.
 - **PDFs** carry the coach's brand (`PdfBrand`, colours through `PdfColors`) and lay Arabic pages out right to left (`PdfLayout`); write signed numbers and ranges through `PdfLayout.Figure`.
-- **Concurrent saves:** a unique key or a foreign key that refuses a save answers 409 (`DatabaseConflicts`), never 500. Check first for a clear message; the constraint is the safety net.
+- **Concurrent saves:** a taken unique value, a stale row or a deadlock answers 409 (`DatabaseConflicts`), never 500. A foreign key that refuses a save is still a 500, so check references and deletes in the service first.
 - **Calculations** belong in Application or Domain as pure, unit-tested code. That covers BMR/TDEE, macro modes, volume, e1RM and adherence. Formulas that must be swappable sit behind a strategy (for example, e1RM uses Epley by default). Coefficients come from coach or platform settings, not constants.
 - **Mobile first:** client-facing Angular screens must work at phone width first.
 - **Media and videos (P20)** — see `docs/product/phases/P20_COMPLETION.md`.

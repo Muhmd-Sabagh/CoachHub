@@ -40,7 +40,7 @@ Backend work that the production review of 2026-12-26 asked for, after P23. No c
 - **Money.** Totals, payments, refunds and subscription prices accept at most two decimals (`Money`); a fraction of a cent used to be rounded silently, so a payment could leave an invoice that never settled. An unknown currency answers 400. A refunded invoice can no longer be voided.
 - **Clients.** Creating a client and its login, or changing both, succeeds or fails as a whole. An email that is already used answers a field error.
 - **Deletes.** A client with delivered plans and a subscription with invoices cannot be deleted (409): both are history that must stay.
-- **Conflicts.** A save refused by a unique or foreign key answers 409 instead of 500 (`DatabaseConflicts`).
+- **Conflicts.** A save that meets a taken unique value, a row changed in the meantime or a deadlock answers 409 instead of 500 (`DatabaseConflicts`). Foreign keys are not covered: services check references and deletes themselves.
 - **Notifications.** An empty subject or body, or one that is too long, answers a field error. A plan's delivery message is written in the plan's language and saved together with the delivery.
 - **Dates.** Calendar and report ranges need both `from` and `to`; leaving one out used to read from the year 1.
 - **Calendar.** Arabic requests get the Arabic plan, day and form names.
