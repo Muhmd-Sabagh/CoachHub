@@ -7,12 +7,14 @@ namespace CoachHub.Application.Pdf;
 [JsonConverter(typeof(JsonStringEnumConverter<PlanPdfLanguage>))]
 public enum PlanPdfLanguage { English, Arabic }
 public sealed record PdfClientInfo(string Name);
+/// <summary>The brand a client sees on the plan (D1): its name and primary colour.</summary>
+public sealed record PdfBrand(string Name, string Color);
 public sealed record GeneratedPlanPdf(byte[] Content, string FileName);
 
 public interface IPlanPdfRenderer
 {
-    byte[] RenderDiet(DietPlanResponse plan, PdfClientInfo? client, PlanPdfLanguage language);
-    byte[] RenderWorkout(WorkoutPlanResponse plan, PdfClientInfo? client, PlanPdfLanguage language);
+    byte[] RenderDiet(DietPlanResponse plan, PdfClientInfo? client, PdfBrand brand, PlanPdfLanguage language);
+    byte[] RenderWorkout(WorkoutPlanResponse plan, PdfClientInfo? client, PdfBrand brand, PlanPdfLanguage language);
 }
 
 public interface IPlanPdfClientRepository

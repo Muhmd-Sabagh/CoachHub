@@ -37,6 +37,15 @@ public sealed class PrescriptionSummaryTests
     }
 
     [Fact]
+    public void Arabic_uses_the_Arabic_units()
+    {
+        var summary = PrescriptionSummary.Of([Set(0, min: 8, load: 60, rest: 90), Set(1, min: 8, load: 60, rest: 120)], arabic: true);
+
+        Assert.Equal(("60 كجم", "90 ث/2 د"), (summary.Load, summary.Rest));
+        Assert.Equal("45 ث", PrescriptionSummary.Of([Set(0, duration: 45)], arabic: true).Reps);
+    }
+
+    [Fact]
     public void Timed_sets_show_their_duration_and_empty_values_stay_empty()
     {
         var summary = PrescriptionSummary.Of([Set(0, duration: 45), Set(1, duration: 45)]);
