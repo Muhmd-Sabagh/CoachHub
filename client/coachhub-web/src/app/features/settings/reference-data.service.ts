@@ -16,6 +16,8 @@ export interface ReferenceRecord {
   symbol?: string | null;
   description?: string | null;
   details?: string | null;
+  /** The owning coach of a package or payment account. */
+  coachId?: string;
   isActive: boolean;
 }
 
