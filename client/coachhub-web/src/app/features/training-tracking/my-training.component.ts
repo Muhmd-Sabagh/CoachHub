@@ -31,7 +31,7 @@ import {
         <div>
           <button class="link-button" type="button" (click)="close()">{{ 'training.back' | translate }}</button>
           <h1 translate="no">{{ s | localName }}</h1>
-          <p>{{ 'training.sessionLine' | translate: { date: (s.date | localDate: 'EEE d MMM'), sets: s.completedSets, volume: (s.volumeKg | localNumber: '1.0-0') } }}
+          <p>{{ 'training.sessionLine' | translate: { date: (s.date | localDate: 'EEE d MMM'), sets: ('training.sets' | translate: { count: s.completedSets }), volume: (s.volumeKg | localNumber: '1.0-0') } }}
             @if (s.status === 'Completed') { · <strong>{{ 'training.completed' | translate }}</strong> }</p>
         </div>
       </section>
@@ -65,7 +65,7 @@ import {
               @if (history(); as h) {
                 @for (entry of h.entries.slice(0, 5); track entry.workoutSessionId) {
                   <div class="history-row"><span>{{ entry.date | localDate: 'd MMM' }}</span>
-                    <small class="muted">{{ 'training.historyLine' | translate: { sets: entry.sets, weight: entry.topWeightKg ?? '–', reps: entry.topWeightReps ?? '–', volume: (entry.volumeKg | localNumber: '1.0-0') } }}</small></div>
+                    <small class="muted">{{ 'training.historyLine' | translate: { sets: ('training.sets' | translate: { count: entry.sets }), weight: entry.topWeightKg ?? '–', reps: entry.topWeightReps ?? '–', volume: (entry.volumeKg | localNumber: '1.0-0') } }}</small></div>
                 } @empty { <p class="muted">{{ 'training.noHistory' | translate }}</p> }
               } @else { <p class="muted">{{ 'common.loading' | translate }}</p> }
             </div>
@@ -183,7 +183,7 @@ import {
                 <strong translate="no">{{ day | localName }}</strong>
                 @if (day.id === plan.suggestedDayId) { <small class="badge next-badge">{{ 'training.next' | translate }}</small> }
                 @if (day.doneThisWeek) { <small class="done-mark">{{ 'training.done' | translate }}</small> }
-                <small class="muted block">@if (day.subtitle) {<span translate="no">{{ day.subtitle }}</span> · }{{ 'training.dayLine' | translate: { exercises: day.exerciseCount, sets: day.setCount } }}</small>
+                <small class="muted block">@if (day.subtitle) {<span translate="no">{{ day.subtitle }}</span> · }{{ 'training.dayLine' | translate: { exercises: ('training.exercises' | translate: { count: day.exerciseCount }), sets: ('training.sets' | translate: { count: day.setCount }) } }}</small>
               </div>
               @if (allowed()) {
                 <button class="button" type="button" [class.button-primary]="day.id === plan.suggestedDayId" [class.button-secondary]="day.id !== plan.suggestedDayId"
@@ -218,7 +218,7 @@ import {
           <ul class="plain-list">
             @for (w of recent(); track w.id) {
               <li class="line">
-                <span><span translate="no">{{ w | localName }}</span>&ngsp;<small class="muted">{{ 'training.recentLine' | translate: { date: (w.date | localDate: 'EEE d MMM'), sets: w.completedSets, volume: (w.volumeKg | localNumber: '1.0-0') } }}</small></span>
+                <span><span translate="no">{{ w | localName }}</span>&ngsp;<small class="muted">{{ 'training.recentLine' | translate: { date: (w.date | localDate: 'EEE d MMM'), sets: ('training.sets' | translate: { count: w.completedSets }), volume: (w.volumeKg | localNumber: '1.0-0') } }}</small></span>
                 <button class="link-button" type="button" (click)="open(w.id)">{{ 'training.open' | translate }}</button>
               </li>
             }

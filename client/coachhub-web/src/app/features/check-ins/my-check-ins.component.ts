@@ -51,7 +51,7 @@ import { CheckInSchedule, CheckInsService, MyCheckIns, cadenceText } from './che
               </div>
               <small class="muted">{{ 'checkIn.sent' | translate: { date: (c.submittedAt | localDate: 'EEE d MMM, HH:mm') } }}@if (c.isLate) {{{ 'checkIn.late' | translate }}}@if (c.submissions.length > 1) {{{ 'checkIn.resubmitted' | translate }}}</small>
               @for (r of c.replies; track r.id) {
-                <p class="reply">@if (r.authorName) { <span class="muted" translate="no">{{ r.authorName }}:</span> } @else { <span class="muted">{{ 'checkIn.yourCoach' | translate }}:</span> } <span translate="no">{{ r.text }}</span></p>
+                <p class="reply">@if (r.authorName) { <span class="muted" translate="no">{{ r.authorName }}:</span> } @else { <span class="muted">{{ 'checkIn.yourCoach' | translate }}:</span> } <bdi translate="no">{{ r.text }}</bdi></p>
               }
             </li>
           }

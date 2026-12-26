@@ -23,7 +23,7 @@ import { FormQuestion, MyFormsService, PublishedForm, UploadedMedia, hasAnswer }
       <form class="question-list" (ngSubmit)="submit()">
         @for (question of ordered(); track question.id) {
           <fieldset class="card workbench" [id]="'question-' + question.id" [class.invalid]="touched.has(question.id) && invalid(question)">
-            <legend><strong translate="no">{{ question.text }}</strong>@if (question.isRequired) { <span [attr.aria-label]="'form.required' | translate"> *</span> }</legend>
+            <legend><strong translate="no"><bdi>{{ question.text }}</bdi></strong>@if (question.isRequired) { <span [attr.aria-label]="'form.required' | translate"> *</span> }</legend>
             @switch (question.questionType) {
               @case ('ShortText') { <input [name]="question.id" [attr.aria-label]="question.text" [attr.aria-required]="question.isRequired" [(ngModel)]="answers[question.id]" maxlength="1000" (blur)="touch(question.id)" /> }
               @case ('LongText') { <textarea [name]="question.id" [attr.aria-label]="question.text" [attr.aria-required]="question.isRequired" rows="4" [(ngModel)]="answers[question.id]" maxlength="10000" (blur)="touch(question.id)"></textarea> }
