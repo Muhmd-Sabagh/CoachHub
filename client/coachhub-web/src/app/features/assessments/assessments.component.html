@@ -35,7 +35,7 @@
         <tbody>
           @for (f of forms().items; track f.id) {
             <tr>
-              <td><strong translate="no">{{ f.name }}</strong></td>
+              <td><strong translate="no"><bdi>{{ f.name }}</bdi></strong></td>
               <td>{{ f.formType | enumLabel: 'assessmentFormType' }}</td>
               <td><app-status-badge [label]="f.isArchived ? 'assess.archived' : 'common.active'" [success]="!f.isArchived" /></td>
               <td class="actions">
@@ -64,7 +64,7 @@
           @for (s of submissions().items; track s.id) {
             <tr>
               <td><strong translate="no">{{ s.clientName }}</strong></td>
-              <td><span translate="no">{{ s.formName }}</span><small>{{ s.formType | enumLabel: 'assessmentFormType' }} · {{ s.source | enumLabel: 'submissionSource' }}</small></td>
+              <td><span translate="no"><bdi>{{ s.formName }}</bdi></span><small>{{ s.formType | enumLabel: 'assessmentFormType' }} · {{ s.source | enumLabel: 'submissionSource' }}</small></td>
               <td>{{ s.submittedAt | localDate: 'd MMM y, HH:mm' }}</td>
               <td>{{ s.answerCount }}</td>
               <td><button class="link-button" (click)="reviewSubmission(s)">{{ 'assess.review' | translate }}</button></td>

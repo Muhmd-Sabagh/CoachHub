@@ -105,7 +105,7 @@ import {
             fat: (d.summary.consumed.fat | localNumber: '1.0-0'), done: d.summary.completedMeals, planned: d.summary.plannedMeals,
             adherence: percent(d.summary.adherencePercent) } }}</p>
           @if (d.plan; as plan) {
-            <p class="muted"><span translate="no"><bdi>{{ plan | localName }}</bdi></span>{{ 'coachNutrition.planLine' | translate: { version: plan.versionNumber } }}<span translate="no">{{ variantName(d) }}</span></p>
+            <p class="muted"><span translate="no"><bdi>{{ plan | localName }}</bdi></span>{{ 'coachNutrition.planLine' | translate: { version: plan.versionNumber } }}<span translate="no"><bdi>{{ variantName(d) }}</bdi></span></p>
             <div class="table-scroll"><table>
               <thead><tr><th>{{ 'coachNutrition.plannedMeal' | translate }}</th><th>{{ 'coachNutrition.foods' | translate }}</th><th>{{ 'coachNutrition.plannedKcal' | translate }}</th><th>{{ 'coachNutrition.loggedColumn' | translate }}</th></tr></thead>
               <tbody>

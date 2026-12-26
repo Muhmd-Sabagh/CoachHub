@@ -57,7 +57,7 @@
         @for (item of page().items; track item.id) {
           <tr>
             <td>
-              <strong translate="no">{{ displayName(item) }}</strong>
+              <strong translate="no"><bdi>{{ displayName(item) }}</bdi></strong>
               @if (item.code) { <small translate="no">{{ item.code }} {{ item.symbol }}</small> }
             </td>
             <td translate="no">{{ item.nameAr || item.description || item.details || '—' }}</td>

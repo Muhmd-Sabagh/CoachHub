@@ -38,7 +38,7 @@ type View = 'AwaitingReview' | 'Pending' | 'Overdue' | 'All';
       <section class="card workbench">
         <h2>{{ 'checkIns.schedule' | translate }}</h2>
         @if (schedule(); as s) {
-          <p><strong translate="no">{{ s.formName }}</strong> · {{ cadence(s) }} ·
+          <p><strong translate="no"><bdi>{{ s.formName }}</bdi></strong> · {{ cadence(s) }} ·
             {{ 'checkIns.nextDue' | translate: { date: s.nextDueOn ? (s.nextDueOn | localDate: 'EEE d MMM') : '–' } }}
             @if (s.state) { <span class="badge" [class.alert]="s.state === 'Overdue'">{{ s.state | enumLabel: 'checkInDueState' }}</span> }</p>
         } @else { <p class="muted">{{ 'checkIns.notScheduled' | translate }}</p> }

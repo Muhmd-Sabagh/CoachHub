@@ -126,7 +126,7 @@ import {
           <thead><tr><th>{{ 'coachTraining.exercise' | translate }}</th><th>{{ 'coachTraining.record' | translate }}</th><th>{{ 'coachTraining.best' | translate }}</th><th>{{ 'coachTraining.set' | translate }}</th><th>{{ 'coachTraining.day' | translate }}</th></tr></thead>
           <tbody>
             @for (x of r.current; track x.id) {
-              <tr><td><button class="link-button" type="button" (click)="openHistory(x.exerciseId)" translate="no">{{ exerciseName(x) }}</button></td>
+              <tr><td><button class="link-button" type="button" (click)="openHistory(x.exerciseId)" translate="no"><bdi>{{ exerciseName(x) }}</bdi></button></td>
                 <td>{{ x.type | enumLabel: 'personalRecordType' }}</td><td>{{ x.value | localNumber: '1.0-2' }}{{ x.type === 'Reps' ? '' : ' ' + ('unit.kg' | translate) }}</td>
                 <td>{{ x.weightKg !== null && x.reps !== null ? ('coachTraining.weightReps' | translate: { weight: (x.weightKg | localNumber: '1.0-2'), reps: x.reps }) : '–' }}</td><td>{{ x.achievedOn | localDate: 'd MMM y' }}</td></tr>
             } @empty { <tr><td colspan="5" class="muted">{{ 'coachTraining.noRecords' | translate }}</td></tr> }

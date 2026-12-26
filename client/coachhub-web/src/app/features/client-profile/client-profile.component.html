@@ -76,7 +76,7 @@
           <label class="span-2"><span>{{ 'profile.trainingPrefs' | translate }}</span><textarea name="trainingPrefs" rows="2" [(ngModel)]="f.trainingPreferences" maxlength="2000"></textarea></label>
           <fieldset class="span-2"><legend>{{ 'profile.equipment' | translate }}</legend>
             <div class="choice-grid">@for (item of equipment(); track item.id) {
-              <label class="checkbox-row"><input type="checkbox" [checked]="chosenEquipment().has(item.id)" (change)="toggleEquipment(item.id, $any($event.target).checked)" /> <span translate="no">{{ refName(item) }}</span></label>
+              <label class="checkbox-row"><input type="checkbox" [checked]="chosenEquipment().has(item.id)" (change)="toggleEquipment(item.id, $any($event.target).checked)" /> <span translate="no"><bdi>{{ refName(item) }}</bdi></span></label>
             } @empty { <span class="muted">{{ 'profile.noEquipment' | translate }}</span> }</div>
           </fieldset>
           <label class="span-2"><span>{{ 'profile.foodPrefs' | translate }}</span><textarea name="foodPrefs" rows="2" [(ngModel)]="f.foodPreferences" maxlength="2000"></textarea></label>

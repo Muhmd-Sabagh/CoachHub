@@ -20,7 +20,7 @@ import { CheckInSchedule, CheckInsService, MyCheckIns, cadenceText } from './che
         <section class="card workbench schedule" [class.overdue]="s.state === 'Overdue'">
           <div>
             <p class="eyebrow">{{ 'checkIn.eyebrow' | translate }}</p>
-            <strong translate="no">{{ s.formName }}</strong>
+            <strong translate="no"><bdi>{{ s.formName }}</bdi></strong>
             <small class="muted block">{{ cadence(s) }}</small>
           </div>
           @if (s.nextDueOn) {

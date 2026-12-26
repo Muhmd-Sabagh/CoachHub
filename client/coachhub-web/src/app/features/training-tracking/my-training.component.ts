@@ -30,7 +30,7 @@ import {
       <section class="dashboard-hero">
         <div>
           <button class="link-button" type="button" (click)="close()">{{ 'training.back' | translate }}</button>
-          <h1 translate="no">{{ s | localName }}</h1>
+          <h1 translate="no"><bdi>{{ s | localName }}</bdi></h1>
           <p>{{ 'training.sessionLine' | translate: { date: (s.date | localDate: 'EEE d MMM'), sets: ('training.sets' | translate: { count: s.completedSets }), volume: (s.volumeKg | localNumber: '1.0-0') } }}
             @if (s.status === 'Completed') { · <strong>{{ 'training.completed' | translate }}</strong> }</p>
         </div>
@@ -48,7 +48,7 @@ import {
           <div class="exercise-top">
             <div>
               @if (e.groupLabel) { <span class="group-badge" translate="no">{{ e.groupLabel }}</span> }
-              <strong translate="no">{{ exerciseName(e) }}</strong>
+              <strong translate="no"><bdi>{{ exerciseName(e) }}</bdi></strong>
               @if (e.block !== 'Main') { <small class="badge">{{ (e.block === 'WarmUp' ? 'training.warmUp' : 'training.coolDown') | translate }}</small> }
               @if (e.planned.length) { <small class="muted block">{{ summary(e.planned) }}</small> }
               @if (e.plannedNotes) { <small class="muted block" translate="no">{{ e.plannedNotes }}</small> }
@@ -183,7 +183,7 @@ import {
                 <strong translate="no"><bdi>{{ day | localName }}</bdi></strong>
                 @if (day.id === plan.suggestedDayId) { <small class="badge next-badge">{{ 'training.next' | translate }}</small> }
                 @if (day.doneThisWeek) { <small class="done-mark">{{ 'training.done' | translate }}</small> }
-                <small class="muted block">@if (day.subtitle) {<span translate="no">{{ day.subtitle }}</span> · }{{ 'training.dayLine' | translate: { exercises: ('training.exercises' | translate: { count: day.exerciseCount }), sets: ('training.sets' | translate: { count: day.setCount }) } }}</small>
+                <small class="muted block">@if (day.subtitle) {<span translate="no"><bdi>{{ day.subtitle }}</bdi></span> · }{{ 'training.dayLine' | translate: { exercises: ('training.exercises' | translate: { count: day.exerciseCount }), sets: ('training.sets' | translate: { count: day.setCount }) } }}</small>
               </div>
               @if (allowed()) {
                 <button class="button" type="button" [class.button-primary]="day.id === plan.suggestedDayId" [class.button-secondary]="day.id !== plan.suggestedDayId"

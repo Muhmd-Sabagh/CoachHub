@@ -17,7 +17,7 @@ import { PlansService, SavedPlan } from './plans.service';
     <div class="modal-backdrop">
       <section class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="'plans.copyTitle' | translate">
         <header>
-          <div><h2>{{ 'plans.copyTitle' | translate }}</h2><p class="muted" translate="no">{{ plan() | localName }}</p></div>
+          <div><h2>{{ 'plans.copyTitle' | translate }}</h2><p class="muted" translate="no"><bdi>{{ plan() | localName }}</bdi></p></div>
           <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="closed.emit()">×</button>
         </header>
         <p class="muted">{{ 'plans.copyHint' | translate }}</p>

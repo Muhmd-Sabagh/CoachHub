@@ -20,7 +20,7 @@ import { MyForms, MyFormsService } from './my-forms.service';
       <ul class="form-list">
         @for (form of list.eligibleForms; track form.id) {
           <li><a class="card workbench" [routerLink]="['/app/forms', form.id]">
-            <strong translate="no">{{ form.name }}</strong>
+            <strong translate="no"><bdi>{{ form.name }}</bdi></strong>
             <small class="muted">{{ (form.formType === 'InitialAssessment' ? 'client.forms.initial' : form.formType === 'CheckIn' ? 'client.forms.checkIn' : 'client.forms.update') | translate }}</small>
           </a></li>
         } @empty {

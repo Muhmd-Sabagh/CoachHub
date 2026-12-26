@@ -42,7 +42,7 @@
         @for (p of page().items; track p.id) {
           <tr>
             <td>
-              <strong translate="no">{{ p.nameEn }}</strong
+              <strong translate="no"><bdi>{{ p.nameEn }}</bdi></strong
               ><small>{{ p.planType | enumLabel: 'planType' }} · @if (p.nameAr) { <span translate="no">{{ p.nameAr }}</span> } @else { {{ 'plans.englishOnly' | translate }} }</small>
               @if (p.versionNumber) {
                 <small
@@ -102,7 +102,7 @@
               {{ 'plans.versionStatus' | translate: { version: v.versionNumber, status: (v.status | enumLabel: 'planRevisionStatus') } }}
             }
           </p>
-          @if (editor().nameEn) { <h2 translate="no">{{ editor().nameEn }}</h2> } @else { <h2>{{ 'plans.untitled' | translate }}</h2> }
+          @if (editor().nameEn) { <h2 translate="no"><bdi>{{ editor().nameEn }}</bdi></h2> } @else { <h2>{{ 'plans.untitled' | translate }}</h2> }
         </div>
         <div class="actions">
           @if (editingId()) {
@@ -515,7 +515,7 @@
   <div class="modal-backdrop">
     <section class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="'plans.assignClient' | translate">
       <header>
-        <div><h2>{{ 'plans.assignClient' | translate }}</h2><p class="muted" translate="no">{{ p | localName }}</p></div>
+        <div><h2>{{ 'plans.assignClient' | translate }}</h2><p class="muted" translate="no"><bdi>{{ p | localName }}</bdi></p></div>
         <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="assigning.set(null)">×</button>
       </header>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
