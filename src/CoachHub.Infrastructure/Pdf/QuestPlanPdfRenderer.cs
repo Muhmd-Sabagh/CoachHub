@@ -38,7 +38,7 @@ public sealed class QuestPlanPdfRenderer : IPlanPdfRenderer
                 ActiveNotes(column, plan.Notes.Where(x => x.IsActive).Select(x => x.Text), colors, language);
                 if (variants.Length == 0)
                     column.Item().Element(container => Empty(container, T(language,
-                        "No variants are enabled for PDF output.", "لا توجد بدائل مفعلة للعرض في ملف PDF."), language));
+                        "No variants are enabled for PDF output.", "لا يوجد نوع يوم مفعّل للعرض في ملف PDF."), language));
                 foreach (var variant in variants)
                     column.Item().Element(container => DietVariant(container, variant, variants.Length > 1, colors, language));
             });
