@@ -85,6 +85,11 @@ The plan's own totals and the saved-plans list added a diet's variants together,
 - **Older plans.** The migration `PlanActivation` takes the creation date for both. Whether an archived version was a draft is unknown, so it is taken as active: no client loses the history of a plan they followed.
 - **Where it shows.** The client's day, the calendar, analytics, reports and adherence all use this rule.
 
+## Accounts created at the same moment
+
+- **Problem.** Coaches who invited clients at the same moment refused each other with 409, for two reasons. The first account of a role also created the role, and only one could. And a database created by hand lacks `READ_COMMITTED_SNAPSHOT`, which EF Core sets on the ones it creates, so saving accounts deadlocked.
+- **Fix.** The migration `SimultaneousAccounts` adds the three roles and turns the setting on. The deployment guide names the permission it needs.
+
 ## An expired client can write in the chat
 
 The default access rule for chat with an Expired subscription is now Full, so a client can ask about renewing. Suspended and every other feature are unchanged, and the Administrator can still restrict it. A cell saved as read-only before this change was the default then and was never stored, so it opens too; set it again if it should stay read-only.

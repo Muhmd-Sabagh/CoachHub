@@ -30,7 +30,12 @@ public sealed partial class DeploymentScriptTests : IAsyncLifetime
     public async Task The_script_builds_an_empty_database_and_can_run_again()
     {
         await using var context = _database.CreateContext();
+        // As in a database created by hand.
+        await context.Database.ExecuteSqlRawAsync("ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT OFF WITH ROLLBACK IMMEDIATE");
         await RunScriptAsync(context);
+        Assert.True(await context.Database.SqlQueryRaw<bool>(
+            "SELECT [is_read_committed_snapshot_on] AS [Value] FROM sys.databases WHERE [database_id] = DB_ID()").SingleAsync());
+        Assert.Equal(3, await context.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM [Roles]").SingleAsync());
         Assert.Empty(await context.Database.GetPendingMigrationsAsync());
         await RunScriptAsync(context);
         Assert.Equal(context.Database.GetMigrations(), await context.Database.GetAppliedMigrationsAsync());
