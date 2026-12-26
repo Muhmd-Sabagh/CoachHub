@@ -1,5 +1,9 @@
+using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
+using CoachHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CoachHub.IntegrationTests.Persistence;
 
@@ -22,6 +26,24 @@ public sealed class ReadinessTests(CoachHubSqlApiFactory factory) : IClassFixtur
         await db.Database.EnsureDeletedAsync();
         await ExpectAsync(anonymous, HttpStatusCode.ServiceUnavailable, """{"status":"unavailable"}""");
         Assert.Equal(HttpStatusCode.OK, (await anonymous.GetAsync("/health")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_server_that_accepts_connections_but_never_answers_is_reported_within_the_limit()
+    {
+        using var frozen = new TcpListener(IPAddress.Loopback, 0);
+        frozen.Start();
+        await using var services = new ServiceCollection().AddLogging().AddSingleton<DatabaseReadiness>()
+            .AddDbContext<CoachHubDbContext>(options => options.UseSqlServer(
+                $"Server=127.0.0.1,{((IPEndPoint)frozen.LocalEndpoint).Port};Database=X;User Id=x;Password=x;TrustServerCertificate=True;Connect Timeout=30"))
+            .BuildServiceProvider();
+        var readiness = services.GetRequiredService<DatabaseReadiness>();
+
+        var clock = Stopwatch.StartNew();
+        var answers = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => readiness.IsReadyAsync(CancellationToken.None)));
+
+        Assert.All(answers, Assert.False);
+        Assert.InRange(clock.Elapsed.TotalSeconds, 0, 8);
     }
 
     private static async Task ExpectAsync(HttpClient http, HttpStatusCode status, string body)

@@ -15,6 +15,7 @@ Backend work that the production review of 2026-12-26 asked for, after P23. No c
 
 - **Problem.** Both emails were written in English in the code (P19 asks for both languages).
 - **Change.** The texts are in the message catalog (`notice.invitation.*`, `notice.passwordReset.*`). The language is the account's saved one, otherwise the language of the request: the inviting coach's interface, or the page the reset was asked from.
+- **Layout.** Every email writes the direction and alignment of each text, so Arabic emails read from right to left, also when the brand's header or footer is in English.
 
 ## Wrong settings are caught at start-up
 
@@ -26,6 +27,7 @@ Backend work that the production review of 2026-12-26 asked for, after P23. No c
 
 - **Problem.** `/health` always answered healthy, even without a database.
 - **Change.** `/health/ready` answers `200` only when the database responds and has every migration of the build; otherwise `503`. It is anonymous like `/health`, says one status word, and has its own rate limit. `/health` stays the liveness probe.
+- **Time limit.** The probe answers within 5 seconds. The SQL Server driver doesn't stop at once when it is cancelled: with the server stopped the probe took 15 seconds, and with it frozen it gave no answer in 35. The check now runs on its own and the probe stops waiting. Probes share a running check, so a frozen server collects only one. After an outage, the probe can report the recovery a little later, when that check has ended.
 
 ## The upgrade script
 
