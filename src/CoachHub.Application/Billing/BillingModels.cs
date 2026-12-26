@@ -15,8 +15,14 @@ public interface IBillingRepository
     Task<Invoice?> FindInvoiceAsync(Guid id, CancellationToken token);
     Task<Payment?> FindPaymentAsync(Guid id, CancellationToken token);
     Task AddInvoiceAsync(Invoice invoice, CancellationToken token);
+    /// <summary>Saves the payment and the invoice it changed together.</summary>
     Task AddPaymentAsync(Payment payment, CancellationToken token);
     Task SaveAsync(CancellationToken token);
+    /// <summary>
+    /// Runs a read-change-save operation and runs it again from the read when another request changed the same invoice,
+    /// or took the same invoice number, in between. The operation must load everything it changes.
+    /// </summary>
+    Task<T> RetryOnConflictAsync<T>(Func<Task<T>> operation, CancellationToken token);
     /// <summary>Invoice numbers are sequential per coach and year (D7).</summary>
     Task<int> NextInvoiceSequenceAsync(Guid coachId, int year, CancellationToken token);
 }

@@ -432,6 +432,11 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -453,7 +458,8 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.HasIndex("ClientId", "IssuedAt");
 
                     b.HasIndex("CoachId", "Number")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Invoices_CoachId_Number");
 
                     b.ToTable("Invoices", (string)null);
                 });

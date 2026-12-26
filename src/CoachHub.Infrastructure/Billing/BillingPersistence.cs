@@ -1,8 +1,10 @@
 using CoachHub.Application.Billing;
+using CoachHub.Application.Common.Exceptions;
 using CoachHub.Domain.Billing;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.ReferenceData;
 using CoachHub.Infrastructure.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -10,9 +12,13 @@ namespace CoachHub.Infrastructure.Billing;
 
 public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 {
+    internal const string NumberIndex = "IX_Invoices_CoachId_Number";
+
     public void Configure(EntityTypeBuilder<Invoice> b)
     {
-        b.ToTable("Invoices"); b.HasKey(x => x.Id); b.Property(x => x.Number).HasMaxLength(50).IsRequired(); b.HasIndex(x => new { x.CoachId, x.Number }).IsUnique();
+        // Every payment, refund and void changes the invoice row, so its version guards the payments and refunds too.
+        b.Property<byte[]>("RowVersion").IsRowVersion();
+        b.ToTable("Invoices"); b.HasKey(x => x.Id); b.Property(x => x.Number).HasMaxLength(50).IsRequired(); b.HasIndex(x => new { x.CoachId, x.Number }).IsUnique().HasDatabaseName(NumberIndex);
         b.Property(x => x.Total).HasPrecision(18, 2); b.Property(x => x.Paid).HasPrecision(18, 2); b.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
         b.HasIndex(x => new { x.ClientId, x.IssuedAt }); b.HasOne<Client>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Subscription>().WithMany().HasForeignKey(x => x.SubscriptionId).OnDelete(DeleteBehavior.Restrict);
@@ -49,6 +55,36 @@ public sealed class BillingRepository(CoachHubDbContext db) : IBillingRepository
     public async Task AddInvoiceAsync(Invoice invoice, CancellationToken token) { db.Add(invoice); await db.SaveChangesAsync(token); }
     public async Task AddPaymentAsync(Payment payment, CancellationToken token) { db.Add(payment); await db.SaveChangesAsync(token); }
     public Task SaveAsync(CancellationToken token) => db.SaveChangesAsync(token);
+
+    public async Task<T> RetryOnConflictAsync<T>(Func<Task<T>> operation, CancellationToken token)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await operation();
+            }
+            catch (Exception exception) when (IsConflict(exception))
+            {
+                if (attempt == MaximumAttempts)
+                    throw new ConflictException("The entry was changed at the same time. Reload and try again.");
+                // Nothing was saved: drop the stale rows and the unsaved changes (audit entries included) and read again.
+                db.ChangeTracker.Clear();
+                await Task.Delay(Random.Shared.Next(10, 30 * attempt), token);
+            }
+        }
+    }
+
+    private const int MaximumAttempts = 8;
+
+    /// <summary>
+    /// A stale invoice, a number taken in the meantime, or a deadlock (EF Core wraps that one once more). Any other
+    /// database error is not a conflict.
+    /// </summary>
+    private static bool IsConflict(Exception exception) => exception is DbUpdateConcurrencyException ||
+        exception.GetBaseException() is SqlException sql &&
+        (sql.Number == 1205 || sql.Number is 2601 or 2627 && sql.Message.Contains(InvoiceConfiguration.NumberIndex, StringComparison.Ordinal));
+
     public async Task<int> NextInvoiceSequenceAsync(Guid coachId, int year, CancellationToken token) =>
         await db.Set<Invoice>().IgnoreQueryFilters().CountAsync(x => x.CoachId == coachId && x.IssuedAt.Year == year, token) + 1;
 }
