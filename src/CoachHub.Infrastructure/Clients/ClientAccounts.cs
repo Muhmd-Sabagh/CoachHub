@@ -2,6 +2,7 @@ using CoachHub.Application.Auth;
 using CoachHub.Application.Auth.Sessions;
 using CoachHub.Application.Clients;
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Localization;
 using CoachHub.Application.Communications;
 using CoachHub.Domain.Auth;
 using CoachHub.Domain.Clients;
@@ -82,11 +83,13 @@ public sealed class ClientAccounts(
 
         var token = await users.GenerateUserTokenAsync(user, InvitationTokenProviderOptions.ProviderName, InvitationTokenProviderOptions.Purpose);
         var link = $"{resetUrl}?email={Uri.EscapeDataString(user.Email!)}&token={Uri.EscapeDataString(token)}&invite=1";
+        // The client chose no language yet, so the invitation follows the coach's.
+        var language = user.PreferredLanguage ?? UiCulture.Current;
         // Account mail in the coach's workspace: sent under the coach's brand, never blocked by
         // the notification switches.
         await notifications.ScheduleAccountMessageAsync(client.CoachId, new(client.Id, NotificationChannel.Email, user.Email!,
-            "Your account is ready",
-            $"Hello {client.Name},\n\nYour coach invited you. Choose your password with this link (valid for 7 days):\n{link}", null),
+            Messages.Text("notice.invitation.title", language),
+            Messages.Text("notice.invitation.body", language, client.Name, link), null),
             cancellationToken);
         return Map(user);
     }

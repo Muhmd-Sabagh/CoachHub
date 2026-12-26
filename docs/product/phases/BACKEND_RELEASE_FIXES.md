@@ -10,3 +10,8 @@ Backend work that the production review of 2026-12-26 asked for, after P23. No c
 - **Audit.** The keys never reach the audit trail.
 - **Later.** Moving to a key vault changes only `KeyProtection`.
 - **Tests.** `KeyProtectionTests`: a new host reads what the previous one protected, the certificate encrypts the stored key, an unreadable certificate stops start-up.
+
+## Invitation and reset emails in both languages
+
+- **Problem.** Both emails were written in English in the code (P19 asks for both languages).
+- **Change.** The texts are in the message catalog (`notice.invitation.*`, `notice.passwordReset.*`). The language is the account's saved one, otherwise the language of the request: the inviting coach's interface, or the page the reset was asked from.
