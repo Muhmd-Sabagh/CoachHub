@@ -76,6 +76,8 @@ public sealed class ProgressTrackingTests(CoachHubSqlApiFactory factory) : IClas
         Assert.Equal(83m, targets.WeightKg);
         body = (await setup.Coach.GetFromJsonAsync<BodyProgressResponse>($"/api/v1/clients/{setup.ClientId}/progress/body?from={Day(-27)}&to={Day(0)}"))!;
         Assert.Equal((83m, 80m), (body.Weight.Summary.Current!.Value, body.ProfileStartingWeightKg!.Value));
+        // The change since the start counts from the profile's weight, not from the first weigh-in.
+        Assert.Equal((80m, 3m, 3.8m), (body.Weight.Summary.Start!.Value, body.Weight.Summary.Change!.Value, body.Weight.Summary.ChangePercent!.Value));
     }
 
     [Fact]

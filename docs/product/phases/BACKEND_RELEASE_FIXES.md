@@ -88,6 +88,13 @@ The default access rule for chat with an Expired subscription is now Full, so a 
 - **Figures.** Calories and macros are whole numbers. The total "weight" of a plan is gone, because it adds up unlike foods.
 - **Several variants.** The summary added up every variant of a plan, including hidden ones. It now shows only when the plan has one visible variant; otherwise each variant shows its own calories and macros.
 
+## Figures the coach reads
+
+- **Adherence.** Steps, water and sleep counted the days before the client joined as missed days. They now count from the join date.
+- **Since the start.** The change in weight and body fat counts from the profile's starting value when the coach has one, otherwise from the first entry as before. The PDF reports use the same figure.
+- **Check-in answers** come in the order of the form, not of the alphabet.
+- **Imported exercises** get their primary muscle when the legacy category names a muscle group: Back, Chest, Shoulders, Biceps, Triceps, Glutes and Forearms, 110 of the 156. The 46 in Lower Body, Core and Cardio stay without one, because the category doesn't say which muscle; an administrator sets it. Exercises that were imported before are not changed.
+
 ## Known limits
 
 - After a transfer, a client who is signed in keeps the previous token until it renews (15 minutes at most) and gets 404 meanwhile. This is the P2 session window.

@@ -31,9 +31,11 @@ public sealed class ProgressService(
         var bodyFat = await repository.ListAsync<BodyFatEntry>(clientId, null, null, cancellationToken);
         var measurements = await repository.ListAsync<BodyMeasurement>(clientId, null, null, cancellationToken);
         var profile = await clients.FindProfileAsync(clientId, cancellationToken);
+        var joined = (await clients.FindAsync(clientId, cancellationToken))!.JoinDate;
+        // The change since the start counts from the profile's starting values when the coach has them.
         return new BodyProgressResponse(from, to,
-            Series(weights.Select(x => (Entry(x, x.WeightKg), x.Date)), from, to, 2),
-            Series(bodyFat.Select(x => (Entry(x, x.Percent), x.Date)), from, to, 1),
+            Series(weights.Select(x => (Entry(x, x.WeightKg), x.Date)), from, to, 2, profile?.StartingWeightKg is { } kg ? new(joined, kg) : null),
+            Series(bodyFat.Select(x => (Entry(x, x.Percent), x.Date)), from, to, 1, profile?.StartingBodyFatPercent is { } fat ? new(joined, fat) : null),
             Enum.GetValues<MeasurementSite>().Select(site =>
             {
                 var series = Series(measurements.Where(x => x.Site == site).Select(x => (Entry(x, x.ValueCm), x.Date)), from, to, 1);
@@ -355,11 +357,12 @@ public sealed class ProgressService(
         return photo is not null && photo.ClientId == clientId ? photo : throw new NotFoundException("Progress photo", id);
     }
 
-    private static SeriesResponse Series(IEnumerable<(SeriesEntry Entry, DateOnly Date)> rows, DateOnly from, DateOnly to, int decimals)
+    private static SeriesResponse Series(IEnumerable<(SeriesEntry Entry, DateOnly Date)> rows, DateOnly from, DateOnly to, int decimals,
+        SeriesPoint? startedAt = null)
     {
         var all = rows.OrderBy(x => x.Date).ToArray();
         return new SeriesResponse(
-            ProgressStatistics.Summarize(all.Select(x => new SeriesPoint(x.Date, x.Entry.Value)), from, to, decimals),
+            ProgressStatistics.Summarize(all.Select(x => new SeriesPoint(x.Date, x.Entry.Value)), from, to, decimals, startedAt),
             all.Where(x => x.Date >= from && x.Date <= to).Select(x => x.Entry).ToArray());
     }
 

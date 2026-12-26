@@ -106,6 +106,12 @@ public sealed class ExerciseRepository(CoachHubDbContext dbContext) : IExerciseR
         return category;
     }
 
+    public async Task<Guid?> FindMuscleGroupIdAsync(string name, CancellationToken cancellationToken)
+    {
+        name = name.Trim();
+        return await dbContext.Set<MuscleGroup>().Where(item => item.NameEn == name).Select(item => (Guid?)item.Id).FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task AddImportedAsync(
         Exercise exercise,
         LegacyExerciseImportRecord importRecord,
