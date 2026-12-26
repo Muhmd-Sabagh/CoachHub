@@ -67,7 +67,7 @@ Added with the staff screens; for owner approval with the rest.
 | English | Arabic | Notes |
 |---|---|---|
 | Version (of a plan or form) | الإصدار | "Save as new version" = حفظ كإصدار جديد; archived = مؤرشف |
-| Variant (of a diet plan) | البديل | For example the rest-day variant |
+| Variant (of a diet plan) | نوع اليوم | For example the rest day; not البديل, which is a food alternative |
 | Meal option | خيار الوجبة | |
 | Set group | المجموعة المركبة | Superset سوبر سِت، Giant set جاينت سِت (the sport's own words, written in Arabic letters) |
 | Warm-up / Main / Cool-down | الإحماء / الأساسي / التهدئة | Workout blocks |

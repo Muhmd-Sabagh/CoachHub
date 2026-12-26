@@ -23,6 +23,10 @@
 - **Copying a plan** asks for the client and dates. The copy is a draft.
 - **Suspending a subscription** uses a form with a date field, and an administrator confirms a transfer.
 - **Invoices bill a period.** The form offers the subscription's sale and renewals that have no invoice yet, oldest first, with the price agreed for each. A period whose invoice was refunded in full comes after them, marked as refunded, and can be billed again (`refundedPeriods`). The list shows the period billed.
+- **Arabic search.** Pickers compare names through `searchText`: hamza on alef, ta marbuta, alef maqsura, diacritics and tatweel make no difference. The server folds names the same way; keep the two in step.
+- **Incomplete plans.** Saving names the row without a food, alternative or exercise (`plan-checks.ts`). Saving an active plan with an empty variant, meal, option or day asks first, because the client would see it empty.
+- **Names in Arabic pages.** Catalog names sit in `<bdi>`, so "45 degree incline row" keeps its order.
+- **Dates on charts.** A line chart's date axis is to scale and names the month in the interface language.
 - **Read-only access.** Nutrition and Training offer no logging when the subscription doesn't allow it.
 - **Labels.** Form questions are announced by screen readers, every audited record type has a name in both languages, and an English exercise name no longer moves the number beside it in Arabic.
 

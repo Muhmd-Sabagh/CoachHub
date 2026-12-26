@@ -29,7 +29,7 @@ interface Draft { testId: string; resultId: string | null; date: string; value: 
       @for (t of d.tests; track t.testDefinitionId) {
         <section class="card workbench test">
           <div class="line">
-            <div><p class="eyebrow">{{ t.kind | enumLabel: 'testKind' }}</p><h2 translate="no">{{ t | localName }}</h2></div>
+            <div><p class="eyebrow">{{ t.kind | enumLabel: 'testKind' }}</p><h2 translate="no"><bdi>{{ t | localName }}</bdi></h2></div>
             @if (t.results[0]?.classification; as c) { <span class="badge" [class.ok]="c === 'Good'" [class.alert]="c === 'Poor'">{{ c | enumLabel: 'testClassification' }}</span> }
           </div>
           @if (t.definition; as def) {

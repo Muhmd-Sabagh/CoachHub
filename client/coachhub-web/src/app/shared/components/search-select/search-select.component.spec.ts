@@ -50,8 +50,10 @@ describe('SearchSelectComponent', () => {
     expect(input.value).toBe('Triceps Pushdown');
   });
   it('finds by the Arabic name', async () => {
-    await type('الأرجل');
-    expect(options()).toEqual(['Leg Press']);
+    for (const text of ['الأرجل', 'الارجل']) {
+      await type(text);
+      expect(options()).toEqual(['Leg Press']);
+    }
   });
   it('keeps the choice on Escape or an unfinished search, and clears it with the text', async () => {
     await type('zzz');

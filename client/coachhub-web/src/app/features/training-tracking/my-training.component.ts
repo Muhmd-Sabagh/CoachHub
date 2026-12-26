@@ -130,7 +130,7 @@ import {
         </form>
         <ul class="plain-list">
           @for (x of results(); track x.id) {
-            <li class="line"><span translate="no">{{ x | localName }}</span><button class="link-button" type="button" [disabled]="busy()" (click)="addExercise(s, x)">{{ 'training.add' | translate }}</button></li>
+            <li class="line"><span translate="no"><bdi>{{ x | localName }}</bdi></span><button class="link-button" type="button" [disabled]="busy()" (click)="addExercise(s, x)">{{ 'training.add' | translate }}</button></li>
           }
         </ul>
       </section>
@@ -171,7 +171,7 @@ import {
       @if (day(); as d) {
         @if (d.inProgress; as w) {
           <section class="card workbench resume">
-            <div><strong translate="no">{{ w | localName }}</strong><small class="muted block">{{ 'training.inProgress' | translate: { count: w.completedSets } }}</small></div>
+            <div><strong translate="no"><bdi>{{ w | localName }}</bdi></strong><small class="muted block">{{ 'training.inProgress' | translate: { count: w.completedSets } }}</small></div>
             <button class="button button-primary" type="button" (click)="open(w.id)">{{ 'training.resume' | translate }}</button>
           </section>
         }
@@ -180,7 +180,7 @@ import {
           @for (day of plan.days; track day.id) {
             <article class="card workbench day-card" [class.next]="day.id === plan.suggestedDayId">
               <div>
-                <strong translate="no">{{ day | localName }}</strong>
+                <strong translate="no"><bdi>{{ day | localName }}</bdi></strong>
                 @if (day.id === plan.suggestedDayId) { <small class="badge next-badge">{{ 'training.next' | translate }}</small> }
                 @if (day.doneThisWeek) { <small class="done-mark">{{ 'training.done' | translate }}</small> }
                 <small class="muted block">@if (day.subtitle) {<span translate="no">{{ day.subtitle }}</span> · }{{ 'training.dayLine' | translate: { exercises: ('training.exercises' | translate: { count: day.exerciseCount }), sets: ('training.sets' | translate: { count: day.setCount }) } }}</small>
@@ -218,7 +218,7 @@ import {
           <ul class="plain-list">
             @for (w of recent(); track w.id) {
               <li class="line">
-                <span><span translate="no">{{ w | localName }}</span>&ngsp;<small class="muted">{{ 'training.recentLine' | translate: { date: (w.date | localDate: 'EEE d MMM'), sets: ('training.sets' | translate: { count: w.completedSets }), volume: (w.volumeKg | localNumber: '1.0-0') } }}</small></span>
+                <span><span translate="no"><bdi>{{ w | localName }}</bdi></span>&ngsp;<small class="muted">{{ 'training.recentLine' | translate: { date: (w.date | localDate: 'EEE d MMM'), sets: ('training.sets' | translate: { count: w.completedSets }), volume: (w.volumeKg | localNumber: '1.0-0') } }}</small></span>
                 <button class="link-button" type="button" (click)="open(w.id)">{{ 'training.open' | translate }}</button>
               </li>
             }

@@ -19,7 +19,7 @@ import { TestSummary, localChangeText, localUnit } from './fitness-tests.service
         <tbody>
           @for (t of tests; track t.testDefinitionId) {
             <tr>
-              <td translate="no">{{ t | localName }}</td>
+              <td translate="no"><bdi>{{ t | localName }}</bdi></td>
               <td>@if (t.progress.current; as current) { {{ current.value | localNumber: '1.0-2' }} {{ unit(t) }}
                 <small class="muted block">{{ current.date | localDate: 'd MMM y' }}</small> } @else { – }</td>
               <td>{{ change(t) ?? ('tests.first' | translate) }}@if (t.progress.trend; as trend) { <small class="muted block">{{ trend | enumLabel: 'testTrend' }}</small> }</td>

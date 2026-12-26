@@ -1,7 +1,8 @@
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { finalize, forkJoin } from 'rxjs';
-import { I18nService } from '../../core/i18n/i18n.service';
+import { I18nService, Named } from '../../core/i18n/i18n.service';
+import { emptyParts, missingChoice } from './plan-checks';
 import { TranslationKey } from '../../core/i18n/translations';
 import { emptyPage, PagedResult } from '../../shared/models/paged-result';
 import { apiErrorMessage } from '../../shared/services/api-error';
@@ -175,6 +176,14 @@ export class PlansComponent implements OnInit, OnDestroy {
       this.error.set(this.i18n.translate('plans.tempoError'));
       return;
     }
+    const name = (item: Named) => this.i18n.name(item);
+    const missing = missingChoice(this.editor(), name);
+    if (missing) {
+      this.error.set(this.i18n.translate(missing.key, { place: missing.place, row: missing.row }));
+      return;
+    }
+    const empty = this.editor().status === 'Active' ? emptyParts(this.editor(), name) : [];
+    if (empty.length && !confirm(this.i18n.translate('plans.confirmEmpty', { parts: empty.map((x) => `• ${x}`).join('\n') }))) return;
     this.saving.set(true);
     this.error.set('');
     this.normalizeOrders();

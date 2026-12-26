@@ -84,12 +84,12 @@
             <div class="filter-row"><input name="foodSearch" [(ngModel)]="foodSearch" [placeholder]="'profile.searchFoods' | translate" [attr.aria-label]="'profile.searchFoods' | translate" (keydown.enter)="$event.preventDefault(); searchFoods()" />
               <button class="button button-secondary" type="button" (click)="searchFoods()">{{ 'common.search' | translate }}</button></div>
             @for (food of foodResults(); track food.id) {
-              <div class="filter-row"><span translate="no">{{ food | localName }}</span>
+              <div class="filter-row"><span translate="no"><bdi>{{ food | localName }}</bdi></span>
                 <button class="link-button" type="button" (click)="addFood(food, 'preferred')">{{ 'profile.preferredButton' | translate }}</button>
                 <button class="link-button danger" type="button" (click)="addFood(food, 'disliked')">{{ 'profile.dislikedButton' | translate }}</button></div>
             }
-            <p><strong>{{ 'profile.preferred' | translate }}</strong> @for (food of preferred(); track food.id) { <button class="chip" type="button" [attr.aria-label]="'profile.remove' | translate: { name: (food | localName) }" (click)="removeFood(food)"><span translate="no">{{ food | localName }}</span> ×</button> } @empty { — }</p>
-            <p><strong>{{ 'profile.disliked' | translate }}</strong> @for (food of disliked(); track food.id) { <button class="chip" type="button" [attr.aria-label]="'profile.remove' | translate: { name: (food | localName) }" (click)="removeFood(food)"><span translate="no">{{ food | localName }}</span> ×</button> } @empty { — }</p>
+            <p><strong>{{ 'profile.preferred' | translate }}</strong> @for (food of preferred(); track food.id) { <button class="chip" type="button" [attr.aria-label]="'profile.remove' | translate: { name: (food | localName) }" (click)="removeFood(food)"><span translate="no"><bdi>{{ food | localName }}</bdi></span> ×</button> } @empty { — }</p>
+            <p><strong>{{ 'profile.disliked' | translate }}</strong> @for (food of disliked(); track food.id) { <button class="chip" type="button" [attr.aria-label]="'profile.remove' | translate: { name: (food | localName) }" (click)="removeFood(food)"><span translate="no"><bdi>{{ food | localName }}</bdi></span> ×</button> } @empty { — }</p>
             <label><span>{{ 'profile.otherPreferred' | translate }}</span><input name="preferredNote" [(ngModel)]="f.preferredFoodsNote" maxlength="2000" /></label>
             <label><span>{{ 'profile.otherDisliked' | translate }}</span><input name="dislikedNote" [(ngModel)]="f.dislikedFoodsNote" maxlength="2000" /></label>
           </fieldset>

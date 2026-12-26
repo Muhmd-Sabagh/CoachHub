@@ -54,7 +54,7 @@ interface ResultDraft { testDefinitionId: string; date: string; value: number | 
       @for (t of d.tests; track t.testDefinitionId) {
         <section class="card workbench test">
           <div class="line">
-            <div><p class="eyebrow">{{ t.kind | enumLabel: 'testKind' }}</p><h3 translate="no">{{ t | localName }}</h3>
+            <div><p class="eyebrow">{{ t.kind | enumLabel: 'testKind' }}</p><h3 translate="no"><bdi>{{ t | localName }}</bdi></h3>
               <small class="muted">{{ t.definition ? cutOffs(t.definition) : ('coachTests.previousCoach' | translate) }}</small></div>
             <div class="actions">
               @if (t.isAssigned) {

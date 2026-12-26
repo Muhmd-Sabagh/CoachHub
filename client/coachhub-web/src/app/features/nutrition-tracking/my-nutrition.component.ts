@@ -76,7 +76,7 @@ import {
         @for (meal of plan.meals; track meal.id) {
           <article class="card workbench meal-card">
             <div class="meal-top">
-              <div><strong translate="no">{{ meal | localName }}</strong><small class="muted"> · {{ 'nutrition.kcal' | translate: { value: (meal.totals.calories | localNumber: '1.0-0') } }}</small></div>
+              <div><strong translate="no"><bdi>{{ meal | localName }}</bdi></strong><small class="muted"> · {{ 'nutrition.kcal' | translate: { value: (meal.totals.calories | localNumber: '1.0-0') } }}</small></div>
               @if (meal.isLogged) { <span class="logged">{{ 'nutrition.mealLogged' | translate }}</span> }
               @else if (writable) { <button class="button button-secondary" type="button" [disabled]="busy()" (click)="logMeal(meal)">{{ (partlyLogged(d, meal) ? 'nutrition.logRest' : 'nutrition.logMeal') | translate }}</button> }
             </div>
@@ -84,7 +84,7 @@ import {
               <div class="option-chips" role="radiogroup" [attr.aria-label]="'nutrition.mealOptions' | translate: { meal: (meal | localName) }">
                 @for (o of meal.options; track o.id) {
                   <button type="button" role="radio" [attr.aria-checked]="o.id === meal.chosenOptionId" [class.active]="o.id === meal.chosenOptionId"
-                    [disabled]="!writable || busy()" (click)="chooseOption(meal, o.id)"><span translate="no">{{ o | localName }}</span> · {{ o.totals.calories | localNumber: '1.0-0' }}</button>
+                    [disabled]="!writable || busy()" (click)="chooseOption(meal, o.id)"><span translate="no"><bdi>{{ o | localName }}</bdi></span> · {{ o.totals.calories | localNumber: '1.0-0' }}</button>
                 }
               </div>
               @if (otherOptionLogged(d, meal)) { <p class="muted option-note">{{ 'nutrition.otherOptionLogged' | translate }}</p> }
@@ -93,9 +93,9 @@ import {
               @for (food of meal.foods; track food.id) {
                 <li>
                   <div class="food-line">
-                    <span><span translate="no">{{ food | localName }}</span>
+                    <span><span translate="no"><bdi>{{ food | localName }}</bdi></span>
                       @if (loggedAs(d, food); as entry) {
-                        <small class="logged eaten">@if (entry.source === 'Swap') { {{ 'nutrition.ateInstead' | translate }} <span translate="no">{{ entry | localName }}</span> } @else { {{ 'nutrition.mealLogged' | translate }} }</small>
+                        <small class="logged eaten">@if (entry.source === 'Swap') { {{ 'nutrition.ateInstead' | translate }} <span translate="no"><bdi>{{ entry | localName }}</bdi></span> } @else { {{ 'nutrition.mealLogged' | translate }} }</small>
                       }</span>
                     <small class="muted">{{ food.quantity | localNumber: '1.0-2' }} <span translate="no">{{ food | localUnitLabel }}</span> · {{ 'nutrition.kcal' | translate: { value: (food.totals.calories | localNumber: '1.0-0') } }}</small>
                     @if (food.alternativeCount > 0 && writable) {
@@ -106,7 +106,7 @@ import {
                     <ul class="alternatives" [attr.aria-label]="'nutrition.alternatives' | translate">
                       @for (a of alternatives(); track a.optionId) {
                         <li>
-                          <span translate="no">{{ a | localName }}</span>
+                          <span translate="no"><bdi>{{ a | localName }}</bdi></span>
                           <input type="number" min="0.01" step="any" [(ngModel)]="a.quantity" [name]="'alt' + a.optionId" [attr.aria-label]="'nutrition.quantity' | translate" />
                           <small class="muted"><span translate="no">{{ a | localUnitLabel }}</span>@if (a.isCalculated) {{{ 'nutrition.matched' | translate }}}</small>
                           <button class="button button-primary" type="button" [disabled]="busy() || !a.quantity" (click)="logSwap(meal, food, a)">{{ 'nutrition.ateThis' | translate }}</button>
@@ -130,7 +130,7 @@ import {
               <ul class="food-list">
                 @for (e of entries; track e.id) {
                   <li class="food-line">
-                    <span><span translate="no">{{ e | localName }}</span> @if (e.source !== 'Planned') { <small class="badge">{{ e.source | enumLabel: 'foodLogSource' }}</small> }</span>
+                    <span><span translate="no"><bdi>{{ e | localName }}</bdi></span> @if (e.source !== 'Planned') { <small class="badge">{{ e.source | enumLabel: 'foodLogSource' }}</small> }</span>
                     @if (editing() === e.id) {
                       <input type="number" min="0.01" step="any" [(ngModel)]="editQuantity" name="editQuantity" [attr.aria-label]="'nutrition.quantity' | translate" />
                       <button class="link-button" type="button" (click)="saveEdit(e)">{{ 'nutrition.save' | translate }}</button>
@@ -163,12 +163,12 @@ import {
             </form>
             <ul class="food-list">
               @for (f of results(); track f.id) {
-                <li class="food-line"><span translate="no">{{ f | localName }}</span><button class="link-button" type="button" (click)="pick(f)">{{ 'nutrition.choose' | translate }}</button></li>
+                <li class="food-line"><span translate="no"><bdi>{{ f | localName }}</bdi></span><button class="link-button" type="button" (click)="pick(f)">{{ 'nutrition.choose' | translate }}</button></li>
               }
             </ul>
             @if (picked(); as f) {
               <div class="pick-row">
-                <strong translate="no">{{ f | localName }}</strong>
+                <strong translate="no"><bdi>{{ f | localName }}</bdi></strong>
                 <input type="number" min="0.01" step="any" [(ngModel)]="quantity" name="quantity" [attr.aria-label]="'nutrition.quantity' | translate" />
                 <select [(ngModel)]="unitId" name="unit" [attr.aria-label]="'nutrition.unit' | translate">
                   <option [ngValue]="null">{{ baseUnit(f) }}</option>

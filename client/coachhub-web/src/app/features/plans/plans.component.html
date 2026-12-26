@@ -430,6 +430,8 @@
             <button class="button button-secondary" type="button" (click)="addDay()">{{ 'plans.addDay' | translate }}</button>
           }
         </fieldset>
+        <!-- Again beside the buttons: the message at the top is out of sight in a long plan. -->
+        @if (error()) { <p class="form-error">{{ error() }}</p> }
         <footer class="modal-actions">
           <button class="button button-secondary" type="button" (click)="editorOpen.set(false)">{{ 'common.cancel' | translate }}</button>
           @if (readOnly) {

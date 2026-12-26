@@ -169,7 +169,7 @@ export const staffEnums = defineTranslations({
     'enum.entityType.DietPlan': 'نظام غذائي',
     'enum.entityType.DietPlanNote': 'ملاحظة نظام غذائي',
     'enum.entityType.DietPlanRevision': 'إصدار نظام غذائي',
-    'enum.entityType.DietPlanVariant': 'بديل نظام غذائي',
+    'enum.entityType.DietPlanVariant': 'نوع يوم في نظام غذائي',
     'enum.entityType.DietReplacementGroup': 'مجموعة بدائل',
     'enum.entityType.DietReplacementOption': 'خيار بديل',
     'enum.entityType.Exercise': 'تمرين',

@@ -347,7 +347,7 @@ export const admin = defineTranslations({
     'ops.plan': 'الخطة',
     'ops.noPlans': 'ليس لدى هذا العميل خطط. عيّن له خطة من صفحة الخطط أولًا.',
     'ops.version': 'الإصدار',
-    'ops.variant': 'بديل النظام الغذائي',
+    'ops.variant': 'نوع اليوم في النظام الغذائي',
     'ops.language': 'لغة الخطة',
     'ops.sentOn': 'تاريخ الإرسال',
     'ops.recordDelivery': 'تسجيل الإرسال',

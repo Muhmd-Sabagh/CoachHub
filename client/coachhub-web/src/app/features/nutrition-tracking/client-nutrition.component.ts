@@ -105,13 +105,13 @@ import {
             fat: (d.summary.consumed.fat | localNumber: '1.0-0'), done: d.summary.completedMeals, planned: d.summary.plannedMeals,
             adherence: percent(d.summary.adherencePercent) } }}</p>
           @if (d.plan; as plan) {
-            <p class="muted"><span translate="no">{{ plan | localName }}</span>{{ 'coachNutrition.planLine' | translate: { version: plan.versionNumber } }}<span translate="no">{{ variantName(d) }}</span></p>
+            <p class="muted"><span translate="no"><bdi>{{ plan | localName }}</bdi></span>{{ 'coachNutrition.planLine' | translate: { version: plan.versionNumber } }}<span translate="no">{{ variantName(d) }}</span></p>
             <div class="table-scroll"><table>
               <thead><tr><th>{{ 'coachNutrition.plannedMeal' | translate }}</th><th>{{ 'coachNutrition.foods' | translate }}</th><th>{{ 'coachNutrition.plannedKcal' | translate }}</th><th>{{ 'coachNutrition.loggedColumn' | translate }}</th></tr></thead>
               <tbody>
                 @for (meal of plan.meals; track meal.id) {
                   <tr>
-                    <td><span translate="no">{{ meal | localName }}</span>@if (meal.options.length) { <small class="muted" translate="no"> · {{ optionName(meal) }}</small> }</td>
+                    <td><span translate="no"><bdi>{{ meal | localName }}</bdi></span>@if (meal.options.length) { <small class="muted" translate="no"> · {{ optionName(meal) }}</small> }</td>
                     <td>@for (f of meal.foods; track f.id) { <span class="nowrap" translate="no">{{ f | localName }} {{ f.quantity | localNumber: '1.0-2' }} {{ f | localUnitLabel }}</span>{{ $last ? '' : ', ' }} }</td>
                     <td>{{ meal.totals.calories | localNumber: '1.0-0' }}</td>
                     <td>{{ meal.isLogged ? '✓' : '–' }}</td>
@@ -126,7 +126,7 @@ import {
             <tbody>
               @for (e of sorted(d); track e.id) {
                 <tr>
-                  <td>{{ e.slot | enumLabel: 'mealType' }}</td><td translate="no">{{ e | localName }}</td>
+                  <td>{{ e.slot | enumLabel: 'mealType' }}</td><td translate="no"><bdi>{{ e | localName }}</bdi></td>
                   <td>@if (e.quantity !== null) { {{ e.quantity | localNumber: '1.0-2' }} <span translate="no">{{ e | localUnitLabel }}</span> } @else { {{ 'coachNutrition.custom' | translate }} }</td>
                   <td>{{ e.source | enumLabel: 'foodLogSource' }}</td>
                   <td>{{ e.nutrients.calories | localNumber: '1.0-0' }}</td>

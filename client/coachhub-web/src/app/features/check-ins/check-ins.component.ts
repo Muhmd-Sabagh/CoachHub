@@ -196,7 +196,7 @@ export class CheckInsComponent implements OnInit, OnChanges {
   readonly error = signal('');
   draft: { formDefinitionId: string; intervalWeeks: number; dueWeekday: Weekday; startsOn: string | null } =
     { formDefinitionId: '', intervalWeeks: 1, dueWeekday: 'Sunday', startsOn: null };
-  filters: CheckInFilters = {};
+  filters: CheckInFilters = { formDefinitionId: '' };
   message = '';
   notes = '';
   private page = 1;
@@ -247,7 +247,7 @@ export class CheckInsComponent implements OnInit, OnChanges {
   }
 
   clearFilters(): void {
-    this.filters = {};
+    this.filters = { formDefinitionId: '' };
     this.search();
   }
 
