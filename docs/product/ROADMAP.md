@@ -523,7 +523,7 @@ These are recorded but not planned. Each needs an owner decision before it becom
 - **Reports.** Scheduled or emailed reports, charts in the PDF, and streamed exports for very large histories (P17).
 - **Health providers.** The first `IHealthDataProvider` implementation (§31, §32, §54).
 - **Found in P18A, not covered by P19–P23:**
-  - **Billing screens.** Voiding invoices and recording refunds exist only in the API. The `/operations` screen still takes raw IDs (client, invoice, currency) instead of pickers.
+  - **Raw IDs on `/operations`.** The account and plan-delivery forms still take client, plan and variant IDs. The billing part is delivered (`docs/product/phases/BILLING_SCREEN.md`).
   - **The Administrator's coach picker** for packages and payment accounts; the API already accepts `coachId` (P1).
   - **The previous coach's view** of a transferred client's commercial history (D7, P1).
   - **A client history tab** on the client profile, from the audit trail (§58, P3).
