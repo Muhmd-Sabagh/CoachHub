@@ -31,3 +31,12 @@ How the API delivers the features of P24 (Coach trial features), and the choices
   - a `count` on each item of `recentActivity`.
 - **Overdue** is one query, `OverdueInvoices.Overdue`, used by the dashboard, by `GET /api/v1/billing/invoices?overdue=true` and by the automatic suspension (P22): Issued or Partially paid, with a due time that has passed.
 - **Activity.** Changes of the same kind that one person made to one client on one day (UTC) are one item, with the time of the last one. Changes that concern no client, such as the meals and foods of a saved plan, are grouped the same way. It is built from the latest 500 changes, so for a very busy coach the oldest item shown may count too few. The audit trail is unchanged.
+
+## 5. Context when reviewing a check-in
+
+- **API.** `GET /api/v1/check-ins/{id}/context` gives the previous check-in and its date, the weigh-ins of the last 8 weeks with the change since the previous check-in, adherence for the days since it (`AdherenceService`, the shape of the progress dashboard), and the previous answers. On a first check-in there are only weigh-ins.
+- **As of the check-in.** An older check-in shows what the coach would have seen then, not today's figures.
+- **Previous answers** carry `questionStableKey`, the question's identity across form versions, as the check-in's own answers do. A reworded or moved question still matches; a new one has no previous answer.
+- **Weight change** compares the last weigh-in up to each check-in. It is null when nothing was weighed in between.
+- **Order.** The answers of a submission now come in the order of the form; they were sorted by the question's text.
+- **Photos.** A photo question that measures front, side or back writes a progress photo; the check-in test covers it. The trial's question had no measure, so its photo stayed with the answer. The form builder should make that choice clear.

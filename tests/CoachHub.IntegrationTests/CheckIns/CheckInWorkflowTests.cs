@@ -114,6 +114,70 @@ public sealed class CheckInWorkflowTests(CoachHubSqlApiFactory factory) : IClass
     }
 
     [Fact]
+    public async Task The_review_compares_a_check_in_with_the_previous_one()
+    {
+        var setup = await SetUpAsync();
+        var portal = setup.Portal;
+        var formPath = $"/api/v1/assessment-forms/{setup.Form.DefinitionId}";
+        (await setup.Coach.PutAsJsonAsync(SchedulePath(setup), new CheckInScheduleInput(setup.Form.DefinitionId, 1, Today.DayOfWeek, Today))).EnsureSuccessStatusCode();
+        (await portal.PostAsJsonAsync($"/api/v1/me/forms/{setup.Form.DefinitionId}/submissions", Answers(setup, 82m, null, "Tired"))).EnsureSuccessStatusCode();
+        var first = Assert.Single((await portal.GetFromJsonAsync<MyCheckInsResponse>("/api/v1/me/check-ins"))!.History);
+        // On the first check-in there is nothing to compare with but the weigh-ins.
+        var context = await ContextAsync(first.Id);
+        Assert.Equal((null, null, null, null), (context.PreviousCheckInId, context.PreviousCheckInOn, context.Weight.ChangeSincePrevious, context.Adherence));
+        Assert.Equal([new SeriesPoint(Today, 82m)], context.Weight.Points);
+        Assert.Empty(context.PreviousAnswers);
+
+        // Answers come in the order of the form, not of the alphabet.
+        var detail = (await setup.Coach.GetFromJsonAsync<CheckInDetail>($"/api/v1/check-ins/{first.Id}"))!;
+        Assert.Equal(["Current weight (kg)", "Energy (1–10)", "Comments"], detail.Answers.Select(x => x.QuestionText));
+
+        // A week passes, and the coach rewords a question and moves it up in a new version of the form.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CoachHubDbContext>();
+            await db.Set<CheckIn>().IgnoreQueryFilters().Where(x => x.Id == first.Id).ExecuteUpdateAsync(x => x
+                .SetProperty(checkIn => checkIn.DueOn, Today.AddDays(-7)).SetProperty(checkIn => checkIn.SubmittedAt, DateTimeOffset.UtcNow.AddDays(-7)));
+            await db.Set<WeightEntry>().IgnoreQueryFilters().Where(x => x.ClientId == setup.ClientId).ExecuteUpdateAsync(x => x
+                .SetProperty(entry => entry.Date, Today.AddDays(-7)).SetProperty(entry => entry.CreatedAt, DateTimeOffset.UtcNow.AddDays(-7)));
+            await db.Set<Client>().IgnoreQueryFilters().Where(x => x.Id == setup.ClientId)
+                .ExecuteUpdateAsync(x => x.SetProperty(client => client.CheckInDueOn, Today));
+        }
+        var draft = await ReadAsync<FormVersionResponse>(await setup.Coach.PostAsync($"{formPath}/drafts", null));
+        var comment = draft.Questions.Single(x => x.Text == "Comments");
+        await ReadAsync<QuestionResponse>(await setup.Coach.PutAsJsonAsync($"{formPath}/questions/{comment.Id}",
+            new QuestionInput(null, "How was the week?", QuestionType.LongText, false, 0, [])));
+        await ReadAsync<QuestionResponse>(await setup.Coach.PostAsJsonAsync($"{formPath}/questions", new QuestionInput(null, "New question", QuestionType.ShortText, false, 9, [])));
+        var version = await ReadAsync<FormVersionResponse>(await setup.Coach.PostAsync($"{formPath}/publish", null));
+        Guid Question(string text) => version.Questions.Single(x => x.Text == text).Id;
+        (await portal.PostAsJsonAsync($"/api/v1/me/forms/{setup.Form.DefinitionId}/submissions", new MyFormSubmissionInput(
+        [
+            new(Question("Current weight (kg)"), JsonSerializer.SerializeToElement(81.2m), null),
+            new(Question("Energy (1–10)"), JsonSerializer.SerializeToElement(8), null),
+            new(Question("How was the week?"), JsonSerializer.SerializeToElement("Better"), null),
+            new(Question("New question"), JsonSerializer.SerializeToElement("New"), null),
+        ], Today))).EnsureSuccessStatusCode();
+        var second = (await portal.GetFromJsonAsync<MyCheckInsResponse>("/api/v1/me/check-ins"))!.History[0];
+
+        context = await ContextAsync(second.Id);
+        Assert.Equal((first.Id, Today.AddDays(-7)), (context.PreviousCheckInId!.Value, context.PreviousCheckInOn!.Value));
+        Assert.Equal(-0.8m, context.Weight.ChangeSincePrevious);
+        Assert.Equal([new SeriesPoint(Today.AddDays(-7), 82m), new SeriesPoint(Today, 81.2m)], context.Weight.Points);
+        Assert.Equal((Today.AddDays(-6), Today), (context.Adherence!.From, context.Adherence.To));
+        var current = (await setup.Coach.GetFromJsonAsync<CheckInDetail>($"/api/v1/check-ins/{second.Id}"))!.Answers;
+        Assert.Equal(["Current weight (kg)", "How was the week?", "Energy (1–10)", "New question"], current.Select(x => x.QuestionText));
+        string? Before(string text) => context.PreviousAnswers.SingleOrDefault(x => x.QuestionStableKey == current.Single(a => a.QuestionText == text).QuestionStableKey)?.ValueJson;
+        Assert.Equal(("\"Tired\"", "7", null), (Before("How was the week?"), Before("Energy (1–10)"), Before("New question")));
+
+        // The older check-in still shows what it showed then, and nobody else reads it.
+        Assert.Equal([82m], (await ContextAsync(first.Id)).Weight.Points.Select(x => x.Value));
+        Assert.Equal(HttpStatusCode.NotFound, (await setup.OtherCoach.GetAsync($"/api/v1/check-ins/{second.Id}/context")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await portal.GetAsync($"/api/v1/check-ins/{second.Id}/context")).StatusCode);
+
+        async Task<CheckInContextResponse> ContextAsync(Guid id) => await ReadAsync<CheckInContextResponse>(await setup.Coach.GetAsync($"/api/v1/check-ins/{id}/context"));
+    }
+
+    [Fact]
     public async Task Overdue_check_ins_adherence_isolation_and_transfer()
     {
         var setup = await SetUpAsync();
