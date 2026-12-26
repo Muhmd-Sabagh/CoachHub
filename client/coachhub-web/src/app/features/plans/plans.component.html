@@ -67,7 +67,7 @@
             <td>{{ p.createdAt | localDate: 'd MMM y' }}</td>
             <td class="actions">
               <button class="link-button" (click)="edit(p)">{{ 'common.edit' | translate }}</button
-              ><button class="link-button" (click)="copy(p)">{{ 'plans.copy' | translate }}</button
+              ><button class="link-button" (click)="copying.set(p)">{{ 'plans.copy' | translate }}</button
               ><button class="link-button" (click)="startAssign(p)">{{ 'plans.assign' | translate }}</button
               ><button class="link-button" (click)="preview(p, 'English')">{{ 'plans.previewEn' | translate }}</button
               ><button class="link-button" (click)="preview(p, 'Arabic')">{{ 'plans.previewAr' | translate }}</button
@@ -207,11 +207,14 @@
             @for (v of editor().variants; track v.id; let vi = $index) {
               <section class="builder-section">
                 <div class="toolbar">
-                  <input [name]="'variant' + vi" [(ngModel)]="v.nameEn" [attr.aria-label]="'plans.variantName' | translate" />
+                  <input [name]="'variant' + vi" [(ngModel)]="v.nameEn" [attr.aria-label]="'plans.variantName' | translate" /><input [name]="'ar-' + 'variant' + vi" [(ngModel)]="v.nameAr" dir="rtl" [placeholder]="'plans.nameAr' | translate" [attr.aria-label]="'plans.variantNameAr' | translate" />
                   <div class="actions">
                     <button class="link-button" type="button" [attr.aria-label]="'plans.moveUp' | translate" (click)="move(editor().variants, vi, -1)">↑</button
-                    ><button class="link-button" type="button" [attr.aria-label]="'plans.moveDown' | translate" (click)="move(editor().variants, vi, 1)">↓</button
-                    ><button class="button button-secondary" type="button" (click)="addMeal(v)">{{ 'plans.addMeal' | translate }}</button>
+                    ><button class="link-button" type="button" [attr.aria-label]="'plans.moveDown' | translate" (click)="move(editor().variants, vi, 1)">↓</button>
+                    @if (editor().variants.length > 1) {
+                      <button class="link-button danger" type="button" (click)="removeVariant(vi)">{{ 'plans.removeVariant' | translate }}</button>
+                    }
+                    <button class="button button-secondary" type="button" (click)="addMeal(v)">{{ 'plans.addMeal' | translate }}</button>
                   </div>
                 </div>
                 @if (variantTotals(v); as vt) {
@@ -227,10 +230,10 @@
                   </p>
                 }
                 @for (m of v.meals; track m.id; let mi = $index) {
-                  <article class="nested-card">
+                  <article class="nested-card meal-foods">
                     <div class="toolbar">
                       <span class="meal-heading"
-                        ><input [name]="'meal' + vi + '-' + mi" [(ngModel)]="m.nameEn" [attr.aria-label]="'plans.mealName' | translate" /><select
+                        ><input [name]="'meal' + vi + '-' + mi" [(ngModel)]="m.nameEn" [attr.aria-label]="'plans.mealName' | translate" /><input [name]="'ar-' + 'meal' + vi + '-' + mi" [(ngModel)]="m.nameAr" dir="rtl" [placeholder]="'plans.nameAr' | translate" [attr.aria-label]="'plans.mealNameAr' | translate" /><select
                           [name]="'mealType' + vi + '-' + mi" [(ngModel)]="m.type" [attr.aria-label]="'plans.mealType' | translate">
                           @for (type of mealTypes; track type) {
                             <option [value]="type">{{ type | enumLabel: 'mealType' }}</option>
@@ -249,7 +252,7 @@
                       <div class="meal-options" [attr.aria-label]="'plans.mealOptions' | translate">
                         @for (o of m.options; track o.id; let oi = $index) {
                           <span class="meal-option"
-                            ><input [name]="'option' + vi + '-' + mi + '-' + oi" [(ngModel)]="o.nameEn" [attr.aria-label]="'plans.optionName' | translate" /><small
+                            ><input [name]="'option' + vi + '-' + mi + '-' + oi" [(ngModel)]="o.nameEn" [attr.aria-label]="'plans.optionName' | translate" /><input [name]="'ar-' + 'option' + vi + '-' + mi + '-' + oi" [(ngModel)]="o.nameAr" dir="rtl" [placeholder]="'plans.nameAr' | translate" [attr.aria-label]="'plans.optionNameAr' | translate" /><small
                               >{{ 'plans.kcal' | translate: { value: (mealTotals(m, o.id).calories | localNumber: '1.0-0') } }}</small
                             ><button class="link-button danger" type="button" (click)="removeMealOption(m, oi)" [attr.aria-label]="'plans.removeOption' | translate">×</button></span
                           >
@@ -331,11 +334,14 @@
             @for (d of editor().days; track d.id; let di = $index) {
               <section class="builder-section">
                 <div class="toolbar">
-                  <input [name]="'day' + di" [(ngModel)]="d.nameEn" [attr.aria-label]="'plans.dayName' | translate" />
+                  <input [name]="'day' + di" [(ngModel)]="d.nameEn" [attr.aria-label]="'plans.dayName' | translate" /><input [name]="'ar-' + 'day' + di" [(ngModel)]="d.nameAr" dir="rtl" [placeholder]="'plans.nameAr' | translate" [attr.aria-label]="'plans.dayNameAr' | translate" />
                   <div class="actions">
                     <button class="link-button" type="button" [attr.aria-label]="'plans.moveUp' | translate" (click)="move(editor().days, di, -1)">↑</button
-                    ><button class="link-button" type="button" [attr.aria-label]="'plans.moveDown' | translate" (click)="move(editor().days, di, 1)">↓</button
-                    ><button class="link-button" type="button" (click)="addSetGroup(d, 'Superset')">{{ 'plans.addSuperset' | translate }}</button
+                    ><button class="link-button" type="button" [attr.aria-label]="'plans.moveDown' | translate" (click)="move(editor().days, di, 1)">↓</button>
+                    @if (editor().days.length > 1) {
+                      <button class="link-button danger" type="button" (click)="removeDay(di)">{{ 'plans.removeDay' | translate }}</button>
+                    }
+                    <button class="link-button" type="button" (click)="addSetGroup(d, 'Superset')">{{ 'plans.addSuperset' | translate }}</button
                     ><button class="link-button" type="button" (click)="addSetGroup(d, 'GiantSet')">{{ 'plans.addGiantSet' | translate }}</button
                     ><button class="button button-secondary" type="button" (click)="addExercise(d)">{{ 'plans.addExercise' | translate }}</button>
                   </div>
@@ -524,3 +530,4 @@
     </section>
   </div>
 }
+@if (copying(); as p) { <app-plan-copy [plan]="p" [clients]="clients()" (closed)="copying.set(null)" (copied)="copying.set(null); load()" /> }

@@ -26,6 +26,7 @@ import { DialogDirective } from './shared/directives/dialog.directive';
 import { SearchSelectComponent } from './shared/components/search-select/search-select.component';
 import { MediaImageComponent } from './shared/components/media-image/media-image.component';
 import { MediaLinkComponent } from './shared/components/media-link/media-link.component';
+import { PlanCopyComponent } from './features/plans/plan-copy.component';
 import { I18N_PIPES } from './shared/pipes/translate.pipe';
 import { NotificationBellComponent } from './features/notifications/notification-bell.component';
 @NgModule({
@@ -43,7 +44,7 @@ import { NotificationBellComponent } from './features/notifications/notification
     SearchFilterComponent,
     StatusBadgeComponent,
   ],
-  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, SearchSelectComponent, ...I18N_PIPES],
+  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, PlanCopyComponent, SearchSelectComponent, ...I18N_PIPES],
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(withInterceptors([languageInterceptor, authInterceptor])),
