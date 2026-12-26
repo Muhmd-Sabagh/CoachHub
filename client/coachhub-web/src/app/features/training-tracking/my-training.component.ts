@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { MyAccessService, canWrite } from '../client-area/access-banner.component';
 import { MediaVideoComponent } from '../../shared/components/media-video/media-video.component';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
@@ -161,7 +162,7 @@ import {
           <h1>{{ 'training.today' | translate }}</h1>
           @if (day(); as d) {
             @if (d.plan; as plan) { <p>{{ 'training.planLine' | translate: { name: (plan | localName), version: plan.versionNumber, done: d.week.completedSessions, planned: d.week.plannedSessions } }}</p> }
-            @else { <p>{{ 'training.noPlan' | translate }}</p> }
+            @else { <p>{{ (allowed() ? 'training.noPlan' : 'training.noPlanReadOnly') | translate }}</p> }
           }
         </div>
       </section>
@@ -184,16 +185,18 @@ import {
                 @if (day.doneThisWeek) { <small class="done-mark">{{ 'training.done' | translate }}</small> }
                 <small class="muted block">@if (day.subtitle) {<span translate="no">{{ day.subtitle }}</span> · }{{ 'training.dayLine' | translate: { exercises: day.exerciseCount, sets: day.setCount } }}</small>
               </div>
-              <button class="button" type="button" [class.button-primary]="day.id === plan.suggestedDayId" [class.button-secondary]="day.id !== plan.suggestedDayId"
-                [disabled]="busy() || !!d.inProgress" (click)="start(day.id)">{{ 'training.start' | translate }}</button>
+              @if (allowed()) {
+                <button class="button" type="button" [class.button-primary]="day.id === plan.suggestedDayId" [class.button-secondary]="day.id !== plan.suggestedDayId"
+                  [disabled]="busy() || !!d.inProgress" (click)="start(day.id)">{{ 'training.start' | translate }}</button>
+              }
             </article>
           }
           @if (!plan.suggestedDayId) { <p class="muted">{{ 'training.rotationDone' | translate }}</p> }
         }
-        <section class="card workbench free">
+        @if (allowed()) { <section class="card workbench free">
           <label><span>{{ 'training.freeWorkout' | translate }}</span><input [(ngModel)]="freeName" name="freeName" maxlength="100" [placeholder]="'training.freePlaceholder' | translate" /></label>
           <button class="button button-secondary" type="button" [disabled]="busy() || !!d.inProgress" (click)="start(null)">{{ 'training.start' | translate }}</button>
-        </section>
+        </section> }
       }
 
       @if (records(); as r) {
@@ -268,6 +271,8 @@ import {
   `],
 })
 export class MyTrainingComponent implements OnInit, OnDestroy {
+  /** Whether the subscription lets the client log workouts (§57); the server enforces the same. */
+  readonly allowed = signal(true);
   readonly today = isoDate(new Date());
   readonly clock = clock;
   readonly day = signal<TrainingDay | null>(null);
@@ -293,7 +298,7 @@ export class MyTrainingComponent implements OnInit, OnDestroy {
   freeName = '';
   term = '';
 
-  constructor(private readonly api: TrainingTrackingService, private readonly i18n: I18nService) {}
+  constructor(private readonly api: TrainingTrackingService, private readonly access: MyAccessService, private readonly i18n: I18nService) {}
 
   setText(set: LoggedSet): string { return setText(set, this.i18n); }
   recordText(record: PersonalRecord): string { return recordText(record, this.i18n); }
@@ -303,6 +308,7 @@ export class MyTrainingComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.access.get().subscribe({ next: x => this.allowed.set(canWrite(x, 'Training')), error: () => undefined });
     this.loadHome();
   }
 

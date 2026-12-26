@@ -25,10 +25,10 @@ import { FormQuestion, MyFormsService, PublishedForm, UploadedMedia, hasAnswer }
           <fieldset class="card workbench" [id]="'question-' + question.id" [class.invalid]="touched.has(question.id) && invalid(question)">
             <legend><strong translate="no">{{ question.text }}</strong>@if (question.isRequired) { <span [attr.aria-label]="'form.required' | translate"> *</span> }</legend>
             @switch (question.questionType) {
-              @case ('ShortText') { <input [name]="question.id" [(ngModel)]="answers[question.id]" maxlength="1000" (blur)="touch(question.id)" /> }
-              @case ('LongText') { <textarea [name]="question.id" rows="4" [(ngModel)]="answers[question.id]" maxlength="10000" (blur)="touch(question.id)"></textarea> }
-              @case ('Number') { <input type="number" inputmode="decimal" [name]="question.id" [(ngModel)]="answers[question.id]" (blur)="touch(question.id)" /> }
-              @case ('Date') { <input type="date" [name]="question.id" [(ngModel)]="answers[question.id]" (blur)="touch(question.id)" /> }
+              @case ('ShortText') { <input [name]="question.id" [attr.aria-label]="question.text" [attr.aria-required]="question.isRequired" [(ngModel)]="answers[question.id]" maxlength="1000" (blur)="touch(question.id)" /> }
+              @case ('LongText') { <textarea [name]="question.id" [attr.aria-label]="question.text" [attr.aria-required]="question.isRequired" rows="4" [(ngModel)]="answers[question.id]" maxlength="10000" (blur)="touch(question.id)"></textarea> }
+              @case ('Number') { <input type="number" inputmode="decimal" [name]="question.id" [attr.aria-label]="question.text" [attr.aria-required]="question.isRequired" [(ngModel)]="answers[question.id]" (blur)="touch(question.id)" /> }
+              @case ('Date') { <input type="date" [name]="question.id" [attr.aria-label]="question.text" [attr.aria-required]="question.isRequired" [(ngModel)]="answers[question.id]" (blur)="touch(question.id)" /> }
               @case ('Boolean') {
                 <div class="choice-row">
                   <label><input type="radio" [name]="question.id" [value]="true" [(ngModel)]="answers[question.id]" (change)="touch(question.id)" /> {{ 'form.yes' | translate }}</label>

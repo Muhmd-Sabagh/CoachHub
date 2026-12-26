@@ -298,7 +298,8 @@ export function recordText(record: PersonalRecord, i18n?: I18nService): string {
       }
     })();
     const name = i18n.language() === 'ar' && record.exerciseNameAr?.trim() ? record.exerciseNameAr : record.exerciseNameEn;
-    return `${name} — ${value}`;
+    // Isolated, so an English name doesn't pull the number after it out of order in Arabic text.
+    return `\u2068${name}\u2069 — ${value}`;
   }
   const value = (() => {
     switch (record.type) {
