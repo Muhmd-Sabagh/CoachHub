@@ -5,6 +5,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { openFile } from '../../shared/utilities/open-file';
 import { fileSize, maximumSharedFileBytes, sharedFileAccept } from '../chat/chat.service';
 import { ClientFile, ClientFilesService, fileKind } from './client-files.service';
 
@@ -140,14 +141,8 @@ export class ClientFilesComponent implements OnInit, OnChanges {
   open(file: ClientFile): void {
     this.api.content(file.mediaId).subscribe({
       next: blob => {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        if (fileKind(file.contentType) === 'Document' || fileKind(file.contentType) === 'Text') link.download = file.fileName;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        const kind = fileKind(file.contentType);
+        openFile(blob, kind === 'Document' || kind === 'Text' ? file.fileName : undefined);
       },
       error: e => this.error.set(apiErrorMessage(e)),
     });

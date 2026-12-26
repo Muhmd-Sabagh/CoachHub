@@ -5,6 +5,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { RealtimeService } from '../../core/realtime/realtime.service';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { openFile } from '../../shared/utilities/open-file';
 import { ClientFilesService } from '../client-files/client-files.service';
 import {
   ChatAttachment, ChatMessage, ChatParticipant, ChatService, ChatThread, fileSize, maximumSharedFileBytes, sharedFileAccept,
@@ -28,7 +29,7 @@ import {
           <div class="bubble" [class.mine]="m.sender === me()">
             @if (m.text) { <p translate="no">{{ m.text }}</p> }
             @for (a of m.attachments; track a.mediaId) {
-              <button type="button" class="attachment" (click)="openFile(a)">📎 <span translate="no">{{ a.fileName }}</span> <small>{{ size(a.sizeBytes) }}</small></button>
+              <button type="button" class="attachment" (click)="openFile(a)">📎 <span translate="no">{{ a.fileName }}</span>&ngsp;<small>{{ size(a.sizeBytes) }}</small></button>
             }
             <small class="meta">{{ m.sentAt | localDate: 'd MMM, HH:mm' }}@if (m.sender === me()) { · {{ (m.readAt ? 'chat.read' : 'chat.sent') | translate }} }</small>
           </div>
@@ -37,7 +38,7 @@ import {
       @if (!archivedId) {
         <form class="composer" (ngSubmit)="send()">
           @if (pending().length) {
-            <div class="pending">@for (f of pending(); track f.name) { <span class="chip"><span translate="no">{{ f.name }}</span> <button type="button" class="link-button" (click)="removeFile(f)" [attr.aria-label]="'chat.remove' | translate: { name: f.name }">×</button></span> }</div>
+            <div class="pending">@for (f of pending(); track f.name) { <span class="chip"><span translate="no">{{ f.name }}</span>&ngsp;<button type="button" class="link-button" (click)="removeFile(f)" [attr.aria-label]="'chat.remove' | translate: { name: f.name }">×</button></span> }</div>
           }
           <label class="file-button" [attr.aria-label]="'chat.attach' | translate">📎<input type="file" multiple [accept]="accept" (change)="pick($event)" /></label>
           <textarea [(ngModel)]="text" name="text" rows="2" maxlength="4000" [placeholder]="'chat.placeholder' | translate" [attr.aria-label]="'chat.message' | translate"
@@ -193,15 +194,8 @@ export class ChatThreadComponent implements OnInit, OnChanges, OnDestroy, AfterV
   openFile(attachment: ChatAttachment): void {
     this.files.content(attachment.mediaId).subscribe({
       next: blob => {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        if (!attachment.contentType.startsWith('image/') && !attachment.contentType.startsWith('video/') && attachment.contentType !== 'application/pdf')
-          link.download = attachment.fileName;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        const shown = attachment.contentType.startsWith('image/') || attachment.contentType.startsWith('video/') || attachment.contentType === 'application/pdf';
+        openFile(blob, shown ? undefined : attachment.fileName);
       },
       error: e => this.error.set(apiErrorMessage(e)),
     });

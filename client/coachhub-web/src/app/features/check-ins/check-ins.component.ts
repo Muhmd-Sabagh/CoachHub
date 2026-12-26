@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
+import { MediaLinkComponent } from '../../shared/components/media-link/media-link.component';
 import { PagedResult, emptyPage } from '../../shared/models/paged-result';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
@@ -25,7 +26,7 @@ type View = 'AwaitingReview' | 'Pending' | 'Overdue' | 'All';
 @Component({
   selector: 'app-check-ins',
   standalone: true,
-  imports: [FormsModule, NgTemplateOutlet, RouterLink, ...I18N_PIPES],
+  imports: [FormsModule, MediaLinkComponent, NgTemplateOutlet, RouterLink, ...I18N_PIPES],
   template: `
     @if (!clientId) {
       <section class="dashboard-hero"><div><p class="eyebrow">{{ 'checkIns.eyebrow' | translate }}</p><h1>{{ 'checkIns.title' | translate }}</h1>
@@ -140,13 +141,13 @@ type View = 'AwaitingReview' | 'Pending' | 'Overdue' | 'All';
           · {{ 'checkIns.submissions' | translate: { count: d.submissions.length } }}</p>
         <div class="table-scroll"><table>
           <thead><tr><th>{{ 'checkIns.question' | translate }}</th><th>{{ 'checkIns.answer' | translate }}</th></tr></thead>
-          <tbody>@for (a of d.answers; track a.id) { <tr><td translate="no">{{ a.questionText }}</td><td [attr.translate]="a.mediaId ? null : 'no'">{{ answer(a) }}</td></tr> }</tbody>
+          <tbody>@for (a of d.answers; track a.id) { <tr><td translate="no">{{ a.questionText }}</td><td [attr.translate]="a.mediaId ? null : 'no'">@if (a.mediaId) { <app-media-link [mediaId]="a.mediaId">{{ answer(a) }}</app-media-link> } @else { {{ answer(a) }} }</td></tr> }</tbody>
         </table></div>
         <h3>{{ 'checkIns.repliesTitle' | translate }}</h3>
         <ul class="plain-list">
           @for (r of d.replies; track r.id) {
             <li><span class="muted">{{ r.createdAt | localDate: 'd MMM, HH:mm' }} ·
-              @if (r.authorName) { <span translate="no">{{ r.authorName }}</span> } @else { {{ 'checkIns.coach' | translate }} }:</span> <span translate="no">{{ r.text }}</span></li>
+              @if (r.authorName) { <span translate="no">{{ r.authorName }}</span> } @else { {{ 'checkIns.coach' | translate }} }:</span>&ngsp;<span translate="no">{{ r.text }}</span></li>
           }
           @empty { <li class="muted">{{ 'checkIns.noReplies' | translate }}</li> }
         </ul>
