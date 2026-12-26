@@ -28,6 +28,21 @@ public sealed class Notification : Entity, IOptionalTenantOwned
     public const int MaximumLinkLength = 300;
     public const int MaximumEventKeyLength = 200;
 
+    /// <summary>
+    /// The waits after each failed attempt. Together they span almost 14 hours, so a message outlives an overnight
+    /// provider outage while a password reset link (valid for a day) still works when it arrives.
+    /// </summary>
+    private static readonly TimeSpan[] RetryDelays =
+    [
+        TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(30),
+        TimeSpan.FromHours(1), TimeSpan.FromHours(2), TimeSpan.FromHours(4), TimeSpan.FromHours(6)
+    ];
+
+    /// <summary>How long an attempt may stay unfinished before it counts as interrupted. Longer than any send may take.</summary>
+    public static readonly TimeSpan AttemptLease = TimeSpan.FromMinutes(5);
+
+    public static int MaximumAttempts => RetryDelays.Length + 1;
+
     private Notification() { }
     /// <summary>The coach that scheduled the message, or null for platform messages such as password resets.</summary>
     public Guid? CoachId { get; private set; }
@@ -46,6 +61,11 @@ public sealed class Notification : Entity, IOptionalTenantOwned
     public DateTimeOffset ScheduledAt { get; private set; }
     public NotificationStatus Status { get; private set; }
     public int AttemptCount { get; private set; }
+    /// <summary>
+    /// When a started message may be tried again: after a failure, the next retry; while processing, the end of the
+    /// attempt's lease, so a restart cannot strand it. Null before the first attempt and once nothing more will be tried.
+    /// </summary>
+    [AuditIgnore] public DateTimeOffset? NextAttemptAt { get; private set; }
     public DateTimeOffset? SentAt { get; private set; }
     public string? LastError { get; private set; }
 
@@ -109,10 +129,29 @@ public sealed class Notification : Entity, IOptionalTenantOwned
         ReadAt ??= at;
     }
 
-    public void Start() { if (Status is not (NotificationStatus.Pending or NotificationStatus.Failed)) throw new InvalidOperationException(); Status = NotificationStatus.Processing; AttemptCount++; }
-    public void MarkSent(DateTimeOffset at) { Status = NotificationStatus.Sent; SentAt = at; LastError = null; }
-    public void MarkFailed(string error) { Status = NotificationStatus.Failed; LastError = error.Length > 1000 ? error[..1000] : error; }
-    public void Cancel() { if (Status == NotificationStatus.Sent) throw new InvalidOperationException(); Status = NotificationStatus.Cancelled; }
+    /// <summary>Begins an attempt, or takes over one that was interrupted.</summary>
+    public void Start(DateTimeOffset now)
+    {
+        if (Status is not (NotificationStatus.Pending or NotificationStatus.Failed or NotificationStatus.Processing) || AttemptsExhausted)
+            throw new InvalidOperationException();
+        Status = NotificationStatus.Processing;
+        AttemptCount++;
+        NextAttemptAt = now + AttemptLease;
+    }
+
+    public bool AttemptsExhausted => AttemptCount >= MaximumAttempts;
+
+    public void MarkSent(DateTimeOffset at) { Status = NotificationStatus.Sent; SentAt = at; LastError = null; NextAttemptAt = null; }
+
+    /// <summary>Records a failed attempt and plans the next one, if any is left.</summary>
+    public void MarkFailed(string error, DateTimeOffset now)
+    {
+        Status = NotificationStatus.Failed;
+        LastError = error.Length > 1000 ? error[..1000] : error;
+        NextAttemptAt = AttemptsExhausted ? null : now + RetryDelays[Math.Max(AttemptCount - 1, 0)];
+    }
+
+    public void Cancel() { if (Status == NotificationStatus.Sent) throw new InvalidOperationException(); Status = NotificationStatus.Cancelled; NextAttemptAt = null; }
     private static string Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value, name); value = value.Trim(); if (value.Length > max) throw new ArgumentOutOfRangeException(name); return value; }
     private static string? Optional(string? value, int max, string name) => string.IsNullOrWhiteSpace(value) ? null : Required(value, max, name);
 }

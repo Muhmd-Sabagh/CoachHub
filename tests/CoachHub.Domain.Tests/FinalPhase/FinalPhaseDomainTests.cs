@@ -25,7 +25,7 @@ public sealed class FinalPhaseDomainTests
     public void Notification_records_attempt_and_failure_without_losing_schedule()
     {
         var item = Notification.Schedule(null, null, NotificationChannel.Email, "client@example.com", "Reminder", "Body", DateTimeOffset.UtcNow, isAccountMessage: false);
-        item.Start(); item.MarkFailed("Provider unavailable");
+        item.Start(DateTimeOffset.UtcNow); item.MarkFailed("Provider unavailable", DateTimeOffset.UtcNow);
         Assert.Equal(NotificationStatus.Failed, item.Status); Assert.Equal(1, item.AttemptCount);
     }
 

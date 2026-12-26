@@ -17,6 +17,9 @@ public sealed class NotificationService(
     BrandingService branding,
     TimeProvider timeProvider)
 {
+    /// <summary>A provider that has not answered by then counts as failed. Must stay below <see cref="Notification.AttemptLease"/>.</summary>
+    private static readonly TimeSpan SendTimeout = TimeSpan.FromMinutes(1);
+
     public async Task<IReadOnlyList<NotificationResponse>> ListAsync(CancellationToken token) => (await repository.ListAsync(token)).Select(Map).ToArray();
     public async Task<NotificationResponse> ScheduleAsync(NotificationInput input, CancellationToken token)
     {
@@ -58,15 +61,32 @@ public sealed class NotificationService(
         var platform = await settings.PlatformAsync(token);
         foreach (var item in await repository.DueAsync(timeProvider.GetUtcNow(), 25, EnabledForCoaches(platform), token))
         {
-            item.Start(); await repository.SaveAsync(token);
+            if (item.AttemptsExhausted)
+            {
+                // The last attempt was interrupted: nothing is left to try.
+                item.MarkFailed("Sending was interrupted.", timeProvider.GetUtcNow());
+                await repository.SaveAsync(token);
+                continue;
+            }
+            item.Start(timeProvider.GetUtcNow()); await repository.SaveAsync(token);
             try
             {
                 var sender = senders.SingleOrDefault(x => x.Channel == item.Channel) ?? throw new InvalidOperationException($"No {item.Channel} sender is configured.");
                 var message = new OutgoingMessage(item.Recipient, item.Subject, item.Body, await BrandingForAsync(item, platform, token));
-                await sender.SendAsync(message, token); item.MarkSent(timeProvider.GetUtcNow()); sent++;
+                using var attempt = CancellationTokenSource.CreateLinkedTokenSource(token);
+                attempt.CancelAfter(SendTimeout);
+                await sender.SendAsync(message, attempt.Token); item.MarkSent(timeProvider.GetUtcNow()); sent++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException) { item.MarkFailed(ex.Message); }
-            await repository.SaveAsync(token);
+            catch (Exception ex)
+            {
+                // A provider timeout also surfaces as a cancellation; only the caller's own token means "stop".
+                var error = ex is not OperationCanceledException ? ex.Message
+                    : token.IsCancellationRequested ? "Sending was interrupted." : "The provider did not answer in time.";
+                item.MarkFailed(error, timeProvider.GetUtcNow());
+            }
+            // The outcome is kept even when the caller is stopping; otherwise a sent message would go out again.
+            await repository.SaveAsync(CancellationToken.None);
+            token.ThrowIfCancellationRequested();
         }
         return sent;
     }
