@@ -470,7 +470,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.HasIndex("SubscriptionId", "BilledPeriod")
                         .IsUnique()
                         .HasDatabaseName("IX_Invoices_SubscriptionId_BilledPeriod")
-                        .HasFilter("[SubscriptionId] IS NOT NULL AND [BilledPeriod] IS NOT NULL AND [Status] <> N'Voided'");
+                        .HasFilter("[SubscriptionId] IS NOT NULL AND [BilledPeriod] IS NOT NULL AND [Status] <> N'Voided' AND [Status] <> N'Refunded'");
 
                     b.ToTable("Invoices", (string)null);
                 });

@@ -104,6 +104,39 @@ public sealed class SubscriptionAccessTests
     }
 
     [Fact]
+    public void A_refunded_invoice_counts_until_its_period_is_billed_again()
+    {
+        SubscriptionInvoice Refunded(int? period, int issuedInMonth = 0) => Bill(period, paid: 0, status: InvoiceStatus.Refunded, issuedInMonth: issuedInMonth);
+        void Expect(SubscriptionPaymentStatus status, int[] refunded, SubscriptionPaymentState actual)
+        {
+            Assert.Equal(status, actual.Status);
+            Assert.Empty(actual.UnbilledPeriods);
+            Assert.Equal(refunded, actual.RefundedPeriods);
+        }
+        Expect(SubscriptionPaymentStatus.Refunded, [0], Payment(1, Refunded(0)));
+        Expect(SubscriptionPaymentStatus.Unpaid, [], Payment(1, Refunded(0), Bill(0, paid: 0, status: InvoiceStatus.Issued)));
+        Expect(SubscriptionPaymentStatus.Paid, [], Payment(1, Refunded(0), Refunded(0), Bill(0)));
+        Expect(SubscriptionPaymentStatus.PartiallyPaid, [1], Payment(2, Bill(0), Refunded(1)));
+        Expect(SubscriptionPaymentStatus.Paid, [], Payment(2, Bill(0), Refunded(1), Bill(1)));
+        // Voiding the second invoice brings the refund back.
+        Expect(SubscriptionPaymentStatus.Refunded, [0], Payment(1, Refunded(0), Bill(0, paid: 0, status: InvoiceStatus.Voided)));
+        // An older refund that names no period is replaced by a later invoice for a period it may have billed.
+        Expect(SubscriptionPaymentStatus.Refunded, [0, 1], Payment(2, Refunded(null, 1)));
+        Expect(SubscriptionPaymentStatus.Paid, [], Payment(1, Refunded(null), Bill(0, issuedInMonth: 1)));
+    }
+
+    [Fact]
+    public void An_older_invoice_above_the_price_covers_what_was_paid_ahead()
+    {
+        // 200 for two periods of 100; the third is open.
+        Assert.Equal(SubscriptionPaymentStatus.Paid, Payment(2, Bill(null, 200, 200)).Status);
+        Assert.Equal([2], Payment(3, Bill(null, 200, 200)).UnbilledPeriods);
+        Assert.Equal(SubscriptionPaymentStatus.Paid, Payment(2, Bill(null, 150, 150)).Status);
+        // An invoice that names its period bills only that one.
+        Assert.Equal([1], Payment(2, Bill(0, 200, 200)).UnbilledPeriods);
+    }
+
+    [Fact]
     public void Older_invoices_that_name_no_period_keep_their_payer_paid()
     {
         // Issued after the renewal: it may bill either period, so neither is reported.

@@ -111,7 +111,7 @@ public sealed class BillingConcurrencyTests(CoachHubSqlApiFactory factory) : ICl
         // The coach's steps: sold and paid, then renewed without an invoice.
         var sale = await ReadAsync<InvoiceResponse>(await BillAsync(1800));
         Assert.Equal(0, sale.BilledPeriod);
-        (await PayAsync(coach, sale.Id, 1800)).EnsureSuccessStatusCode();
+        var salePayment = (await ReadAsync<InvoiceResponse>(await PayAsync(coach, sale.Id, 1800))).Payments.Single();
         await ExpectAsync(SubscriptionPaymentStatus.Paid, "");
         await ReadAsync<SubscriptionResponse>(await coach.PostAsJsonAsync($"{path}/{subscription.Id}/renewals", new SubscriptionRenewalInput(3, 4500, currency, null)));
         await ReadAsync<SubscriptionResponse>(await coach.PostAsJsonAsync($"{path}/{subscription.Id}/renewals", new SubscriptionRenewalInput(1, 1800, currency, null)));
@@ -134,6 +134,19 @@ public sealed class BillingConcurrencyTests(CoachHubSqlApiFactory factory) : ICl
         var again = await ReadAsync<InvoiceResponse>(await BillAsync(900, 4));
         foreach (var invoice in new[] { again, renewals.Single(x => x.BilledPeriod == 3) })
             (await PayAsync(coach, invoice.Id, invoice.Total)).EnsureSuccessStatusCode();
+        await ExpectAsync(SubscriptionPaymentStatus.Paid, "");
+
+        // Paid on the wrong account: after a full refund the period takes one new invoice, and the refunded one stops counting.
+        (await coach.PostAsJsonAsync($"/api/v1/billing/invoices/payments/{salePayment.Id}/refunds", new RefundInput(800, "Part"))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await BillAsync(1800, 0)).StatusCode);
+        (await coach.PostAsJsonAsync($"/api/v1/billing/invoices/payments/{salePayment.Id}/refunds", new RefundInput(1000, "Rest"))).EnsureSuccessStatusCode();
+        await ExpectAsync(SubscriptionPaymentStatus.PartiallyPaid, "");
+        var replacements = await TogetherAsync(() => BillAsync(1800));
+        var replacement = await ReadAsync<InvoiceResponse>(Assert.Single(replacements, x => x.StatusCode == HttpStatusCode.Created));
+        Assert.All(replacements.Where(x => x.StatusCode != HttpStatusCode.Created), x => Assert.Equal(HttpStatusCode.Conflict, x.StatusCode));
+        Assert.Equal(0, replacement.BilledPeriod);
+        await ExpectAsync(SubscriptionPaymentStatus.PartiallyPaid, "");
+        (await PayAsync(coach, replacement.Id, 1800)).EnsureSuccessStatusCode();
         await ExpectAsync(SubscriptionPaymentStatus.Paid, "");
 
         Assert.Equal(HttpStatusCode.BadRequest, (await BillAsync(900, 9)).StatusCode);

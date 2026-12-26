@@ -178,7 +178,7 @@ public sealed class SubscriptionService(
         subscription.SuspensionReason,
         subscription.ResumesOn,
         subscription.SuspendedForOverdueInvoice,
-        payment.UnbilledPeriods);
+        payment.UnbilledPeriods, payment.RefundedPeriods);
 
     private async Task<Subscription> FindRequiredAsync(
         Guid clientId,

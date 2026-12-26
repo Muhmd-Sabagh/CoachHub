@@ -80,6 +80,15 @@ public sealed class FoodTrackingRepository(CoachHubDbContext dbContext) : IFoodT
         return variants.Concat(meals).Concat(options).ToDictionary(x => x.Id, x => x.LineageId);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, StoredFoodRow>> FindFoodRowsAsync(IReadOnlyCollection<Guid> rowIds, CancellationToken cancellationToken) =>
+        await (
+            from row in dbContext.Set<MealFoodItem>().AsNoTracking()
+            where rowIds.Contains(row.Id)
+            join option in dbContext.Set<MealOption>().AsNoTracking() on row.MealOptionId equals (Guid?)option.Id into options
+            from option in options.DefaultIfEmpty()
+            select new { row.Id, row.FoodItemId, OptionLineageId = (Guid?)option.LineageId })
+        .ToDictionaryAsync(x => x.Id, x => new StoredFoodRow(x.FoodItemId, x.OptionLineageId), cancellationToken);
+
     public Task<Guid?> FindClientCoachIdAsync(Guid clientId, CancellationToken cancellationToken) =>
         dbContext.Set<Client>().Where(x => x.Id == clientId).Select(x => (Guid?)x.CoachId).SingleOrDefaultAsync(cancellationToken);
 

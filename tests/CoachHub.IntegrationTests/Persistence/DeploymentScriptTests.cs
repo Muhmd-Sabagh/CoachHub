@@ -58,7 +58,8 @@ public sealed partial class DeploymentScriptTests : IAsyncLifetime
 
     /// <summary>
     /// Invoices from before periods were recorded. Each subscription is named after its case: s = sale, r = renewal,
-    /// i = invoice, in the order they happened (v = voided invoice, d = invoice for less than the renewal's price).
+    /// i = invoice, in the order they happened (v = voided invoice, d = invoice for 150, less than a renewal's price and more than the sale's, p = invoice for
+    /// twice the sale's price).
     /// </summary>
     [Fact]
     public async Task The_script_names_the_billed_period_only_where_it_is_certain()
@@ -66,7 +67,7 @@ public sealed partial class DeploymentScriptTests : IAsyncLifetime
         await using var context = _database.CreateContext();
         await RunScriptAsync(context, "20261226171608_DataProtectionKeys");
         await context.Database.ExecuteSqlRawAsync(Data);
-        string[] cases = ["si", "sir", "siri", "siriri", "sri", "sii", "sird", "sirii", "svi", "siir"];
+        string[] cases = ["si", "sir", "siri", "siriri", "sri", "sii", "sird", "sirii", "svi", "siir", "sp", "spr", "sd", "sdr", "sdri"];
         foreach (var (index, steps) in cases.Index()) await context.Database.ExecuteSqlRawAsync(SubscriptionData(index, steps));
 
         await RunScriptAsync(context);
@@ -76,7 +77,7 @@ public sealed partial class DeploymentScriptTests : IAsyncLifetime
             SELECT CONCAT(LEFT([Number], CHARINDEX('/', [Number]) - 1), ':', STRING_AGG(COALESCE(CAST([BilledPeriod] AS nvarchar(5)), '-'), ',') WITHIN GROUP (ORDER BY [IssuedAt])) AS [Value]
             FROM [Invoices] WHERE [SubscriptionId] IS NOT NULL GROUP BY LEFT([Number], CHARINDEX('/', [Number]) - 1)
             """).ToArrayAsync();
-        Assert.Equal(["si:0", "sii:-,-", "siir:-,-", "sir:0", "sird:0,-", "siri:0,4", "sirii:0,-,-", "siriri:0,4,5", "sri:-", "svi:-,0"],
+        Assert.Equal(["sd:0", "sdr:-", "sdri:0,4", "si:0", "sii:-,-", "siir:-,-", "sir:0", "sird:0,-", "siri:0,4", "sirii:0,-,-", "siriri:0,4,5", "sp:-", "spr:-", "sri:-", "svi:-,0"],
             periods.Order(StringComparer.Ordinal));
     }
 
@@ -103,7 +104,7 @@ public sealed partial class DeploymentScriptTests : IAsyncLifetime
             else if (step != 's')
                 sql.AppendLine().Append(CultureInfo.InvariantCulture, $"""
                     INSERT INTO [Invoices] ([Id], [CoachId], [ClientId], [SubscriptionId], [Number], [CurrencyId], [Total], [Paid], [Status], [IssuedAt])
-                        VALUES (NEWID(), @coach, @client, @id, N'{steps}/{day}', @currency, {(step == 'd' ? 150 : renewal == 3 ? 100 : 200)}, 0, N'{(step == 'v' ? "Voided" : "Issued")}', {at});
+                        VALUES (NEWID(), @coach, @client, @id, N'{steps}/{day}', @currency, {(step == 'd' ? 150 : step == 'p' ? 200 : renewal == 3 ? 100 : 200)}, 0, N'{(step == 'v' ? "Voided" : "Issued")}', {at});
                     """);
         }
         return sql.ToString();

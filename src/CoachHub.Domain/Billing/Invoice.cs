@@ -17,7 +17,7 @@ public sealed class Invoice : Entity, ITenantOwned
     public Guid? SubscriptionId { get; private set; }
     /// <summary>
     /// The period of the subscription this invoice bills: 0 for the original sale, else the renewal's sequence number.
-    /// A period has one invoice that isn't voided. Null without a subscription, and on older invoices whose period is unclear.
+    /// A period has one invoice that isn't voided or refunded in full. Null without a subscription, and on older invoices whose period is unclear.
     /// </summary>
     public int? BilledPeriod { get; private set; }
     public string Number { get; private set; } = string.Empty;

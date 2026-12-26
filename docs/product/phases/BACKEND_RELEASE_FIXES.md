@@ -54,11 +54,12 @@ Backend work that the production review of 2026-12-26 asked for, after P23. No c
 
 - **Problem.** The payment status compared only the invoices that existed. A subscription renewed without an invoice stayed Paid, so the coach never chased that money.
 - **Rule.** A subscription consists of periods: the original sale (number 0) and each recorded renewal (its sequence number). While a period with a price has no invoice, the status is Partially paid when something was paid, else Unpaid. A subscription without any invoice stays No invoice. Revenue is unchanged (D6), and invoices are never raised automatically.
-- **One invoice per period.** `Invoice.BilledPeriod` names the period, and a unique index guards it. Instalments are payments on that invoice. Voiding frees the period; a refund does not. An invoice may be lower than the price (a discount).
-- **API.** `POST /billing/invoices` takes an optional `billedPeriod`. Without it, the oldest period without an invoice is billed, and the response says which. It answers 409 when that period, or every period, has an invoice. Subscriptions list their `unbilledPeriods`.
-- **Older invoices.** The migration `InvoiceBilledPeriod` names the period only where it is certain. The others stay empty and count for every period that existed when they were issued, so nobody who paid turns unpaid.
+- **One invoice per period.** `Invoice.BilledPeriod` names the period, and a unique index guards it. Instalments are payments on that invoice. Voiding frees the period. A fully refunded invoice keeps its period billed, so a client who left is not shown as unbilled, but the period may be billed again; the refunded invoice then stops counting. An invoice may be lower than the price (a discount).
+- **API.** `POST /billing/invoices` takes an optional `billedPeriod`. Without it, the oldest period without an invoice is billed, else the oldest refunded one, and the response says which. It answers 409 when that period, or every period, has an invoice that is neither voided nor refunded. Subscriptions list their `unbilledPeriods` and `refundedPeriods`.
+- **Older invoices.** The migration `InvoiceBilledPeriod` names the period only where it is certain. The others stay empty and count for every period that existed when they were issued, so nobody who paid turns unpaid. An invoice that looks paid ahead stays empty too (at least twice the sale's price, or above it with a renewal nobody invoiced), and covers further periods until their prices reach its total.
+  - **Please check.** An older invoice above the sale's price but below twice of it, with no renewal yet at the upgrade, is taken as the sale's invoice. A client who paid part of the next period with it turns Partially paid at that renewal, and the renewal is listed as not invoiced. Leaving it empty would show a renewal nobody invoiced as Paid.
 - **Suspension.** A period without an invoice never suspends a subscription; only an overdue invoice does (P22).
-- **Tests.** `SubscriptionAccessTests`, `BillingConcurrencyTests.Each_period_of_a_subscription_has_one_invoice`, and ten cases of older data through the deployment script in `DeploymentScriptTests`.
+- **Tests.** `SubscriptionAccessTests`, `BillingConcurrencyTests.Each_period_of_a_subscription_has_one_invoice`, `SubscriptionAccessTests.A_refunded_invoice_counts_until_its_period_is_billed_again`, and fifteen cases of older data through the deployment script in `DeploymentScriptTests`.
 
 ## Copied plans start as a draft
 
@@ -72,7 +73,7 @@ The plan's own totals and the saved-plans list added a diet's variants together,
 ## Swaps in the food diary
 
 - **Problem.** Swapping a food after logging the meal added the alternative to the planned food, and a single swapped food made the whole meal count as eaten.
-- **A planned food is eaten once.** Logging a planned food, as planned or swapped, takes the place of what was logged for it that day.
+- **A planned food is eaten once.** Logging a planned food, as planned or swapped, takes the place of what was logged for it that day, also under an earlier version of the plan: there it matches by the planned food within the same meal and option.
 - **A meal is logged** when every food of its chosen option has an entry. An entry made under an earlier version of the plan can't be matched to a food, so for such a meal one entry is still enough.
 - **Log meal** adds only the foods that are missing and keeps swaps. It answers 409 when nothing is missing.
 - **Options.** Choosing another option deletes nothing. Logging it removes the entries of the meal's other options.

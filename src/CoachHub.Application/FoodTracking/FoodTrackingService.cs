@@ -154,7 +154,9 @@ public sealed class FoodTrackingService(
                     new PlannedFoodReference(row.MealId, row.Id), now);
             }
             // A planned food is eaten once: this entry takes the place of what was logged for it, and of the meal's other option.
-            Remove(context.Entries.Where(x => x.PlannedMealFoodItemId == row.Id).Concat(planned.OfOtherOptions(row, context.Entries)));
+            var replaced = context.Entries.Where(x => x.PlannedMealFoodItemId == row.Id).ToArray();
+            Remove(replaced.Concat(planned.OfOtherOptions(row, context.Entries))
+                .Concat(await EarlierEntriesAsync(planned, row, replaced.Length > 0, context.Entries, cancellationToken)));
         }
         else if (input.FoodItemId is { } foodId)
         {
@@ -195,6 +197,29 @@ public sealed class FoodTrackingService(
             row.Quantity, row.FoodUnitId, new PlannedFoodReference(meal.Id, row.Id), now)).ToArray());
         await repository.SaveChangesAsync(cancellationToken);
         return Map(await DayAsync(clientId, date, cancellationToken));
+    }
+
+    /// <summary>
+    /// What the client logged for the food, or for the meal's other options, under an earlier version in force the same day.
+    /// Food rows have no lineage, so they match by the planned food within the same meal and option, one entry at a time.
+    /// </summary>
+    private async Task<IReadOnlyList<FoodLogEntry>> EarlierEntriesAsync(
+        PlannedDay planned, MealFoodItem row, bool replaced, IReadOnlyList<FoodLogEntry> entries, CancellationToken cancellationToken)
+    {
+        var meal = planned.Meals.Single(x => x.Id == row.MealId);
+        var known = planned.Version.FoodItems.Select(x => x.Id).ToHashSet();
+        var earlier = entries.Where(x => x.PlannedMealFoodItemId is { } id && !known.Contains(id) &&
+            x.PlannedMealId is { } stored && (stored == meal.Id || planned.Continues(stored, meal.LineageId))).ToArray();
+        if (earlier.Length == 0) return [];
+        var rows = await repository.FindFoodRowsAsync(earlier.Select(x => x.PlannedMealFoodItemId!.Value).ToHashSet(), cancellationToken);
+        var option = planned.Version.MealOptions.SingleOrDefault(x => x.Id == row.MealOptionId)?.LineageId;
+        bool OtherOption(FoodLogEntry entry) => option is not null && rows.TryGetValue(entry.PlannedMealFoodItemId!.Value, out var stored) &&
+            stored.OptionLineageId is { } lineage && lineage != option;
+        Guid? PlannedFood(FoodLogEntry entry) => rows.TryGetValue(entry.PlannedMealFoodItemId!.Value, out var stored) ? stored.FoodItemId
+            : entry.ReplacementOptionId is null ? entry.FoodItemId : null;
+        var others = earlier.Where(OtherOption).ToArray();
+        var same = replaced ? null : earlier.Except(others).FirstOrDefault(x => PlannedFood(x) == row.FoodItemId);
+        return same is null ? others : [.. others, same];
     }
 
     private void Remove(IEnumerable<FoodLogEntry> entries)

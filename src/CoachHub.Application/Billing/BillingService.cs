@@ -55,16 +55,19 @@ public sealed class BillingService(
         await repository.AddInvoiceAsync(invoice, token); return await MapAsync(invoice, token);
     }
     /// <summary>
-    /// The named period, or the oldest one nobody invoiced. A period has one invoice, and instalments are payments on it,
-    /// so a second one is refused until the first is voided.
+    /// The named period, or else the oldest one nobody invoiced, or else the oldest one whose invoice was refunded. A period
+    /// has one invoice, and instalments are payments on it, so a second one is refused until the first is voided or refunded in full.
     /// </summary>
     private static int PeriodToBill(int? requested, Subscription subscription, IReadOnlyList<SubscriptionInvoice> invoices)
     {
         if (requested is not { } number)
-            return SubscriptionPayments.State(subscription.Periods, invoices).UnbilledPeriods is [var oldest, ..] ? oldest
-                : throw new ConflictException("Every period of this subscription already has an invoice. Record payments on that invoice, or void it first.");
+        {
+            var state = SubscriptionPayments.State(subscription.Periods, invoices);
+            return state.UnbilledPeriods.Concat(state.RefundedPeriods).Cast<int?>().FirstOrDefault()
+                ?? throw new ConflictException("Every period of this subscription already has an invoice. Record payments on that invoice, or void it first.");
+        }
         if (subscription.Periods.All(x => x.Number != number)) throw Invalid("The subscription has no such period.");
-        if (invoices.Any(x => x.Period == number && x.Status != InvoiceStatus.Voided))
+        if (invoices.Any(x => x.Period == number && x.Status is not (InvoiceStatus.Voided or InvoiceStatus.Refunded)))
             throw new ConflictException("This period already has an invoice. Record payments on that invoice, or void it first.");
         return number;
     }

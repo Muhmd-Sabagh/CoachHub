@@ -251,6 +251,39 @@ public sealed class FoodTrackingTests(CoachHubSqlApiFactory factory) : IClassFix
         Assert.Equal(reset.Summary.MealCompletionPercent, Assert.Single(analytics.Days).MealCompletionPercent);
     }
 
+    /// <summary>QA's retest (2026-12-26): a swap under a new version of the same day was added to the food logged before it.</summary>
+    [Fact]
+    public async Task A_swap_replaces_what_was_logged_under_an_earlier_version_of_the_same_day()
+    {
+        var setup = await SetUpAsync();
+        var day = $"/api/v1/me/nutrition/days/{Today:yyyy-MM-dd}";
+        async Task LogAsync(Guid row, Guid? swap = null) => await ReadAsync<FoodLogEntryResponse>(await setup.Portal.PostAsJsonAsync(
+            "/api/v1/me/nutrition/entries", new FoodLogEntryInput(Today, MealType.Lunch, PlannedMealFoodItemId: row, ReplacementOptionId: swap)));
+        async Task ExpectAsync(params string[] foods) => Assert.Equal(foods.Order(),
+            (await setup.Portal.GetFromJsonAsync<NutritionDayResponse>(day))!.Entries.Select(x => x.NameEn.Split(' ')[0]).Order());
+        async Task<DietPlanResponse> SaveAsync(DietPlanResponse plan) => await ReadAsync<DietPlanResponse>(
+            await setup.Coach.PostAsJsonAsync($"/api/v1/diet-plans/{plan.Id}/revisions", Edit(plan)));
+        async Task<Guid> TurkeyAsync(Guid row) =>
+            (await setup.Portal.GetFromJsonAsync<FoodAlternativeResponse[]>($"{day}/foods/{row}/alternatives"))![0].OptionId;
+        foreach (var meal in setup.Plan.Variants[0].Meals) await ReadAsync<NutritionDayResponse>(await setup.Portal.PostAsync($"{day}/meals/{meal.Id}/log", null));
+        await ExpectAsync("Eggs", "Chicken");
+
+        var second = await SaveAsync(setup.Plan);
+        var chicken = second.Variants[0].Meals[1].FoodItems[0].Id;
+        await LogAsync(chicken, await TurkeyAsync(chicken));
+        await ExpectAsync("Eggs", "Turkey");
+
+        // The other way round: the swap belongs to the chicken, so the planned food takes its place under a third version.
+        var third = await SaveAsync(second);
+        await LogAsync(third.Variants[0].Meals[1].FoodItems[0].Id);
+        await ExpectAsync("Eggs", "Chicken");
+
+        // Another option of a meal replaces the option eaten under an earlier version.
+        var breakfast = third.Variants[0].Meals[0];
+        await LogAsync(breakfast.FoodItems.Single(x => x.MealOptionId == breakfast.Options[1].Id).Id);
+        await ExpectAsync("Yogurt", "Chicken");
+    }
+
     [Fact]
     public async Task Diaries_are_private_to_the_client_and_their_coach()
     {

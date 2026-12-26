@@ -10,6 +10,9 @@ public interface IFoodTrackingRepository
     /// </summary>
     Task<IReadOnlyDictionary<Guid, Guid>> FindLineagesAsync(IReadOnlyCollection<Guid> rowIds, CancellationToken cancellationToken);
 
+    /// <summary>The planned food rows with the given IDs, of any version; rows the coach has since removed are missing.</summary>
+    Task<IReadOnlyDictionary<Guid, StoredFoodRow>> FindFoodRowsAsync(IReadOnlyCollection<Guid> rowIds, CancellationToken cancellationToken);
+
     /// <summary>The client's current coach, or null when the client is not visible to the caller.</summary>
     Task<Guid?> FindClientCoachIdAsync(Guid clientId, CancellationToken cancellationToken);
 
@@ -26,3 +29,6 @@ public interface IFoodTrackingRepository
     void Remove(FoodLogEntry entry);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
+
+/// <summary>What a planned food row named: its food, and the lineage of its meal option.</summary>
+public sealed record StoredFoodRow(Guid FoodItemId, Guid? OptionLineageId);

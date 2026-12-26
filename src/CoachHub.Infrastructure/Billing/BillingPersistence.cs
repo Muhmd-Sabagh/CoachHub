@@ -24,9 +24,9 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         b.HasIndex(x => new { x.ClientId, x.IssuedAt }); b.HasOne<Client>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Subscription>().WithMany().HasForeignKey(x => x.SubscriptionId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Currency>().WithMany().HasForeignKey(x => x.CurrencyId).OnDelete(DeleteBehavior.Restrict);
-        // One invoice per period, also when two are created at once. A voided invoice frees its period.
+        // One invoice per period, also when two are created at once. A voided or refunded invoice makes room for another.
         b.HasIndex(x => new { x.SubscriptionId, x.BilledPeriod }).IsUnique().HasDatabaseName(PeriodIndex)
-            .HasFilter("[SubscriptionId] IS NOT NULL AND [BilledPeriod] IS NOT NULL AND [Status] <> N'Voided'");
+            .HasFilter("[SubscriptionId] IS NOT NULL AND [BilledPeriod] IS NOT NULL AND [Status] <> N'Voided' AND [Status] <> N'Refunded'");
         b.HasIndex(x => x.SubscriptionId);
         b.HasMany(x => x.Payments).WithOne().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
         b.Navigation(x => x.Payments).UsePropertyAccessMode(PropertyAccessMode.Field);
