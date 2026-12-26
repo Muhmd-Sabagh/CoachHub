@@ -34,6 +34,7 @@
   - `RecipientUserId`, `Event`, `Link` (an app path) and `EventKey`;
   - `ReadAt` for in-app rows.
 - **In-app rows** are stored as sent; the outbox dispatcher never picks them up. **Email copies** are ordinary outbox rows.
+- **Outbox retries (2026-12-26).** A failed message is retried after 1, 5, 15 and 30 minutes, then 1, 2, 4 and 6 hours: 9 attempts over almost 14 hours (`Notification.MarkFailed`). An attempt holds a 5-minute lease (`NextAttemptAt`); one that a restart cut short is taken over when the lease ends. A provider that doesn't answer within a minute counts as a failure. If the server dies after the provider accepted a message but before that was saved, the message goes out twice.
 - **`NotificationPreference`:** one row per account, holding the events also wanted by email as flags. The defaults are every event except new messages.
 - **`NotificationCenter`** creates the notifications for every active account of the client or coach:
   - it skips an occurrence the account already has (`EventKey`), or for chat one it has not read yet;

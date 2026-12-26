@@ -13,7 +13,7 @@ public sealed class NotificationDispatcher(IServiceScopeFactory scopes, ILogger<
         while (!stoppingToken.IsCancellationRequested)
         {
             try { await using var scope = scopes.CreateAsyncScope(); await scope.ServiceProvider.GetRequiredService<NotificationService>().DispatchDueAsync(stoppingToken); }
-            catch (Exception ex) when (ex is not OperationCanceledException) { logger.LogError(ex, "Notification dispatch cycle failed."); }
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested) { logger.LogError(ex, "Notification dispatch cycle failed."); }
             await timer.WaitForNextTickAsync(stoppingToken);
         }
     }

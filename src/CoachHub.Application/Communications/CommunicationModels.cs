@@ -9,7 +9,8 @@ public interface INotificationRepository
 {
     Task<IReadOnlyList<Notification>> ListAsync(CancellationToken token);
     /// <summary>
-    /// Due notifications. Coach workspace messages are only returned on <paramref name="coachChannels"/>,
+    /// Due notifications: new ones, failed ones whose retry time has come, and interrupted attempts.
+    /// Coach workspace messages are only returned on <paramref name="coachChannels"/>,
     /// so a disabled channel waits instead of failing; platform and account messages always go.
     /// </summary>
     Task<IReadOnlyList<Notification>> DueAsync(
