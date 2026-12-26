@@ -218,7 +218,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
 
             // D3: legacy foods were "per 100 of the stated unit". Grams and millilitres become base units;
             // any other unit (slice, scoop, large egg ...) becomes a piece, keeping its name (LegacyFoodUnits).
-            migrationBuilder.Sql("""
+            migrationBuilder.DeferredSql("""
                 UPDATE [FoodItems] SET
                     [BaseUnit] = CASE
                         WHEN LTRIM(RTRIM([MeasurementUnit])) IN (N'', N'gram', N'grams', N'g') THEN N'Gram'
@@ -292,7 +292,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                 maxLength: 50,
                 nullable: false,
                 defaultValue: "");
-            migrationBuilder.Sql("""
+            migrationBuilder.DeferredSql("""
                 UPDATE [FoodItems] SET [MeasurementUnit] = CASE [BaseUnit]
                     WHEN N'Gram' THEN N'gram' WHEN N'Milliliter' THEN N'ml'
                     ELSE COALESCE([PieceNameAr], [PieceNameEn], N'piece') END;
