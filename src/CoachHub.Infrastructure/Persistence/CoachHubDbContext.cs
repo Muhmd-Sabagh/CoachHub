@@ -13,6 +13,7 @@ using CoachHub.Domain.WorkoutPlanning;
 using CoachHub.Domain.Media;
 using CoachHub.Domain.PlanDelivery;
 using CoachHub.Infrastructure.Auth.Persistence;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -32,8 +33,11 @@ public sealed class CoachHubDbContext(
         UserRole,
         IdentityUserLogin<Guid>,
         IdentityRoleClaim<Guid>,
-        IdentityUserToken<Guid>>(options)
+        IdentityUserToken<Guid>>(options), IDataProtectionKeyContext
 {
+    // Required by the key store (KeyProtection); everything else uses Set<T>().
+    DbSet<DataProtectionKey> IDataProtectionKeyContext.DataProtectionKeys => Set<DataProtectionKey>();
+
     // Read by the tenant query filters on every query; see TenantModel. A context without a
     // current user (design time, background work, tests) is unrestricted.
     internal bool TenantUnrestricted => currentUser is null || currentUser.Scope == TenantScope.Unrestricted;

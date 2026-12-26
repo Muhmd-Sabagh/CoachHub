@@ -44,6 +44,7 @@ using CoachHub.Infrastructure.Persistence;
 using CoachHub.Infrastructure.Nutrition;
 using CoachHub.Infrastructure.ReferenceData;
 using CoachHub.Infrastructure.SavedPlans;
+using CoachHub.Infrastructure.Security;
 using CoachHub.Infrastructure.Settings;
 using CoachHub.Infrastructure.Training;
 using CoachHub.Infrastructure.WorkoutPlanning;
@@ -85,6 +86,7 @@ public static class DependencyInjection
                 connectionString,
                 sqlServer => sqlServer.MigrationsAssembly(typeof(CoachHubDbContext).Assembly.FullName)));
 
+        services.AddKeyProtection(configuration);
         services
             .AddIdentityCore<User>(options =>
             {

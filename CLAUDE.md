@@ -215,6 +215,7 @@ Treat these as planned rework, not conventions to preserve.
 - Tracked `appsettings.json` keeps an empty JWT `SigningKey`, `BootstrapAdmin.Enabled=false` and `Media.Provider=S3`. `Verify-Release.ps1` fails otherwise.
 - FileSystem media is allowed only in Development and Testing.
 - Media is served only through authorized endpoints; there is no static file middleware.
+- Link-signing keys: Data Protection keys (invitation and reset tokens) are stored in SQL through `KeyProtection` (Infrastructure/Security) under a fixed application name, optionally encrypted with a certificate. Never change the name, and never let the keys reach the audit trail.
 - Hosting (P18): every API response is `Cache-Control: no-store` unless the endpoint sets its own (only public brand images). Forwarded headers are trusted only from `ReverseProxy` known proxies/networks (`Common/Hosting/ReverseProxy.cs`); per-address rate limits depend on it. Version 1 runs as one API instance (SignalR has no backplane; the notification workers are not coordinated).
 - Never commit secrets or connection strings.
 - Runtime (P23): ASP.NET Core 10.0.13 or later (CVE-2026-70159). `RuntimeRequirement` stops the API outside Development and Testing on an older runtime, and `Verify-Release.ps1` checks the machine. The Angular packages are pinned to one exact version; update them together, to releases at least two weeks old.

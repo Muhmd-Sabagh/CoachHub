@@ -7,6 +7,7 @@ using CoachHub.Domain.Clients;
 using CoachHub.Domain.Coaches;
 using CoachHub.Domain.Common;
 using CoachHub.Infrastructure.Auth.Persistence;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -34,8 +35,8 @@ internal static class AuditCapture
         nameof(IdentityRole<Guid>.NormalizedName)
     ];
 
-    // Whole tables never audited: authenticator and recovery tokens are secrets.
-    private static readonly HashSet<Type> IgnoredTypes = [typeof(AuditEntry), typeof(IdentityUserToken<Guid>)];
+    // Whole tables never audited: authenticator and recovery tokens, and the keys that sign account links, are secrets.
+    private static readonly HashSet<Type> IgnoredTypes = [typeof(AuditEntry), typeof(IdentityUserToken<Guid>), typeof(DataProtectionKey)];
 
     private static readonly JsonSerializerOptions Json = new()
     {

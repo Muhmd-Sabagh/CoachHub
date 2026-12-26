@@ -8,6 +8,7 @@ Prepared in P18 for the multi-coach release (P0–P17, P10A) and updated in P23 
 
 - [ ] Legacy SQL credential rotated; old credential rejected; access-log review attached.
 - [ ] JWT, bootstrap, SQL, media, SMTP, and WhatsApp secrets exist only in the platform secret store.
+- [ ] *Owner* decision, link-signing keys: encrypted with a certificate (recommended), or stored unencrypted in the database and all its backups and accepted here: ______. Certificate owner, storage and expiry: ______.
 - [ ] First Administrator created through a supervised bootstrap; bootstrap then disabled and its password removed/rotated.
 - [ ] Audit retention period approved: ______. Archive location: ______. Legal-hold owner: ______.
 - [ ] Routine app identity cannot update/delete `AuditEntries`, refunds, renewal transactions, or delivered-plan snapshots outside application rules.

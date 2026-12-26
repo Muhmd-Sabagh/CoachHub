@@ -45,11 +45,21 @@ Use the platform secret store and ASP.NET Core double-underscore configuration k
 | Bootstrap enabled | `Authentication__BootstrapAdmin__Enabled` | `false` after the first controlled bootstrap |
 | Bootstrap credentials | matching bootstrap keys | Supply only during a supervised first start, then remove and rotate |
 | Media provider settings | provider-specific secret keys | Private buckets/containers only; no public anonymous object access |
+| Link-signing key certificate | `DataProtection__CertificatePath`, `DataProtection__CertificatePassword` | Path and password of a PKCS #12 file with its private key. Recommended; see "Link-signing keys" below |
 | Password reset URL | `Authentication__Experience__PasswordResetUrl` | Trusted HTTPS Angular reset route. Client invitations (D5) use it too, so it must be the production origin |
 | Platform domain | `Branding__PlatformDomain` | The platform's own domain (e.g. `coachhub.example`); a host `coacha.coachhub.example` then shows coach A's brand before sign-in. Optional; custom domains work without it |
 | Trusted proxies | `ReverseProxy__KnownProxies__0`, `ReverseProxy__KnownNetworks__0`, `ReverseProxy__ForwardLimit` | The addresses or CIDR ranges of the load balancer/gateway in front of the API, and the number of proxy hops (default 1). See below |
 | SMTP | `Communications__FromEmail`, host/user/password keys | Required only when email delivery is enabled |
 | WhatsApp | phone-number ID/access-token keys | Required only when WhatsApp delivery is enabled |
+
+## Link-signing keys
+
+Invitation links (7 days) and password-reset links (1 day) are signed with ASP.NET Core Data Protection keys. The API keeps them in the `DataProtectionKeys` table, so links keep working after a redeploy, a new server or a restart. The application identity needs read and insert access to that table.
+
+- **Encryption.** Without a certificate the keys are readable in the database and in **every backup of it**, and the API logs a warning at start-up. Someone who holds such a copy could forge a reset link. Set the certificate to encrypt new keys; a certificate that can't be read stops start-up.
+- **Set the certificate before the first start.** Keys that were already stored unencrypted stay that way until they are deleted.
+- **Keep the certificate safe and unchanged.** Losing or replacing it makes the stored keys unreadable: the API creates a new key, and every invitation or reset link still pending stops working. Invite those clients again.
+- **Restores.** A restored backup keeps its links working only with the same certificate.
 
 ## Reverse proxy, TLS and WebSockets
 

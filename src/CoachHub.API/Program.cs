@@ -8,6 +8,7 @@ using CoachHub.Application.Auditing;
 using CoachHub.Application.Common.Tenancy;
 using CoachHub.Infrastructure;
 using CoachHub.Infrastructure.Auth;
+using CoachHub.Infrastructure.Security;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -73,6 +74,7 @@ var app = builder.Build();
 
 // P23: refuse a runtime with the SignalR advisory outside Development and Testing.
 RuntimeRequirement.Enforce(app.Environment, app.Logger);
+KeyProtection.WarnIfUnencrypted(app.Configuration, app.Environment, app.Logger);
 
 // First, so rate limits, HTTPS redirection and secure cookies see the real client behind a trusted proxy.
 app.UseForwardedHeaders();
