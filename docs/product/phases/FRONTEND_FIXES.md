@@ -16,6 +16,15 @@
 - **Training charts** draw again: ApexCharts failed on an undefined axis title.
 - **Spacing and phones.** Card padding, a compact header, and the client's home tables as label and value lines, so Arabic words no longer break.
 
+### Second round
+
+- **Meal log.** Each planned food shows whether it was eaten or what replaced it, and a partly logged meal offers "Log the rest". After choosing another meal option, the screen says that logging it replaces the first. The rules are the server's (P8).
+- **Plan editor.** Diet variants and workout days can be removed (one always stays). Variants, meals, meal options and workout days take an Arabic name.
+- **Copying a plan** asks for the client and dates. The copy is a draft.
+- **Suspending a subscription** uses a form with a date field, and an administrator confirms a transfer.
+- **Read-only access.** Nutrition and Training offer no logging when the subscription doesn't allow it.
+- **Labels.** Form questions are announced by screen readers, every audited record type has a name in both languages, and an English exercise name no longer moves the number beside it in Arabic.
+
 ## Decisions
 
 - **The plan editor doesn't close on Escape**, because it can hold a lot of unsaved work.
