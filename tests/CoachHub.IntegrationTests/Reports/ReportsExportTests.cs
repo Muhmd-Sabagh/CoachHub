@@ -53,6 +53,11 @@ public sealed class ReportsExportTests(CoachHubSqlApiFactory factory) : IClassFi
             Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
             Assert.Equal("application/pdf", pdf.Content.Headers.ContentType!.MediaType);
             Assert.StartsWith("%PDF", Encoding.ASCII.GetString((await pdf.Content.ReadAsByteArrayAsync())[..4]));
+            if (Environment.GetEnvironmentVariable("COACHHUB_PDF_QA_OUTPUT") is { Length: > 0 } output)
+            {
+                Directory.CreateDirectory(output);
+                await File.WriteAllBytesAsync(Path.Combine(output, http == s.Coach ? "report-english.pdf" : "report-arabic.pdf"), await pdf.Content.ReadAsByteArrayAsync());
+            }
             Assert.EndsWith(".pdf", pdf.Content.Headers.ContentDisposition!.FileNameStar ?? pdf.Content.Headers.ContentDisposition.FileName);
         }
 
@@ -101,6 +106,7 @@ public sealed class ReportsExportTests(CoachHubSqlApiFactory factory) : IClassFi
             new SubscriptionInput(package.Id, Today, 3, 300, currency.Id, null, 0)));
         var invoice = await ReadAsync<InvoiceResponse>(await s.Coach.PostAsJsonAsync("/api/v1/billing/invoices",
             new InvoiceInput(s.ClientId, subscription.Id, currency.Id, 300, null)));
+        Assert.Equal(currency.Code, invoice.CurrencyCode);
         invoice = await ReadAsync<InvoiceResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/billing/invoices/{invoice.Id}/payments", new PaymentInput(null, 300, "TX-9")));
         var subscriptions = await CsvAsync(admin, "/api/v1/exports/platform/Subscriptions");
         Assert.Contains($",Pack {s.Tag},{Today:yyyy-MM-dd},{Today.AddMonths(3):yyyy-MM-dd},3,Active,Paid,300,{currency.Code},0,", subscriptions);
