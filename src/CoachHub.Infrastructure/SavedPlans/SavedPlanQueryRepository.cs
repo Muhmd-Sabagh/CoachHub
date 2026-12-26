@@ -184,8 +184,8 @@ public sealed class SavedPlanQueryRepository(CoachHubDbContext dbContext) : ISav
 
     private static IQueryable<SavedPlanRow> ApplyFilters(IQueryable<SavedPlanRow> rows, SavedPlanQuery query)
     {
-        if (query.PlanName is not null) rows = rows.Where(x => x.NameEn.Contains(query.PlanName) || (x.NameAr != null && x.NameAr.Contains(query.PlanName)));
-        if (query.ClientName is not null) rows = rows.Where(x => x.ClientName != null && x.ClientName.Contains(query.ClientName));
+        if (query.PlanName is not null) rows = rows.Where(x => SearchText.Fold(x.NameEn).Contains(SearchText.Fold(query.PlanName)) || (x.NameAr != null && SearchText.Fold(x.NameAr).Contains(SearchText.Fold(query.PlanName))));
+        if (query.ClientName is not null) rows = rows.Where(x => x.ClientName != null && SearchText.Fold(x.ClientName).Contains(SearchText.Fold(query.ClientName)));
         if (query.ClientId.HasValue) rows = rows.Where(x => x.ClientId == query.ClientId.Value);
         if (query.CreatedFrom.HasValue) rows = rows.Where(x => x.CreatedAt >= query.CreatedFrom.Value);
         if (query.CreatedTo.HasValue) rows = rows.Where(x => x.CreatedAt <= query.CreatedTo.Value);

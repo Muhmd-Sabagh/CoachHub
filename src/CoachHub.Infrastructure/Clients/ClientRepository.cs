@@ -36,8 +36,9 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
             .Include(client => client.Subscriptions);
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
         {
+            var term = SearchText.Fold(query.SearchTerm);
             clients = clients.Where(client =>
-                client.Name.Contains(query.SearchTerm) ||
+                SearchText.Fold(client.Name).Contains(term) ||
                 (client.Phone != null && client.Phone.Contains(query.SearchTerm)) ||
                 (client.Email != null && client.Email.Contains(query.SearchTerm)));
         }

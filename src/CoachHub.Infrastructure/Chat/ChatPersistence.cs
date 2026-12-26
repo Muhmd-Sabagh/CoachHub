@@ -99,7 +99,7 @@ public sealed class ChatRepository(CoachHubDbContext dbContext) : IChatRepositor
                 .Select(m => new { m.Text, m.Sender }).FirstOrDefault()
         });
         if (query.UnreadOnly) rows = rows.Where(x => x.Unread > 0);
-        if (query.SearchTerm is { } term) rows = rows.Where(x => x.ClientName.Contains(term));
+        if (query.SearchTerm is { } term) rows = rows.Where(x => SearchText.Fold(x.ClientName).Contains(SearchText.Fold(term)));
         var ordered = rows.OrderByDescending(x => x.Conversation.LastMessageAt).ThenBy(x => x.Conversation.Id);
         var total = await ordered.LongCountAsync(cancellationToken);
         var page = await ordered.Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToArrayAsync(cancellationToken);

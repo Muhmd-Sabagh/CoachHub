@@ -17,9 +17,10 @@ public sealed class ExerciseRepository(CoachHubDbContext dbContext) : IExerciseR
         IQueryable<Exercise> exercises = dbContext.Set<Exercise>().AsNoTracking();
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
         {
+            var term = SearchText.Fold(query.SearchTerm);
             exercises = exercises.Where(exercise =>
-                exercise.NameEn.Contains(query.SearchTerm) ||
-                (exercise.NameAr != null && exercise.NameAr.Contains(query.SearchTerm)) ||
+                SearchText.Fold(exercise.NameEn).Contains(term) ||
+                (exercise.NameAr != null && SearchText.Fold(exercise.NameAr).Contains(term)) ||
                 (exercise.YouTubeUrl != null && exercise.YouTubeUrl.Contains(query.SearchTerm)));
         }
         // The query filter already limits custom exercises to the caller's coach.

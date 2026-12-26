@@ -18,11 +18,12 @@ public sealed class FoodRepository(CoachHubDbContext dbContext) : IFoodRepositor
 
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
         {
+            var term = SearchText.Fold(query.SearchTerm);
             foods = foods.Where(food =>
-                food.NameEn.Contains(query.SearchTerm) ||
-                (food.NameAr != null && food.NameAr.Contains(query.SearchTerm)) ||
-                (food.PieceNameEn != null && food.PieceNameEn.Contains(query.SearchTerm)) ||
-                (food.PieceNameAr != null && food.PieceNameAr.Contains(query.SearchTerm)));
+                SearchText.Fold(food.NameEn).Contains(term) ||
+                (food.NameAr != null && SearchText.Fold(food.NameAr).Contains(term)) ||
+                (food.PieceNameEn != null && SearchText.Fold(food.PieceNameEn).Contains(term)) ||
+                (food.PieceNameAr != null && SearchText.Fold(food.PieceNameAr).Contains(term)));
         }
         // The query filter already limits custom foods to the caller's coach.
         if (query.Scope == FoodScope.Platform)

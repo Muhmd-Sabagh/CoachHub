@@ -90,6 +90,11 @@ The plan's own totals and the saved-plans list added a diet's variants together,
 - **Problem.** Coaches who invited clients at the same moment refused each other with 409, for two reasons. The first account of a role also created the role, and only one could. And a database created by hand lacks `READ_COMMITTED_SNAPSHOT`, which EF Core sets on the ones it creates, so saving accounts deadlocked.
 - **Fix.** The migration `SimultaneousAccounts` adds the three roles and turns the setting on. The deployment guide names the permission it needs.
 
+## Arabic search
+
+- **Problem.** "أرز" did not find "ارز", so clients and coaches missed foods that exist.
+- **Fix.** `SearchText.Fold` treats أ إ آ ٱ as ا, ى as ي and ة as ه, and ignores diacritics and the tatweel, in the stored and the typed text. ؤ, ئ and a standalone ء stay as they are. It covers the names of foods, exercises, tests, clients (also in check-ins, chat and submissions), forms and saved plans. The web client's pickers use the same rules.
+
 ## An expired client can write in the chat
 
 The default access rule for chat with an Expired subscription is now Full, so a client can ask about renewing. Suspended and every other feature are unchanged, and the Administrator can still restrict it. A cell saved as read-only before this change was the default then and was never stored, so it opens too; set it again if it should stay read-only.

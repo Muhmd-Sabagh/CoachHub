@@ -116,6 +116,7 @@ public sealed class CoachHubDbContext(
         modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("UserLogins");
         modelBuilder.Entity<IdentityRoleClaim<Guid>>().ToTable("RoleClaims");
         modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("UserTokens");
+        SearchText.Map(modelBuilder);
         TenantModel.Apply(modelBuilder, this);
     }
 
