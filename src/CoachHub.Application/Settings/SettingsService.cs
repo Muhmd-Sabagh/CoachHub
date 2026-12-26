@@ -60,7 +60,7 @@ public sealed class SettingsService(
         if (rules.Select(x => (x.Status, x.Feature)).Distinct().Count() != rules.Length)
             throw new ValidationException(new Dictionary<string, string[]> { ["rules"] = ["Each status and feature has one rule."] });
         DomainValidation.Run(() => target.SetSubscriptionRules(input.DurationPresets ?? [],
-            rules.Where(x => SubscriptionAccessDefaults.RestrictableStatuses.Contains(x.Status) ? x.Access != SubscriptionAccessDefaults.For(x.Status) : true).ToArray(),
+            rules.Where(x => SubscriptionAccessDefaults.RestrictableStatuses.Contains(x.Status) ? x.Access != SubscriptionAccessDefaults.For(x.Status, x.Feature) : true).ToArray(),
             timeProvider.GetUtcNow()), "rules");
         DomainValidation.Run(() => target.SetOverdueSuspension(input.OverdueSuspensionDays, timeProvider.GetUtcNow()), "overdueSuspensionDays");
         if (stored is null) settings.Add(target);

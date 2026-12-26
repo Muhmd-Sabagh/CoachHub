@@ -121,6 +121,8 @@ public sealed class SubscriptionAccessTests
         Assert.Equal(FeatureAccess.Full, settings.AccessFor(SubscriptionStatus.Active, ClientFeature.Chat));
         Assert.Equal(FeatureAccess.ReadOnly, settings.AccessFor(SubscriptionStatus.Expired, ClientFeature.Nutrition));
         Assert.Equal(FeatureAccess.ReadOnly, settings.AccessFor(SubscriptionStatus.Suspended, ClientFeature.Chat));
+        // An expired client can still ask their coach about renewing.
+        Assert.Equal(FeatureAccess.Full, settings.AccessFor(SubscriptionStatus.Expired, ClientFeature.Chat));
         Assert.Equal(FeatureAccess.Full, settings.AccessFor(SubscriptionStatus.Pending, ClientFeature.Training));
         Assert.Equal(FeatureAccess.Full, settings.AccessFor(SubscriptionStatus.Inactive, ClientFeature.Files));
         Assert.Equal([1, 3, 6, 12], settings.DurationPresets);
@@ -139,7 +141,7 @@ public sealed class SubscriptionAccessTests
 
         // Leaving a rule out returns it to its default.
         settings.SetSubscriptionRules([1], [], Now);
-        Assert.Equal(FeatureAccess.ReadOnly, settings.AccessFor(SubscriptionStatus.Expired, ClientFeature.Chat));
+        Assert.Equal(FeatureAccess.Full, settings.AccessFor(SubscriptionStatus.Expired, ClientFeature.Chat));
         Assert.Empty(settings.AccessRules);
 
         Assert.Throws<ArgumentException>(() => settings.SetSubscriptionRules([1], [(SubscriptionStatus.Active, ClientFeature.Chat, FeatureAccess.Blocked)], Now));

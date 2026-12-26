@@ -16,7 +16,7 @@
 |---|---|
 | Pending and Suspended | **Pending = sold, start date ahead. Suspended = the coach pauses it by hand, with a reason, and resumes it; the end date does not move.** The payment status (No invoice, Unpaid, Partially paid, Paid, Refunded) is separate and derived from the linked invoices. |
 | Rule shape | **Per status × feature.** For Expired, Suspended, Pending and No subscription, and for each part of the client area, the Administrator picks Full, Read-only (history visible, nothing new written) or Blocked. Active is always Full. |
-| Defaults | **Expired and Suspended read-only; Pending and No subscription full.** Clients of coaches who don't sell subscriptions keep working. |
+| Defaults | **Expired and Suspended read-only; Pending and No subscription full.** Clients of coaches who don't sell subscriptions keep working. **Changed 2026-12-26 (architect):** chat is full for Expired, so the client can ask about renewing. |
 
 ## Delivered
 
@@ -118,7 +118,7 @@
 | `dotnet build CoachHub.slnx` | Succeeded, 0 warnings |
 | `dotnet test CoachHub.slnx` (SQL Server locally) | Domain 219, Application 119, Integration 149 (487, up from 472) |
 | Domain (`SubscriptionAccessTests`) | Pending / Active / Suspended / Expired on a subscription; suspension keeps the end date, needs a reason, once, not after the end; resume; a future subscription can be suspended; client priority; payment status for each invoice state and two invoices; access defaults; rules and presets set, reset, and validated (Active, duplicates, empty, out of range) |
-| SQL (`SubscriptionAccessEndpointTests`) | The five statuses agree between client detail and the SQL list filter; only an ended subscription is "subscription expired"; suspend (400 without reason, 409 twice, other coach 404) and resume (409 when running); payment status No invoice → Unpaid → Partially paid → Paid. Access: no subscription full; expired read-only (history readable, writes 403 with a reason, chat readable but sending refused, notifications open); coaches read the rules, only the Administrator writes them (403, 400 for an Active rule); Blocked chat refused, Full progress writable; a new subscription restores everything with the data intact |
+| SQL (`SubscriptionAccessEndpointTests`) | The five statuses agree between client detail and the SQL list filter; only an ended subscription is "subscription expired"; suspend (400 without reason, 409 twice, other coach 404) and resume (409 when running); payment status No invoice → Unpaid → Partially paid → Paid. Access: no subscription full; expired read-only (history readable, writes 403 with a reason, chat open for writing unless the Administrator makes it read-only, notifications open); coaches read the rules, only the Administrator writes them (403, 400 for an Active rule); Blocked chat refused, Full progress writable; a new subscription restores everything with the data intact |
 | `ClientFeatureCoverageTests` | Every ClientOnly controller declares a feature or is allowlisted |
 | `EventNotificationTests` | An expired client's check-in is refused (403) until a new subscription |
 | `npm test -- --watch=false` | 102 passed |
