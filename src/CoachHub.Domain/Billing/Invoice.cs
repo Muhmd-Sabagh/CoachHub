@@ -30,7 +30,7 @@ public sealed class Invoice : Entity, ITenantOwned
     {
         if (clientId == Guid.Empty || currencyId == Guid.Empty) throw new ArgumentException("Client and currency are required.");
         number = Required(number, 50, nameof(number));
-        if (total <= 0 || total > 1_000_000m) throw new ArgumentOutOfRangeException(nameof(total));
+        Money.Required(total, nameof(total));
         if (dueAt < issuedAt) throw new ArgumentException("Due date cannot precede issue date.", nameof(dueAt));
         return new() { CoachId = TenantKey.Required(coachId), ClientId = clientId, SubscriptionId = subscriptionId, Number = number,
             CurrencyId = currencyId, Total = total, IssuedAt = issuedAt, DueAt = dueAt, Status = InvoiceStatus.Issued };
@@ -39,20 +39,24 @@ public sealed class Invoice : Entity, ITenantOwned
     public void ApplyPayment(decimal amount)
     {
         if (Status is InvoiceStatus.Voided or InvoiceStatus.Refunded) throw new InvalidOperationException("Invoice cannot accept payments.");
-        if (amount <= 0 || Paid + amount > Total) throw new ArgumentOutOfRangeException(nameof(amount));
+        Money.Required(amount, nameof(amount));
+        if (Paid + amount > Total) throw new ArgumentOutOfRangeException(nameof(amount), "The payment is more than the balance due.");
         Paid += amount;
         Status = Paid == Total ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
     }
 
     public void ApplyRefund(decimal amount)
     {
-        if (amount <= 0 || amount > Paid) throw new ArgumentOutOfRangeException(nameof(amount));
+        Money.Required(amount, nameof(amount));
+        if (amount > Paid) throw new ArgumentOutOfRangeException(nameof(amount), "The refund is more than what is left of the payment.");
         Paid -= amount;
         Status = Paid == 0 ? InvoiceStatus.Refunded : InvoiceStatus.PartiallyPaid;
     }
 
     public void Void()
     {
+        // A refunded invoice keeps its status: it says that money came in and went back.
+        if (Status == InvoiceStatus.Refunded) throw new InvalidOperationException("A refunded invoice cannot be voided.");
         if (Paid != 0) throw new InvalidOperationException("A paid invoice cannot be voided.");
         Status = InvoiceStatus.Voided;
     }

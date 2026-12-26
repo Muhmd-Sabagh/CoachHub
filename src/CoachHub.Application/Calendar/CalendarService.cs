@@ -34,7 +34,7 @@ public sealed class CalendarService(ICalendarRepository repository, ICurrentUser
             var version = WorkoutSchedule.InForce(versions.Select(x => x.Version), date);
             if (version is null) return null;
             var days = versions.First(x => x.Version.Revision.Id == version.Revision.Id).Days;
-            return new RotationInForce(version.Plan.Id, version.Plan.NameEn, days);
+            return new RotationInForce(version.Plan.Id, UiCulture.Name(version.Plan.NameEn, version.Plan.NameAr), days);
         }).ToDictionary(x => x.Date);
         for (var date = from; date <= to; date = date.AddDays(1))
         {
@@ -140,7 +140,7 @@ public sealed class CalendarService(ICalendarRepository repository, ICurrentUser
         foreach (var checkIn in checkIns)
         {
             entries.Add(new CalendarEntry(checkIn.DueOn, CalendarEntryKind.CheckIn, Messages.Text("calendar.checkIn", UiCulture.Current), checkIn.ClientId, checkIn.ClientName, checkIn.Id,
-                Done: checkIn.Status == CheckInStatus.Approved, Detail: checkIn.Status + (checkIn.IsLate ? " · late" : "")));
+                Done: checkIn.Status == CheckInStatus.Approved, Detail: CheckInDetail(checkIn)));
         }
         foreach (var scheduled in await repository.SchedulesAsync(clientId, cancellationToken))
         {
@@ -152,6 +152,18 @@ public sealed class CalendarService(ICalendarRepository repository, ICurrentUser
             }
         }
         return entries;
+    }
+
+    private static string CheckInDetail(CheckInOnCalendar checkIn)
+    {
+        var language = UiCulture.Current;
+        var status = checkIn.Status switch
+        {
+            CheckInStatus.Approved => Messages.Text("calendar.checkInStatus.approved", language),
+            CheckInStatus.ChangesRequested => Messages.Text("calendar.checkInStatus.changesRequested", language),
+            _ => Messages.Text("calendar.checkInStatus.awaitingReview", language)
+        };
+        return checkIn.IsLate ? $"{status} · {Messages.Text("calendar.checkInLate", language)}" : status;
     }
 
     private static IEnumerable<CalendarEntry> ProgramEntries(IEnumerable<PlanDates> plans, DateOnly from, DateOnly to)

@@ -169,6 +169,55 @@ public sealed class CalendarDashboardTests(CoachHubSqlApiFactory factory) : ICla
         Assert.True(platform.Usage.WorkoutsLogged >= 0 && platform.Usage.FormSubmissions >= 0);
     }
 
+    [Fact]
+    public async Task An_Arabic_calendar_uses_the_Arabic_names_of_the_plan_and_its_days()
+    {
+        var s = await SetUpAsync();
+        var plan = s.PlanInput with
+        {
+            NameAr = "برنامج القوة", BaseVersionNumber = 1, StartDate = Monday, EndDate = Monday.AddDays(27),
+            Days = s.PlanInput.Days.Select((day, i) => i == 0 ? day with { NameAr = "دفع" } : day).ToArray()
+        };
+        await ReadAsync<WorkoutPlanResponse>(await s.Coach.PutAsJsonAsync($"/api/v1/workout-plans/{s.PlanId}/revisions/current", plan));
+        await ReadAsync<ClientCalendarResponse>(await s.Coach.PutAsJsonAsync($"{s.CalendarPath}/training-days",
+            new TrainingDaysInput([DayOfWeek.Monday, DayOfWeek.Wednesday])));
+
+        var arabic = await TitlesAsync("ar");
+        Assert.Contains("دفع", arabic);
+        Assert.Contains("بداية خطة التمارين: برنامج القوة", arabic);
+        // A day without an Arabic name keeps the one it has.
+        Assert.Contains("Pull", arabic);
+        Assert.Contains("Push", await TitlesAsync("en"));
+
+        async Task<string[]> TitlesAsync(string language)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/me/calendar?from={Monday:yyyy-MM-dd}&to={Monday.AddDays(6):yyyy-MM-dd}");
+            request.Headers.AcceptLanguage.ParseAdd(language);
+            return (await ReadAsync<ClientCalendarResponse>(await s.Portal.SendAsync(request))).Entries.Select(x => x.Title).ToArray();
+        }
+    }
+
+    [Fact]
+    public async Task A_client_whose_subscription_starts_later_is_not_counted_as_expired()
+    {
+        var s = await SetUpAsync();
+        using var admin = factory.CreateAdminClient();
+        var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
+            new CurrencyInput("E" + s.Tag[..4].ToUpperInvariant(), "Expiry", "$", true)));
+        var package = (await ReadAsync<System.Text.Json.JsonElement>(await s.Coach.PostAsJsonAsync("/api/v1/reference-data/packages",
+            new { nameEn = "Package " + s.Tag, isActive = true }))).GetProperty("id").GetGuid();
+        var before = await ExpiredAsync();
+
+        await SubscribeAsync(Today.AddMonths(-3));
+        Assert.Equal(before + 1, await ExpiredAsync());
+        await SubscribeAsync(Today.AddDays(10));
+        Assert.Equal(before, await ExpiredAsync());
+
+        async Task<int> ExpiredAsync() => (await admin.GetFromJsonAsync<AdminDashboard>("/api/v1/dashboard/admin"))!.ExpiredSubscriptions.Clients;
+        async Task SubscribeAsync(DateOnly start) => await ReadAsync<SubscriptionResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/clients/{s.ClientId}/subscriptions",
+            new { packageId = package, startDate = start, durationMonths = 1, price = 100, currencyId = currency.Id, renewalCount = 0 }));
+    }
+
     private async Task ScheduleCheckInAsync(Setup s)
     {
         var form = await ReadAsync<FormVersionResponse>(await s.Coach.PostAsJsonAsync("/api/v1/assessment-forms",

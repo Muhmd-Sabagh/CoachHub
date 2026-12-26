@@ -60,7 +60,7 @@ public sealed class ClientAccounts(
         var user = await FindAsync(client.Id, cancellationToken);
         if (user is null)
         {
-            if (await users.FindByEmailAsync(client.Email) is not null || await users.FindByNameAsync(client.Email) is not null)
+            if (await IsTakenAsync(client.Email, null))
                 throw new ConflictException("Another account already uses this email address.");
             user = new User
             {
@@ -103,6 +103,7 @@ public sealed class ClientAccounts(
         user.IsActive = client.IsActive;
         if (client.Email is { } email && !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
         {
+            if (await IsTakenAsync(email, user.Id)) throw new ConflictException("Another account already uses this email address.");
             // The sign-in name follows the email when it was the email.
             if (string.Equals(user.UserName, user.Email, StringComparison.OrdinalIgnoreCase)) user.UserName = email;
             user.Email = email;
@@ -111,6 +112,11 @@ public sealed class ClientAccounts(
         if (wasActive && !user.IsActive)
             await sessions.RevokeAllAsync(user.Id, null, SessionEndReason.AccountDisabled, cancellationToken);
     }
+
+    /// <summary>Signing in accepts an email or a user name, so neither may match another account's.</summary>
+    private async Task<bool> IsTakenAsync(string email, Guid? exceptUserId) =>
+        await users.FindByEmailAsync(email) is { } byEmail && byEmail.Id != exceptUserId ||
+        await users.FindByNameAsync(email) is { } byName && byName.Id != exceptUserId;
 
     private Task<User?> FindAsync(Guid clientId, CancellationToken cancellationToken) =>
         users.Users.SingleOrDefaultAsync(user => user.ClientId == clientId, cancellationToken);

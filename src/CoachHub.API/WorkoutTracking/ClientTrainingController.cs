@@ -4,6 +4,7 @@ using CoachHub.Application.Common.Models;
 using CoachHub.Application.WorkoutTracking;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CoachHub.API.WorkoutTracking;
 
@@ -39,6 +40,6 @@ public sealed class ClientTrainingController(WorkoutTrackingService tracking) : 
     /// <summary>Totals, weeks (Monday first), months and exercise progression (at most 366 days).</summary>
     [HttpGet("analytics")]
     public Task<TrainingAnalyticsResponse> Analytics(
-        Guid clientId, [FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token) =>
+        Guid clientId, [FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token) =>
         tracking.AnalyticsAsync(clientId, from, to, token);
 }

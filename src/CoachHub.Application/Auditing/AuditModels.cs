@@ -36,7 +36,7 @@ public sealed record AuditQuery
 
     public AuditQuery Normalize() => this with
     {
-        PageNumber = Math.Max(1, PageNumber),
+        PageNumber = Math.Clamp(PageNumber, 1, PagedRequest.MaximumPageNumber),
         PageSize = Math.Clamp(PageSize, 1, PagedRequest.MaximumPageSize),
         SearchTerm = Clean(SearchTerm),
         EntityType = Clean(EntityType),

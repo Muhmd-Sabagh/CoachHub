@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using CoachHub.Application.Clients;
 using CoachHub.Application.Coaches;
 using CoachHub.Application.Common.Exceptions;
@@ -51,8 +52,12 @@ public sealed class NotificationService(
     {
         if (coachId is not null && !accountMessage && !EnabledForCoaches(await settings.PlatformAsync(token)).Contains(input.Channel))
             throw new ConflictException($"{input.Channel} notifications are turned off in the platform settings.");
-        var item = Notification.Schedule(coachId, input.ClientId, input.Channel, input.Recipient, input.Subject, input.Body, input.ScheduledAt ?? timeProvider.GetUtcNow(), accountMessage);
-        await repository.AddAsync(item, token); return Map(item);
+        if (input.Channel == NotificationChannel.Email && !MailAddress.TryCreate(input.Recipient?.Trim(), out _))
+            throw new ValidationException(new Dictionary<string, string[]> { ["recipient"] = ["A valid email address is required."] });
+        var item = DomainValidation.Run(() => Notification.Schedule(coachId, input.ClientId, input.Channel, input.Recipient, input.Subject, input.Body,
+            input.ScheduledAt ?? timeProvider.GetUtcNow(), accountMessage), "notification");
+        await repository.AddAsync(item, token);
+        return Map(item);
     }
     public async Task CancelAsync(Guid id, CancellationToken token) { var item = await repository.FindAsync(id, token) ?? throw new NotFoundException("Notification", id); item.Cancel(); await repository.SaveAsync(token); }
     public async Task<int> DispatchDueAsync(CancellationToken token)

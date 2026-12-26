@@ -1,6 +1,7 @@
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.ReferenceData;
 using CoachHub.Domain.Clients;
+using CoachHub.Domain.Common;
 using CoachHub.Domain.ReferenceData;
 
 namespace CoachHub.Application.Clients;
@@ -141,6 +142,8 @@ public sealed class SubscriptionService(
             throw new ConflictException(
                 "A subscription with renewal history cannot be deleted.");
         }
+        if (await repository.HasInvoicesAsync(subscription.Id, cancellationToken))
+            throw new ConflictException("A subscription with invoices cannot be deleted.");
         await repository.DeleteSubscriptionAsync(subscription, cancellationToken);
     }
 
@@ -210,6 +213,8 @@ public sealed class SubscriptionService(
     private static void Validate(SubscriptionInput input)
     {
         var errors = ValidateCommercial(input.DurationMonths, input.Price, input.CurrencyId);
+        // Outside these years the end date could not be calculated, and a missing date arrives as the year 1.
+        if (input.StartDate.Year is < 2000 or > 2100) errors["startDate"] = ["Enter a start date between 2000 and 2100."];
         if (input.PackageId == Guid.Empty) errors["packageId"] = ["A package is required."];
         if (input.RenewalCount is < 0 or > 1000)
             errors["renewalCount"] = ["Renewal count must be between 0 and 1000."];
@@ -233,6 +238,8 @@ public sealed class SubscriptionService(
             errors["durationMonths"] = ["Duration must be between 1 and 120 months."];
         if (price is < 0.01m or > 1_000_000m)
             errors["price"] = ["Price must be between 0.01 and 1000000."];
+        else if (!Money.HasCents(price))
+            errors["price"] = ["Enter an amount with at most 2 decimals."];
         return errors;
     }
 

@@ -3,6 +3,7 @@ using CoachHub.Application.Auth;
 using CoachHub.Application.FoodTracking;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CoachHub.API.FoodTracking;
 
@@ -22,6 +23,6 @@ public sealed class ClientNutritionController(FoodTrackingService tracking) : Co
     /// <summary>Each day, week (Monday first) and month from <paramref name="from"/> to <paramref name="to"/> (at most 366 days).</summary>
     [HttpGet("analytics")]
     public Task<NutritionAnalyticsResponse> Analytics(
-        Guid clientId, [FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token) =>
+        Guid clientId, [FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token) =>
         tracking.AnalyticsAsync(clientId, from, to, token);
 }

@@ -1,3 +1,4 @@
+using CoachHub.Application.Common.Models;
 using CoachHub.Application.WorkoutPlanning;
 using CoachHub.Domain.Settings;
 using CoachHub.Domain.WorkoutPlanning;
@@ -41,7 +42,7 @@ public sealed record WorkoutSessionQuery
 
     public WorkoutSessionQuery Normalize() => this with
     {
-        PageNumber = Math.Max(1, PageNumber),
+        PageNumber = Math.Clamp(PageNumber, 1, PagedRequest.MaximumPageNumber),
         PageSize = Math.Clamp(PageSize, 1, 100)
     };
 }

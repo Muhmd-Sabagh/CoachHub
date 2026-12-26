@@ -11,6 +11,7 @@ public sealed class BillingService(
     IBillingRepository repository,
     IClientRepository clients,
     IReferenceRepository<PaymentAccount> paymentAccounts,
+    IReferenceRepository<Currency> currencies,
     TimeProvider timeProvider)
 {
     public async Task<IReadOnlyList<InvoiceResponse>> ListAsync(Guid? clientId, CancellationToken token) => (await repository.ListAsync(clientId, token)).Select(Map).ToArray();
@@ -33,6 +34,8 @@ public sealed class BillingService(
                 throw new NotFoundException("Subscription", subscriptionId);
             CoachOwnership.EnsureSameCoach(client.CoachId, subscription.CoachId, "subscriptionId", "The subscription was sold by another coach.");
         }
+        if (await currencies.FindAsync(input.CurrencyId, token) is null)
+            throw new ValidationException(new Dictionary<string, string[]> { ["currencyId"] = ["The selected currency does not exist."] });
         var now = timeProvider.GetUtcNow();
         var sequence = await repository.NextInvoiceSequenceAsync(client.CoachId, now.Year, token);
         // P23: invalid input answers 400, not 500.

@@ -7,6 +7,7 @@ using CoachHub.Application.Calendar;
 using CoachHub.Application.Common.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CoachHub.API.Calendar;
 
@@ -21,7 +22,7 @@ public sealed class CalendarController(CalendarService calendar) : ControllerBas
 {
     /// <summary>At most 62 days; <paramref name="clientId"/> narrows it to one client.</summary>
     [HttpGet]
-    public Task<CoachCalendarResponse> Get([FromQuery] DateOnly from, [FromQuery] DateOnly to, [FromQuery] Guid? clientId, CancellationToken token) =>
+    public Task<CoachCalendarResponse> Get([FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, [FromQuery] Guid? clientId, CancellationToken token) =>
         calendar.CoachAsync(from, to, clientId, token);
 
     [HttpPost("events")]
@@ -45,7 +46,7 @@ public sealed class CalendarController(CalendarService calendar) : ControllerBas
 public sealed class ClientCalendarController(CalendarService calendar) : ControllerBase
 {
     [HttpGet]
-    public Task<ClientCalendarResponse> Get(Guid clientId, [FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token) =>
+    public Task<ClientCalendarResponse> Get(Guid clientId, [FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token) =>
         calendar.ClientAsync(clientId, from, to, asClient: false, token);
 
     /// <summary>The weekdays the workout rotation fills, Monday first; the other days are rest days.</summary>
@@ -62,7 +63,7 @@ public sealed class ClientCalendarController(CalendarService calendar) : Control
 public sealed class MyCalendarController(CalendarService calendar) : ControllerBase
 {
     [HttpGet]
-    public Task<ClientCalendarResponse> Get([FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token)
+    public Task<ClientCalendarResponse> Get([FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token)
     {
         var clientId = Guid.TryParse(User.FindFirstValue(AuthClaims.ClientId), out var id) && id != Guid.Empty
             ? id

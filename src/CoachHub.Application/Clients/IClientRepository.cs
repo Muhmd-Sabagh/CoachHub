@@ -39,5 +39,6 @@ public interface IClientRepository
         IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken);
     Task AddSubscriptionAsync(Subscription subscription, CancellationToken cancellationToken);
     Task AddRenewalAsync(SubscriptionRenewal renewal, CancellationToken cancellationToken);
+    Task<bool> HasInvoicesAsync(Guid subscriptionId, CancellationToken cancellationToken);
     Task DeleteSubscriptionAsync(Subscription subscription, CancellationToken cancellationToken);
 }

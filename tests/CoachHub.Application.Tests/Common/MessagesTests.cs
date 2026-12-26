@@ -96,7 +96,8 @@ public sealed partial class MessagesTests
     private static readonly HashSet<string> FrameworkMessages =
     [
         "password.tooShort", "password.nonAlphanumeric", "password.digit", "password.lower", "password.upper", "password.mismatch",
-        "password.invalidToken", "problem.fieldRequired", "problem.fieldInvalid", "problem.validationSummary"
+        "password.invalidToken", "problem.fieldRequired", "problem.fieldInvalid", "problem.validationSummary",
+        "problem.parameterRequired", "problem.emptyValue"
     ];
 
     private static HashSet<int> Indexes(string template) =>

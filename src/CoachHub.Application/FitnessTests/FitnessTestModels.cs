@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using CoachHub.Application.Common.Models;
 using CoachHub.Domain.FitnessTests;
 
 namespace CoachHub.Application.FitnessTests;
@@ -53,7 +54,7 @@ public sealed record TestDefinitionQuery
 
     public TestDefinitionQuery Normalize() => this with
     {
-        PageNumber = Math.Max(1, PageNumber),
+        PageNumber = Math.Clamp(PageNumber, 1, PagedRequest.MaximumPageNumber),
         PageSize = Math.Clamp(PageSize, 1, 100),
         SearchTerm = string.IsNullOrWhiteSpace(SearchTerm) ? null : SearchTerm.Trim()
     };

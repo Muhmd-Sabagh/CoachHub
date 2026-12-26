@@ -33,7 +33,7 @@ public sealed record SavedPlanQuery
 
     public SavedPlanQuery Normalize() => this with
     {
-        PageNumber = Math.Max(1, PageNumber), PageSize = Math.Clamp(PageSize, 1, 100),
+        PageNumber = Math.Clamp(PageNumber, 1, PagedRequest.MaximumPageNumber), PageSize = Math.Clamp(PageSize, 1, 100),
         PlanName = Clean(PlanName), ClientName = Clean(ClientName),
         SortBy = Clean(SortBy)?.ToLowerInvariant()
     };

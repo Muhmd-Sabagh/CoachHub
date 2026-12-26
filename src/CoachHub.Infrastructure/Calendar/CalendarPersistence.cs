@@ -1,4 +1,5 @@
 using CoachHub.Application.Calendar;
+using CoachHub.Application.Common.Localization;
 using CoachHub.Application.WorkoutTracking;
 using CoachHub.Domain.Calendar;
 using CoachHub.Domain.CheckIns;
@@ -55,15 +56,16 @@ public sealed class CalendarRepository(CoachHubDbContext dbContext, IWorkoutTrac
         var versions = await workouts.ListWorkoutVersionsAsync(clientId, cancellationToken);
         var revisionIds = versions.Select(x => x.Revision.Id).ToArray();
         var days = (await dbContext.Set<WorkoutDay>().AsNoTracking().Where(x => revisionIds.Contains(x.RevisionId))
-            .Select(x => new { x.RevisionId, x.Order, x.NameEn }).ToArrayAsync(cancellationToken)).ToLookup(x => x.RevisionId);
+            .Select(x => new { x.RevisionId, x.Order, x.NameEn, x.NameAr }).ToArrayAsync(cancellationToken)).ToLookup(x => x.RevisionId);
         return versions.Select(version => (version, (IReadOnlyList<RotationDay>)days[version.Revision.Id]
-            .OrderBy(x => x.Order).Select(x => new RotationDay(x.Order, x.NameEn)).ToArray())).ToArray();
+            .OrderBy(x => x.Order).Select(x => new RotationDay(x.Order, UiCulture.Name(x.NameEn, x.NameAr))).ToArray())).ToArray();
     }
 
     public async Task<IReadOnlyList<LoggedWorkout>> CompletedWorkoutsAsync(Guid clientId, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
-        await dbContext.Set<WorkoutSession>().AsNoTracking()
+        (await dbContext.Set<WorkoutSession>().AsNoTracking()
             .Where(x => x.ClientId == clientId && x.Status == WorkoutSessionStatus.Completed && x.Date >= from && x.Date <= to)
-            .Select(x => new LoggedWorkout(x.Id, x.Date, x.NameEn)).ToArrayAsync(cancellationToken);
+            .Select(x => new { x.Id, x.Date, x.NameEn, x.NameAr }).ToArrayAsync(cancellationToken))
+        .Select(x => new LoggedWorkout(x.Id, x.Date, UiCulture.Name(x.NameEn, x.NameAr))).ToArray();
 
     public async Task<IReadOnlyList<ScheduledClient>> SchedulesAsync(Guid? clientId, CancellationToken cancellationToken)
     {
@@ -91,7 +93,7 @@ public sealed class CalendarRepository(CoachHubDbContext dbContext, IWorkoutTrac
             join revision in dbContext.Set<DietPlanRevision>().AsNoTracking() on plan.Id equals revision.PlanId
             where revision.Status == PlanRevisionStatus.Active && (clientId == null || client.Id == clientId) &&
                 ((revision.StartDate >= first && revision.StartDate <= last) || (revision.EndDate >= first && revision.EndDate <= last))
-            select new PlanDates(PlanKind.Diet, plan.Id, plan.NameEn, client.Id, client.Name, revision.StartDate, revision.EndDate))
+            select new { plan.Id, plan.NameEn, plan.NameAr, ClientId = client.Id, client.Name, revision.StartDate, revision.EndDate })
             .ToArrayAsync(cancellationToken);
         var workoutPlans = await (
             from plan in dbContext.Set<WorkoutPlan>().AsNoTracking()
@@ -99,9 +101,13 @@ public sealed class CalendarRepository(CoachHubDbContext dbContext, IWorkoutTrac
             join revision in dbContext.Set<WorkoutPlanRevision>().AsNoTracking() on plan.Id equals revision.PlanId
             where revision.Status == PlanRevisionStatus.Active && (clientId == null || client.Id == clientId) &&
                 ((revision.StartDate >= first && revision.StartDate <= last) || (revision.EndDate >= first && revision.EndDate <= last))
-            select new PlanDates(PlanKind.Workout, plan.Id, plan.NameEn, client.Id, client.Name, revision.StartDate, revision.EndDate))
+            select new { plan.Id, plan.NameEn, plan.NameAr, ClientId = client.Id, client.Name, revision.StartDate, revision.EndDate })
             .ToArrayAsync(cancellationToken);
-        return [.. diets, .. workoutPlans];
+        return
+        [
+            .. diets.Select(x => new PlanDates(PlanKind.Diet, x.Id, UiCulture.Name(x.NameEn, x.NameAr), x.ClientId, x.Name, x.StartDate, x.EndDate)),
+            .. workoutPlans.Select(x => new PlanDates(PlanKind.Workout, x.Id, UiCulture.Name(x.NameEn, x.NameAr), x.ClientId, x.Name, x.StartDate, x.EndDate))
+        ];
     }
 
     public async Task<IReadOnlyList<(CalendarEvent Event, string? ClientName)>> EventsAsync(

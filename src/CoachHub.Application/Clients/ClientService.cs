@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using CoachHub.Application.Coaches;
+using CoachHub.Application.Common;
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Models;
 using CoachHub.Application.Media;
@@ -13,6 +14,7 @@ public sealed class ClientService(
     ICoachRepository coaches,
     MediaService media,
     IClientAccounts accounts,
+    ITransactionRunner transactions,
     TimeProvider timeProvider)
 {
     public async Task<PagedResult<ClientResponse>> ListAsync(
@@ -58,8 +60,12 @@ public sealed class ClientService(
             input.Phone,
             input.Email,
             input.JoinDate ?? Today());
-        await repository.AddAsync(client, cancellationToken);
-        if (input.Invite) await accounts.InviteAsync(client, cancellationToken);
+        // Together, so a refused invitation (the email belongs to another account) does not leave a client behind.
+        await transactions.RunAsync(async token =>
+        {
+            await repository.AddAsync(client, token);
+            if (input.Invite) await accounts.InviteAsync(client, token);
+        }, cancellationToken);
         return Map(client, Today());
     }
 
@@ -75,9 +81,13 @@ public sealed class ClientService(
             input.Phone,
             input.Email,
             input.IsActive);
-        await repository.SaveChangesAsync(cancellationToken);
-        // Deactivating a client also disables their login and signs them out everywhere (§2).
-        await accounts.SyncAsync(client, cancellationToken);
+        await transactions.RunAsync(async token =>
+        {
+            await repository.SaveChangesAsync(token);
+            // Deactivating a client also disables their login and signs them out everywhere (§2). An email that another
+            // account uses is refused for the client too, so the two never differ.
+            await accounts.SyncAsync(client, token);
+        }, cancellationToken);
         return Map(client, Today());
     }
 
@@ -107,7 +117,7 @@ public sealed class ClientService(
         if (await repository.HasProtectedHistoryAsync(client, cancellationToken))
         {
             throw new ConflictException(
-                "A client with invoices, renewals, or another coach's subscriptions cannot be deleted. Deactivate the client instead.");
+                "A client with invoices, renewals, delivered plans, or another coach's subscriptions cannot be deleted. Deactivate the client instead.");
         }
         var storageKeys = await repository.DeleteAsync(client, cancellationToken);
         await media.DeleteContentAsync(storageKeys, CancellationToken.None);

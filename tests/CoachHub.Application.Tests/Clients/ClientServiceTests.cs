@@ -1,4 +1,5 @@
 using CoachHub.Application.Clients;
+using CoachHub.Application.Common;
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Models;
 using CoachHub.Application.Media;
@@ -14,7 +15,7 @@ public sealed class ClientServiceTests
 
     private ClientService Service() => new(
         _repository, TestTenancy.CoachOwnership(), new FakeCoachRepository(),
-        new MediaService(new NoMediaStorage(), new NoMediaRepository(), new Settings.NullImageProcessor()), _accounts, TimeProvider.System);
+        new MediaService(new NoMediaStorage(), new NoMediaRepository(), new Settings.NullImageProcessor()), _accounts, new Transactions(), TimeProvider.System);
 
     [Fact]
     public async Task Creating_a_client_assigns_the_coach_and_starts_on_track()
@@ -85,6 +86,11 @@ public sealed class ClientServiceTests
         }
     }
 
+    private sealed class Transactions : ITransactionRunner
+    {
+        public Task RunAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken) => work(cancellationToken);
+    }
+
     private sealed class NoMediaStorage : IMediaStorage
     {
         public Task<StoredMedia> StoreAsync(Stream content, string originalFileName, string contentType, CancellationToken cancellationToken) =>
@@ -125,6 +131,7 @@ public sealed class ClientServiceTests
             Task.FromResult<IReadOnlyDictionary<Guid, SubscriptionPaymentStatus>>(new Dictionary<Guid, SubscriptionPaymentStatus>());
         public Task AddSubscriptionAsync(Subscription subscription, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task AddRenewalAsync(SubscriptionRenewal renewal, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> HasInvoicesAsync(Guid subscriptionId, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task DeleteSubscriptionAsync(Subscription subscription, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }
