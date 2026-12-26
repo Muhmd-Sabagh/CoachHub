@@ -4,6 +4,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { BrandingService } from '../../core/branding/branding.service';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { isOpen } from '../billing/billing.service';
 import { MyHome, MyHomeService } from './my-home.service';
 
 /** The client area's home page: subscription, delivered plans and invoices. */
@@ -31,15 +32,15 @@ import { MyHome, MyHomeService } from './my-home.service';
       <section class="report-columns">
         <article class="card workbench">
           <div class="section-heading"><h2>{{ 'client.home.deliveredPlans' | translate }}</h2></div>
-          <div class="table-scroll"><table class="compact-table"><thead><tr><th>{{ 'client.home.plan' | translate }}</th><th>{{ 'client.home.type' | translate }}</th><th>{{ 'client.home.language' | translate }}</th><th>{{ 'client.home.delivered' | translate }}</th></tr></thead><tbody>
-            @for (item of h.deliveredPlans; track item.id) { <tr><td><strong translate="no">{{ item.planName }}</strong></td><td>{{ item.planType | enumLabel: 'planType' }}</td><td>{{ item.language | enumLabel: 'planLanguage' }}</td><td>{{ item.deliveredAt | localDate }}</td></tr> }
+          <div class="table-scroll"><table class="compact-table stacked-table"><thead><tr><th>{{ 'client.home.plan' | translate }}</th><th>{{ 'client.home.type' | translate }}</th><th>{{ 'client.home.language' | translate }}</th><th>{{ 'client.home.delivered' | translate }}</th></tr></thead><tbody>
+            @for (item of h.deliveredPlans; track item.id) { <tr><td><strong translate="no">{{ item.planName }}</strong></td><td [attr.data-label]="'client.home.type' | translate">{{ item.planType | enumLabel: 'planType' }}</td><td [attr.data-label]="'client.home.language' | translate">{{ (item.language === 'ar' ? 'Arabic' : 'English') | enumLabel: 'planLanguage' }}</td><td [attr.data-label]="'client.home.delivered' | translate">{{ item.deliveredAt | localDate: 'd MMM y' }}</td></tr> }
             @empty { <tr><td colspan="4" class="table-message">{{ 'client.home.noPlans' | translate }}</td></tr> }
           </tbody></table></div>
         </article>
         <article class="card workbench">
           <div class="section-heading"><h2>{{ 'client.home.invoices' | translate }}</h2></div>
-          <div class="table-scroll"><table class="compact-table"><thead><tr><th>{{ 'client.home.invoice' | translate }}</th><th>{{ 'client.home.status' | translate }}</th><th>{{ 'client.home.total' | translate }}</th><th>{{ 'client.home.balance' | translate }}</th></tr></thead><tbody>
-            @for (item of h.invoices; track item.id) { <tr><td translate="no">{{ item.number }}</td><td><strong>{{ item.status | enumLabel: 'invoiceStatus' }}</strong></td><td>{{ item.total | localNumber: '1.2-2' }}</td><td>{{ item.balance | localNumber: '1.2-2' }}</td></tr> }
+          <div class="table-scroll"><table class="compact-table stacked-table"><thead><tr><th>{{ 'client.home.invoice' | translate }}</th><th>{{ 'client.home.status' | translate }}</th><th>{{ 'client.home.total' | translate }}</th><th>{{ 'client.home.balance' | translate }}</th></tr></thead><tbody>
+            @for (item of h.invoices; track item.id) { <tr><td><strong translate="no">{{ item.number }}</strong></td><td [attr.data-label]="'client.home.status' | translate"><strong>{{ item.status | enumLabel: 'invoiceStatus' }}</strong></td><td [attr.data-label]="'client.home.total' | translate"><span>{{ item.total | localNumber: '1.2-2' }} <span translate="no">{{ item.currencyCode }}</span></span></td><td [attr.data-label]="'client.home.balance' | translate">{{ isOpen(item) ? (item.balance | localNumber: '1.2-2') : '—' }}</td></tr> }
             @empty { <tr><td colspan="4" class="table-message">{{ 'client.home.noInvoices' | translate }}</td></tr> }
           </tbody></table></div>
         </article>
@@ -51,7 +52,9 @@ export class MyHomeComponent implements OnInit {
   readonly home = signal<MyHome | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
-  readonly openInvoices = computed(() => this.home()?.invoices.filter(x => x.balance > 0).length ?? 0);
+  readonly isOpen = isOpen;
+  /** What the client still owes: a voided or refunded invoice asks for nothing. */
+  readonly openInvoices = computed(() => this.home()?.invoices.filter(x => x.balance > 0 && isOpen(x)).length ?? 0);
 
   constructor(private readonly data: MyHomeService, readonly auth: AuthService, readonly branding: BrandingService) {}
 

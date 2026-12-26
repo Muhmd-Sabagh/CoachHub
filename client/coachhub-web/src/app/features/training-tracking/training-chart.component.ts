@@ -48,6 +48,7 @@ export class TrainingChartComponent implements AfterViewInit, OnChanges, OnDestr
     const ink = token(dark ? '--gray-400' : '--gray-500', '#667085');
     const unit = this.unit;
     const format = (value: number) => `${Math.round(value * 10) / 10}`;
+    // An axis without a title keeps an empty one: the chart library reads its text and fails on undefined.
     const options: ApexOptions = {
       chart: { type: 'bar', height: Math.max(260, this.horizontal ? this.categories.length * 34 + 60 : 260), toolbar: { show: false },
         zoom: { enabled: false }, fontFamily: 'inherit', foreColor: ink, background: 'transparent', animations: { enabled: false } },
@@ -58,8 +59,8 @@ export class TrainingChartComponent implements AfterViewInit, OnChanges, OnDestr
       dataLabels: { enabled: false },
       xaxis: { categories: this.categories, axisBorder: { show: false }, axisTicks: { show: false },
         labels: this.horizontal ? { formatter: (value: string) => format(Number(value)) } : {},
-        title: this.horizontal ? { text: unit } : undefined },
-      yaxis: { min: 0, labels: this.horizontal ? {} : { formatter: format }, title: this.horizontal ? undefined : { text: unit } },
+        title: this.horizontal ? { text: unit } : {} },
+      yaxis: { min: 0, labels: this.horizontal ? {} : { formatter: format }, title: this.horizontal ? {} : { text: unit } },
       grid: { borderColor: token(dark ? '--gray-700' : '--gray-200', '#e4e7ec'), strokeDashArray: 3 },
       legend: { show: false },
       tooltip: { y: { formatter: (value: number) => `${format(value)} ${unit}` } },

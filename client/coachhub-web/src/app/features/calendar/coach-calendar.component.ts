@@ -6,6 +6,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { allPages } from '../../shared/utilities/all-pages';
 import { ClientsService } from '../clients/clients.service';
 import { CalendarMonthComponent } from './calendar-month.component';
 import { CalendarEntry, CalendarEventInput, CalendarService, Weekday, monthGrid, weekdayNames } from './calendar.service';
@@ -122,8 +123,8 @@ export class CoachCalendarComponent implements OnInit, OnChanges {
 
   ngOnInit(): void {
     if (this.clientId) return;
-    this.clientsApi.list({ pageSize: 100, isActive: true }).subscribe({
-      next: page => this.clients.set(page.items.map(x => ({ id: x.id, name: x.name }))),
+    allPages(pageNumber => this.clientsApi.list({ pageNumber, pageSize: 100, isActive: true, sortBy: 'name' })).subscribe({
+      next: clients => this.clients.set(clients.map(x => ({ id: x.id, name: x.name }))),
       error: () => undefined,
     });
     this.load();

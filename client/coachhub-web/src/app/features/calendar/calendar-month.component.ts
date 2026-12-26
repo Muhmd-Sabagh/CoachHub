@@ -41,7 +41,7 @@ interface Cell { date: string; inMonth: boolean; today: boolean; entries: Calend
           <ul>
             @for (e of cell.entries; track $index) {
               <li><button type="button" class="row" [ngClass]="classOf(e)" (click)="select.emit(e)">
-                <span class="tag">{{ e.kind | enumLabel: 'calendarEntryKind' }}</span> <span translate="no">{{ describe(e) }}</span></button></li>
+                <span class="tag">{{ e.kind | enumLabel: 'calendarEntryKind' }}</span>&ngsp;<span translate="no">{{ describe(e) }}</span></button></li>
             }
           </ul>
         </li>
@@ -81,6 +81,8 @@ export class CalendarMonthComponent implements OnChanges {
   @Input() entries: CalendarEntry[] = [];
   /** Hide rest days in the agenda list, which would otherwise fill it. */
   @Input() agendaSkipsRest = true;
+  /** Off in the client's own calendar, where every entry is theirs. */
+  @Input() showsClient = true;
   @Output() monthChange = new EventEmitter<Date>();
   @Output() select = new EventEmitter<CalendarEntry>();
   /** Monday-first short weekday names in the interface language (19–25 Oct 2026 runs Monday to Sunday). */
@@ -112,13 +114,13 @@ export class CalendarMonthComponent implements OnChanges {
 
   short(entry: CalendarEntry): string {
     const time = timeText(entry);
-    const who = entry.clientName && entry.kind !== 'WorkoutDay' && entry.kind !== 'RestDay' ? `${entry.clientName}: ` : '';
+    const who = this.showsClient && entry.clientName && entry.kind !== 'WorkoutDay' && entry.kind !== 'RestDay' ? `${entry.clientName}: ` : '';
     return `${time ? time + ' ' : ''}${who}${entry.title}`;
   }
 
   describe(entry: CalendarEntry): string {
     const parts = [entry.title];
-    if (entry.clientName) parts.push(entry.clientName);
+    if (this.showsClient && entry.clientName) parts.push(entry.clientName);
     if (timeText(entry)) parts.push(timeText(entry));
     if (entry.detail) parts.push(entry.detail);
     if (entry.kind === 'WorkoutDay' && entry.done !== null) parts.push(this.i18n.translate(entry.done ? 'calendar.done' : 'calendar.missed'));
