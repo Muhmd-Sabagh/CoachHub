@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
+import { Subscription } from '../clients/clients.service';
 import { queryParams } from '../../shared/services/query-params';
 
 export interface Refund { id: string; amount: number; reason: string; recordedAt: string; }
@@ -9,9 +10,23 @@ export type InvoiceStatus = 'Draft' | 'Issued' | 'PartiallyPaid' | 'Paid' | 'Voi
 export interface Invoice {
   id: string; clientId: string; subscriptionId: string | null; number: string; currencyId: string;
   total: number; paid: number; balance: number; status: InvoiceStatus; issuedAt: string; dueAt: string | null; payments: Payment[];
+  /** The subscription period it bills: 0 is the original sale, otherwise the renewal's number. */
+  billedPeriod: number | null;
 }
-export interface InvoiceInput { clientId: string; subscriptionId: string | null; currencyId: string; total: number; dueAt: string | null; }
+export interface InvoiceInput { clientId: string; subscriptionId: string | null; currencyId: string; total: number; dueAt: string | null; billedPeriod: number | null; }
 export interface PaymentInput { paymentAccountId: string | null; amount: number; reference: string | null; }
+
+export interface SubscriptionPeriod { number: number; from: string; to: string; price: number; currencyId: string; }
+
+/** The subscription's periods that nobody invoiced yet, oldest first, with what was agreed for each. */
+export function unbilledPeriods(subscription: Subscription): SubscriptionPeriod[] {
+  const renewals = [...subscription.renewals].sort((a, b) => a.sequenceNumber - b.sequenceNumber);
+  const { startDate: from, price, currencyId } = subscription;
+  return [
+    { number: 0, from, to: renewals[0]?.previousEndDate ?? subscription.endDate, price, currencyId },
+    ...renewals.map(x => ({ number: x.sequenceNumber, from: x.previousEndDate, to: x.newEndDate, price: x.price, currencyId: x.currencyId })),
+  ].filter(x => subscription.unbilledPeriods.includes(x.number));
+}
 
 /** A voided or refunded invoice is closed: nothing is owed on it, whatever its balance says. */
 export const isOpen = (invoice: Pick<Invoice, 'status'>): boolean => invoice.status !== 'Voided' && invoice.status !== 'Refunded';

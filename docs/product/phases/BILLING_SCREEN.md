@@ -7,7 +7,7 @@
 
 The invoice part of `/operations` is its own component (`client/coachhub-web/src/app/features/billing`). The API is unchanged.
 
-- **Pickers instead of IDs.** Client, subscription, currency and payment account are chosen by name. Choosing a subscription fills in the currency and price of its latest renewal, else of the original sale.
+- **Pickers instead of IDs.** Client, subscription, currency and payment account are chosen by name. Choosing a subscription offers its periods without an invoice; the period fills in the currency and price.
 - **Invoice list.** Client names, amounts with their currency, due dates, and a client filter. The API returns the latest 200 invoices, so the filter is also how to reach a client's older ones.
 - **Payments** are recorded from the invoice's row, with the balance filled in.
 - **Refunds** are recorded from the payment they return, up to what is left of it, with a reason. They only record money already returned.

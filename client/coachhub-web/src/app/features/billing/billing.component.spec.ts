@@ -13,7 +13,7 @@ const page = (items: unknown[]) => ({ items, pageNumber: 1, pageSize: 100, total
 
 const unpaid: Invoice = {
   id: 'i1', clientId: 'c1', subscriptionId: null, number: 'INV-2026-000001', currencyId: 'usd', total: 100, paid: 0, balance: 100,
-  status: 'Issued', issuedAt: '2026-12-01T10:00:00Z', dueAt: null, payments: [],
+  status: 'Issued', issuedAt: '2026-12-01T10:00:00Z', dueAt: null, payments: [], billedPeriod: null,
 };
 const partlyPaid: Invoice = {
   ...unpaid, id: 'i2', clientId: 'gone', number: 'INV-2026-000002', paid: 30, balance: 70, status: 'PartiallyPaid',
@@ -73,19 +73,22 @@ describe('BillingComponent', () => {
     expect(rows[1]).toContain('Former client');
   });
 
-  it('issues an invoice from pickers, filled in from the latest renewal', async () => {
+  it('issues an invoice from pickers, for the oldest period without an invoice', async () => {
     await bootstrap();
     button('Issue invoice').click();
     await settle();
     expect(dialog().textContent).not.toContain('Retired');
     await set('client', 'c1');
     http.expectOne('/api/v1/clients/c1').flush({ subscriptions: [{ id: 's1', packageId: 'pk', startDate: '2026-01-01', endDate: '2026-12-31',
-      price: 50, currencyId: 'old', renewals: [{ sequenceNumber: 2, price: 80, currencyId: 'usd' }, { sequenceNumber: 1, price: 60, currencyId: 'old' }] }] });
+      price: 50, currencyId: 'old', unbilledPeriods: [1, 2], renewals: [
+        { sequenceNumber: 2, price: 80, currencyId: 'old', previousEndDate: '2026-08-31', newEndDate: '2026-12-31' },
+        { sequenceNumber: 1, price: 60, currencyId: 'usd', previousEndDate: '2026-04-30', newEndDate: '2026-08-31' }] }] });
     await settle();
     await set('subscription', 's1');
+    expect([...dialog().querySelectorAll('[name=period] option')].map(x => x.textContent?.trim().split(' · ')[0])).toEqual(['Renewal 1', 'Renewal 2']);
     button('Issue invoice', dialog()).click();
     const request = http.expectOne(invoicesUrl);
-    expect(request.request.body).toEqual({ clientId: 'c1', subscriptionId: 's1', currencyId: 'usd', total: 80, dueAt: null });
+    expect(request.request.body).toEqual({ clientId: 'c1', subscriptionId: 's1', currencyId: 'usd', total: 60, dueAt: null, billedPeriod: 1 });
     request.flush(unpaid);
     http.expectOne(invoicesUrl).flush([unpaid]);
     await settle();
