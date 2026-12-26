@@ -14,7 +14,16 @@ public sealed class BillingService(
     TimeProvider timeProvider)
 {
     public async Task<IReadOnlyList<InvoiceResponse>> ListAsync(Guid? clientId, CancellationToken token) => (await repository.ListAsync(clientId, token)).Select(Map).ToArray();
-    public async Task<InvoiceResponse> CreateAsync(InvoiceInput input, CancellationToken token)
+    public Task<InvoiceResponse> CreateAsync(InvoiceInput input, CancellationToken token) =>
+        repository.RetryOnConflictAsync(() => CreateOnceAsync(input, token), token);
+    public Task<InvoiceResponse> PayAsync(Guid invoiceId, PaymentInput input, CancellationToken token) =>
+        repository.RetryOnConflictAsync(() => PayOnceAsync(invoiceId, input, token), token);
+    public Task<InvoiceResponse> RefundAsync(Guid paymentId, RefundInput input, CancellationToken token) =>
+        repository.RetryOnConflictAsync(() => RefundOnceAsync(paymentId, input, token), token);
+    public Task VoidAsync(Guid id, CancellationToken token) =>
+        repository.RetryOnConflictAsync(() => VoidOnceAsync(id, token), token);
+
+    private async Task<InvoiceResponse> CreateOnceAsync(InvoiceInput input, CancellationToken token)
     {
         var client = await clients.FindAsync(input.ClientId, token) ?? throw new NotFoundException("Client", input.ClientId);
         if (input.SubscriptionId is { } subscriptionId)
@@ -31,7 +40,7 @@ public sealed class BillingService(
             $"INV-{now.Year}-{sequence:000000}", input.CurrencyId, input.Total, now, input.DueAt), "invoice");
         await repository.AddInvoiceAsync(invoice, token); return Map(invoice);
     }
-    public async Task<InvoiceResponse> PayAsync(Guid invoiceId, PaymentInput input, CancellationToken token)
+    private async Task<InvoiceResponse> PayOnceAsync(Guid invoiceId, PaymentInput input, CancellationToken token)
     {
         var invoice = await RequiredInvoice(invoiceId, token);
         if (input.PaymentAccountId is { } accountId &&
@@ -39,9 +48,9 @@ public sealed class BillingService(
             throw new ValidationException(new Dictionary<string, string[]> { ["paymentAccountId"] = ["The selected payment account does not exist for this coach."] });
         var payment = Domain(() => Payment.Create(invoice.CoachId, invoiceId, input.PaymentAccountId, input.Amount, input.Reference, timeProvider.GetUtcNow()), "amount");
         Domain(() => invoice.ApplyPayment(input.Amount), "amount");
-        await repository.AddPaymentAsync(payment, token); await repository.SaveAsync(token); return Map(invoice);
+        await repository.AddPaymentAsync(payment, token); return Map(invoice);
     }
-    public async Task<InvoiceResponse> RefundAsync(Guid paymentId, RefundInput input, CancellationToken token)
+    private async Task<InvoiceResponse> RefundOnceAsync(Guid paymentId, RefundInput input, CancellationToken token)
     {
         var payment = await repository.FindPaymentAsync(paymentId, token) ?? throw new NotFoundException("Payment", paymentId);
         var invoice = await RequiredInvoice(payment.InvoiceId, token);
@@ -49,7 +58,12 @@ public sealed class BillingService(
         Domain(() => invoice.ApplyRefund(input.Amount), "amount");
         await repository.SaveAsync(token); return Map(invoice);
     }
-    public async Task VoidAsync(Guid id, CancellationToken token) { var invoice = await RequiredInvoice(id, token); Domain(invoice.Void, "invoice"); await repository.SaveAsync(token); }
+    private async Task<InvoiceResponse> VoidOnceAsync(Guid id, CancellationToken token)
+    {
+        var invoice = await RequiredInvoice(id, token);
+        Domain(invoice.Void, "invoice");
+        await repository.SaveAsync(token); return Map(invoice);
+    }
     /// <summary>Domain rules as answers (P23): a bad argument is 400 for its field, a state that forbids the change 409.</summary>
     private static T Domain<T>(Func<T> action, string field)
     {
