@@ -92,6 +92,7 @@
         <h2>{{ (editingId() ? 'clients.edit' : 'clients.new') | translate }}</h2>
         <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="editorOpen.set(false)">×</button>
       </header>
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <form class="form-grid" (ngSubmit)="save()">
         @if (isAdmin && !editingId()) {
           <label><span>{{ 'clients.coachRequired' | translate }}</span><select name="coachId" [(ngModel)]="editor().coachId" required><option value="">{{ 'common.chooseCoach' | translate }}</option>@for (coach of coaches(); track coach.id) {<option [value]="coach.id" translate="no">{{ coach.displayName }}</option>}</select></label>
@@ -129,6 +130,7 @@
         </div>
         <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="detailOpen.set(false)">×</button>
       </header>
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <div class="detail-grid">
         <div>
           <span>{{ 'common.status' | translate }}</span><app-status-badge [value]="d.client.status" enumName="clientStatus" />
@@ -228,6 +230,7 @@
         <h2>{{ (editingSubscriptionId() ? 'clients.editSubscription' : 'clients.addSubscription') | translate }}</h2>
         <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="subscriptionOpen.set(false)">×</button>
       </header>
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <form class="form-grid" (ngSubmit)="saveSubscription()">
         <label
           ><span>{{ 'clients.packageRequired' | translate }}</span
@@ -246,7 +249,8 @@
           <span class="presets">@for (m of durationPresets(); track m) { <button type="button" class="link-button" (click)="subscription().durationMonths = m">{{ 'clients.months' | translate: { count: m } }}</button> }</span></label
         ><label
           ><span>{{ 'clients.priceRequired' | translate }}</span
-          ><input type="number" min="0" name="price" [(ngModel)]="subscription().price" /></label
+          ><input type="number" min="0" step="0.01" name="price" #price="ngModel" appMoney [(ngModel)]="subscription().price" />
+          @if (price.hasError('decimals')) { <small class="field-error" role="alert">{{ 'common.twoDecimals' | translate }}</small> }</label
         ><label
           ><span>{{ 'clients.currencyRequired' | translate }}</span
           ><select name="currency" [(ngModel)]="subscription().currencyId" required>
@@ -283,6 +287,7 @@
         <button class="icon-button" type="button" (click)="renewalOpen.set(false)">{{ 'common.close' | translate }}</button>
       </header>
       <p>{{ 'clients.currentEnd' | translate: { date: (renewing.endDate | localDate: 'd MMM y') } }}</p>
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <form class="form-grid" (ngSubmit)="saveRenewal()">
         <label>
           <span>{{ 'clients.additionalMonths' | translate }}</span>
@@ -290,7 +295,8 @@
         </label>
         <label>
           <span>{{ 'clients.renewalPrice' | translate }}</span>
-          <input type="number" min="0.01" step="0.01" name="renewalPrice" [(ngModel)]="renewal().price" required />
+          <input type="number" min="0.01" step="0.01" name="renewalPrice" #renewalPrice="ngModel" appMoney [(ngModel)]="renewal().price" required />
+          @if (renewalPrice.hasError('decimals')) { <small class="field-error" role="alert">{{ 'common.twoDecimals' | translate }}</small> }
         </label>
         <label>
           <span>{{ 'clients.currencyRequired' | translate }}</span>

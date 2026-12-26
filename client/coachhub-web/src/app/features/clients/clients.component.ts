@@ -77,6 +77,7 @@ export class ClientsComponent implements OnInit {
     return this.coaches().find((coach) => coach.id === id)?.displayName ?? '—';
   }
   transfer(): void {
+    this.error.set('');
     const detail = this.detail();
     if (!detail || !this.transferCoachId()) return;
     const id = detail.client.id;
@@ -120,11 +121,13 @@ export class ClientsComponent implements OnInit {
       .subscribe({ next: (p) => (this.page.set(p)), error: (e) => (this.error.set(apiErrorMessage(e))) });
   }
   create(): void {
+    this.error.set('');
     this.editingId.set(null);
     this.editor.set(this.emptyClient());
     this.editorOpen.set(true);
   }
   edit(c: Client): void {
+    this.error.set('');
     this.editingId.set(c.id);
     this.editor.set({
       name: c.name,
@@ -138,6 +141,7 @@ export class ClientsComponent implements OnInit {
     this.editorOpen.set(true);
   }
   save(): void {
+    this.error.set('');
     const editingId = this.editingId();
     const create = {
       name: this.editor().name,
@@ -166,6 +170,7 @@ export class ClientsComponent implements OnInit {
     });
   }
   openDetail(c: Client): void {
+    this.error.set('');
     this.data.get(c.id).subscribe({
       next: (d) => {
         this.detail.set(d);
@@ -175,11 +180,13 @@ export class ClientsComponent implements OnInit {
     });
   }
   addSubscription(): void {
+    this.error.set('');
     this.editingSubscriptionId.set(null);
     this.subscription.set(this.emptySubscription());
     this.subscriptionOpen.set(true);
   }
   editSubscription(s: Subscription): void {
+    this.error.set('');
     this.editingSubscriptionId.set(s.id);
     this.subscription.set({
       packageId: s.packageId,
@@ -193,6 +200,7 @@ export class ClientsComponent implements OnInit {
     this.subscriptionOpen.set(true);
   }
   saveSubscription(): void {
+    this.error.set('');
     const editingSubscriptionId = this.editingSubscriptionId();
     const detail = this.detail();
     if (!detail) return;
@@ -212,6 +220,7 @@ export class ClientsComponent implements OnInit {
     });
   }
   openRenewal(s: Subscription): void {
+    this.error.set('');
     this.renewingSubscription.set(s);
     this.renewal.set({
       ...this.emptyRenewal(),
@@ -221,6 +230,7 @@ export class ClientsComponent implements OnInit {
     this.renewalOpen.set(true);
   }
   saveRenewal(): void {
+    this.error.set('');
     const detail = this.detail();
     const renewing = this.renewingSubscription();
     if (!detail || !renewing) return;
@@ -242,6 +252,7 @@ export class ClientsComponent implements OnInit {
       });
   }
   suspendSubscription(s: Subscription): void {
+    this.error.set('');
     const detail = this.detail();
     if (!detail) return;
     const reason = prompt(this.i18n.translate('clients.suspendReason'));
@@ -256,6 +267,7 @@ export class ClientsComponent implements OnInit {
       .subscribe({ next: () => this.refreshDetail(), error: (e) => (this.error.set(apiErrorMessage(e))) });
   }
   resumeSubscription(s: Subscription): void {
+    this.error.set('');
     const detail = this.detail();
     if (!detail) return;
     this.data.resumeSubscription(detail.client.id, s.id)
@@ -271,7 +283,7 @@ export class ClientsComponent implements OnInit {
     if (detail && confirm(this.i18n.translate('clients.confirmDeleteSubscription')))
       this.data
         .deleteSubscription(detail.client.id, s.id)
-        .subscribe(() => this.refreshDetail());
+        .subscribe({ next: () => this.refreshDetail(), error: (e) => this.error.set(apiErrorMessage(e)) });
   }
   remove(c: Client): void {
     if (confirm(this.i18n.translate('common.confirmDelete', { name: c.name })))

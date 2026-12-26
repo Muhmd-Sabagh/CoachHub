@@ -4,6 +4,8 @@ import { Observable, Subscription as RxSubscription, finalize, forkJoin, of } fr
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
+import { MoneyInputDirective } from '../../shared/directives/money-input.directive';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { allPages } from '../../shared/utilities/all-pages';
@@ -18,10 +20,10 @@ interface RefundDraft { invoice: Invoice; payment: Payment; max: number; amount:
 
 /** Invoices with their payments and refunds: issue, record a payment, record a refund, void (§47). */
 @Component({
-  selector: 'app-billing', standalone: true, imports: [FormsModule, ...I18N_PIPES], templateUrl: './billing.component.html',
+  selector: 'app-billing', standalone: true, imports: [DialogDirective, FormsModule, MoneyInputDirective, ...I18N_PIPES], templateUrl: './billing.component.html',
   styles: `
-    .heading { padding: 20px 20px 0; }
-    .heading h2 { margin-bottom: 4px; }
+    .workbench { padding: 0; }
+    .heading { padding: 20px 20px 0; margin: 0; }
     td .actions { justify-content: flex-start; }
     .amount { white-space: nowrap; }
   `,

@@ -92,11 +92,13 @@ export class ReferenceDataComponent implements OnInit {
       });
   }
   create(): void {
+    this.error.set('');
     this.editingId.set(null);
     this.editor.set(this.emptyEditor());
     this.editorOpen.set(true);
   }
   edit(item: ReferenceRecord): void {
+    this.error.set('');
     this.editingId.set(item.id);
     this.editor.set({
       nameEn: item.nameEn ?? '',
