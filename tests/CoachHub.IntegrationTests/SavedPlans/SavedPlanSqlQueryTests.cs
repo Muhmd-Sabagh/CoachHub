@@ -31,7 +31,11 @@ public sealed class SavedPlanSqlQueryTests(CoachHubSqlApiFactory factory) : ICla
         var diet = await ReadAsync<DietPlanResponse>(await coach.PostAsJsonAsync("/api/v1/diet-plans", new DietPlanInput(
             "Alpha Diet", "حمية", client.Id, [],
             [new(Guid.NewGuid(), "Standard", null, 0, true, null,
-                [new(Guid.NewGuid(), "Meal", null, 0, null, [new(Guid.NewGuid(), food.Id, 150, 0, null)])], [])])));
+                [new(Guid.NewGuid(), "Meal", null, 0, null, [new(Guid.NewGuid(), food.Id, 150, 0, null)])], []),
+                // Another day's food is not added to the main day's (gym coach trial, 2026-12-26).
+                new(Guid.NewGuid(), "Rest day", null, 1, true, null,
+                    [new(Guid.NewGuid(), "Meal", null, 0, null, [new(Guid.NewGuid(), food.Id, 120, 0, null)])], [])])));
+        Assert.Equal((150m, 120m), (diet.Totals.Calories, diet.Variants[1].Totals.Calories));
         var workout = await ReadAsync<WorkoutPlanResponse>(await coach.PostAsJsonAsync("/api/v1/workout-plans", new WorkoutPlanInput(
             "Beta Workout", null, null, [],
             [new(Guid.NewGuid(), "Day One", null, null, null, 0, []), new(Guid.NewGuid(), "Day Two", null, null, null, 1, [])])));

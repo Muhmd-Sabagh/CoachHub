@@ -39,7 +39,8 @@ public sealed record PrescribedSetInput(
     Guid Id, int Order, SetType Type = SetType.Normal,
     int? RepsMin = null, int? RepsMax = null, decimal? LoadKg = null, int? Rir = null, decimal? Rpe = null,
     Tempo? Tempo = null, int? RestSeconds = null, int? DurationSeconds = null, bool IsSkippable = false, string? Notes = null);
-public sealed record CopyWorkoutPlanInput(string NameEn, string? NameAr, Guid? ClientId);
+/// <summary>A copy is a draft under these dates: the client sees it, and is told, once the coach activates it.</summary>
+public sealed record CopyWorkoutPlanInput(string NameEn, string? NameAr, Guid? ClientId, DateOnly? StartDate = null, DateOnly? EndDate = null);
 public sealed record AssignWorkoutPlanInput(Guid? ClientId);
 public sealed record SetWorkoutPlanNoteActiveInput(bool IsActive);
 

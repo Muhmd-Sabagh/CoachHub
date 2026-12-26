@@ -58,6 +58,19 @@ Backend work that the production review of 2026-12-26 asked for, after P23. No c
 - **Suspension.** A period without an invoice never suspends a subscription; only an overdue invoice does (P22).
 - **Tests.** `SubscriptionAccessTests`, `BillingConcurrencyTests.Each_period_of_a_subscription_has_one_invoice`, and ten cases of older data through the deployment script in `DeploymentScriptTests`.
 
+## Copied plans start as a draft
+
+- **Problem.** A copy kept the client, the dates and the Active status. Copying a client's plan to reuse it replaced that client's plan at once and notified them.
+- **Change.** `POST /diet-plans/{id}/copies` and `POST /workout-plans/{id}/copies` create a draft. They take `startDate` and `endDate` beside `clientId`, all optional, and never take the source's dates. A draft isn't shown to the client and notifies nobody; activating it does both.
+
+## Variants are never added up
+
+The plan's own totals and the saved-plans list added a diet's variants together, so a plan with a training day and a rest day showed the calories of both. They now show the first variant, which the food diary also starts with. The list's filters and sorting use the same figure.
+
+## An expired client can write in the chat
+
+The default access rule for chat with an Expired subscription is now Full, so a client can ask about renewing. Suspended and every other feature are unchanged, and the Administrator can still restrict it. A cell saved as read-only before this change was the default then and was never stored, so it opens too; set it again if it should stay read-only.
+
 ## Plan and report PDFs
 
 - **Brand.** Plans show the coach's name and colour (they always showed CoachHub's). Text on a light brand colour is dark, and brand-coloured text is darkened until it reads well.

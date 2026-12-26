@@ -58,7 +58,8 @@ public sealed record DietReplacementOptionInput(
     Guid Id, Guid? ReplacementFoodItemId, Guid? ReplacementMealId,
     decimal? Quantity, int Order, string? Notes, Guid? FoodUnitId = null);
 
-public sealed record CopyDietPlanInput(string NameEn, string? NameAr, Guid? ClientId);
+/// <summary>A copy is a draft under these dates: the client sees it, and is told, once the coach activates it.</summary>
+public sealed record CopyDietPlanInput(string NameEn, string? NameAr, Guid? ClientId, DateOnly? StartDate = null, DateOnly? EndDate = null);
 public sealed record AssignDietPlanInput(Guid? ClientId);
 public sealed record SetDietPlanNoteActiveInput(bool IsActive);
 
