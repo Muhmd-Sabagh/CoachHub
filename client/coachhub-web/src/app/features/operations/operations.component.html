@@ -1,5 +1,6 @@
 <section class="dashboard-hero"><div><p class="eyebrow">{{ 'ops.eyebrow' | translate }}</p><h1>{{ 'ops.title' | translate }}</h1><p>{{ 'ops.intro' | translate }}</p></div><div class="hero-accent" aria-hidden="true"><span>OP</span></div></section>
 @if (error()) { <p class="form-error">{{ error() }}</p> } @if (message()) { <p class="success-message">{{ message() }}</p> }
+<app-billing />
 <section class="report-columns">
 @if (isAdmin) {
   <article class="card workbench"><div class="section-heading"><h2>{{ 'ops.provision' | translate }}</h2><span>{{ 'ops.users' | translate: { count: accounts().length } }}</span></div><form class="form-grid" (ngSubmit)="createAccount()">
@@ -11,21 +12,6 @@
     <label><span>{{ 'ops.password' | translate }}</span><input type="password" name="ap" [(ngModel)]="account().password" /></label>
     <button class="button button-primary">{{ 'ops.createAccount' | translate }}</button></form></article>
 }
-  <article class="card workbench"><div class="section-heading"><h2>{{ 'ops.issueInvoice' | translate }}</h2><span>{{ 'ops.invoices' | translate: { count: invoices().length } }}</span></div><form class="form-grid" (ngSubmit)="createInvoice()">
-    <label><span>{{ 'ops.clientId' | translate }}</span><input name="ic" [(ngModel)]="invoice().clientId" required /></label>
-    <label><span>{{ 'ops.subscriptionId' | translate }}</span><input name="is" [(ngModel)]="invoice().subscriptionId" /></label>
-    <label><span>{{ 'ops.currencyId' | translate }}</span><input name="iu" [(ngModel)]="invoice().currencyId" required /></label>
-    <label><span>{{ 'ops.total' | translate }}</span><input type="number" min="0.01" step="0.01" name="it" [(ngModel)]="invoice().total" required /></label>
-    <label><span>{{ 'ops.due' | translate }}</span><input type="datetime-local" name="id" [(ngModel)]="invoice().dueAt" /></label>
-    <button class="button button-primary">{{ 'ops.issueInvoice' | translate }}</button></form></article>
-</section>
-<section class="report-columns">
-  <article class="card workbench"><div class="section-heading"><h2>{{ 'ops.settle' | translate }}</h2></div><form class="form-grid" (ngSubmit)="recordPayment()">
-    <label><span>{{ 'ops.invoiceId' | translate }}</span><input name="pi" [(ngModel)]="payment().invoiceId" required /></label>
-    <label><span>{{ 'ops.accountId' | translate }}</span><input name="pa" [(ngModel)]="payment().paymentAccountId" /></label>
-    <label><span>{{ 'ops.amount' | translate }}</span><input type="number" min="0.01" step="0.01" name="pm" [(ngModel)]="payment().amount" required /></label>
-    <label><span>{{ 'ops.reference' | translate }}</span><input name="pr" [(ngModel)]="payment().reference" /></label>
-    <button class="button button-primary">{{ 'ops.recordSettlement' | translate }}</button></form></article>
   <article class="card workbench"><div class="section-heading"><h2>{{ 'ops.reminder' | translate }}</h2><button class="button button-secondary" (click)="dispatch()">{{ 'ops.processDue' | translate }}</button></div><form class="form-grid" (ngSubmit)="schedule()">
     <label><span>{{ 'ops.channel' | translate }}</span><select name="nc" [(ngModel)]="notification().channel"><option value="Email">{{ 'ops.channel.Email' | translate }}</option><option value="WhatsApp">{{ 'ops.channel.WhatsApp' | translate }}</option></select></label>
     <label><span>{{ 'ops.recipient' | translate }}</span><input name="nr" [(ngModel)]="notification().recipient" required /></label>
@@ -43,6 +29,3 @@
   <label><span>{{ 'ops.channel' | translate }}</span><select name="dh" [(ngModel)]="delivery().channel"><option value="Download">{{ 'ops.channel.Download' | translate }}</option><option value="Email">{{ 'ops.channel.Email' | translate }}</option><option value="WhatsApp">{{ 'ops.channel.WhatsApp' | translate }}</option></select></label>
   <label><span>{{ 'ops.recipient' | translate }}</span><input name="dr" [(ngModel)]="delivery().recipient" /></label>
   <button class="button button-primary">{{ 'ops.recordDelivery' | translate }}</button></form></section>
-<section class="card workbench"><div class="section-heading"><h2>{{ 'ops.recent' | translate }}</h2></div><div class="table-scroll"><table>
-  <thead><tr><th>{{ 'ops.number' | translate }}</th><th>{{ 'ops.client' | translate }}</th><th>{{ 'common.status' | translate }}</th><th>{{ 'ops.total' | translate }}</th><th>{{ 'ops.balance' | translate }}</th></tr></thead>
-  <tbody>@for (item of invoices(); track item.id) { <tr><td translate="no">{{ item.number }}</td><td translate="no">{{ item.clientId }}</td><td><strong>{{ item.status | enumLabel: 'invoiceStatus' }}</strong></td><td>{{ item.total | localNumber: '1.2-2' }}</td><td>{{ item.balance | localNumber: '1.2-2' }}</td></tr> } @if (!invoices().length) { <tr><td colspan="5" class="table-message">{{ 'ops.noInvoices' | translate }}</td></tr> }</tbody></table></div></section>
