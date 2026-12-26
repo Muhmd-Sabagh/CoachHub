@@ -22,7 +22,7 @@ The invoice part of `/operations` is its own component (`client/coachhub-web/src
 
 ## Not covered
 
-The account and plan-delivery forms on `/operations` still take raw client, plan and variant IDs.
+The account and plan-delivery forms on `/operations` took raw IDs until [FRONTEND_FIXES.md](FRONTEND_FIXES.md).
 
 ## Verification
 
