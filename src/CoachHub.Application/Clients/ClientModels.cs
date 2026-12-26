@@ -37,6 +37,9 @@ public sealed record ClientUpdateInput(
     string? Email,
     bool IsActive);
 
+/// <param name="SubscriptionEndsOn">The latest end date of the client's subscriptions with their coach.</param>
+/// <param name="LastActivityOn">The last day the client recorded something (P24); null for the client themselves.</param>
+/// <param name="IsQuiet">Recorded nothing for the coach's quiet days (P24); null for the client themselves.</param>
 public sealed record ClientResponse(
     Guid Id,
     Guid CoachId,
@@ -49,7 +52,14 @@ public sealed record ClientResponse(
     int SubscriptionCount,
     ClientStatus Status,
     ClientStatus? StatusOverride,
-    DateOnly? StatusOverrideUntil);
+    DateOnly? StatusOverrideUntil,
+    DateOnly? SubscriptionEndsOn = null,
+    bool EndsSoon = false,
+    DateOnly? LastActivityOn = null,
+    bool? IsQuiet = null);
+
+/// <summary>What the coach should notice about a client (P24).</summary>
+public sealed record ClientAttention(DateOnly? SubscriptionEndsOn, bool EndsSoon, DateOnly? LastActivityOn, bool IsQuiet);
 
 public sealed record ClientDetailResponse(
     ClientResponse Client,
@@ -79,6 +89,10 @@ public sealed record ClientQuery
     public SubscriptionStatus? SubscriptionStatus { get; init; }
     public ClientStatus? Status { get; init; }
     public bool? IsActive { get; init; }
+    /// <summary>True lists only clients whose subscription ends soon (P24).</summary>
+    public bool? EndsSoon { get; init; }
+    /// <summary>True lists only clients who went quiet (P24).</summary>
+    public bool? Quiet { get; init; }
     public DateOnly? JoinDateFrom { get; init; }
     public DateOnly? JoinDateTo { get; init; }
     public string? SortBy { get; init; }

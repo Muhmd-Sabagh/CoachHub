@@ -70,7 +70,9 @@ public sealed record CoachDashboard(
     int ExpiredProgramCount,
     IReadOnlyList<ExpiredProgram> ExpiredPrograms,
     IReadOnlyList<ActivityItem> RecentActivity,
-    IReadOnlyList<RevenueLine> Revenue);
+    IReadOnlyList<RevenueLine> Revenue,
+    int EndingSoonCount,
+    int QuietCount);
 
 public sealed record NewUsers(int Coaches, int Clients);
 
@@ -113,7 +115,9 @@ public sealed record CoachFigures(
     IReadOnlyList<StatusCount> Statuses,
     CheckInCounts CheckIns,
     IReadOnlyList<ExpiredProgram> ExpiredPrograms,
-    IReadOnlyList<ActivityItem> RecentActivity);
+    IReadOnlyList<ActivityItem> RecentActivity,
+    int EndingSoon,
+    int Quiet);
 
 /// <summary>The platform figures, before revenue is summarised.</summary>
 public sealed record AdminFigures(

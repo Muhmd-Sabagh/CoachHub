@@ -124,8 +124,11 @@ public sealed record CoachSettingsResponse(
     DateTimeOffset? UpdatedAt,
     OneRepMaxFormula OneRepMaxFormula = OneRepMaxFormula.Epley,
     decimal SecondaryMuscleWeight = 0m,
-    LifestyleTargetValues? DefaultTargets = null);
+    LifestyleTargetValues? DefaultTargets = null,
+    int EndingSoonDays = CoachSettings.DefaultEndingSoonDays,
+    int QuietDays = CoachSettings.DefaultQuietDays);
 
+/// <param name="EndingSoonDays">Left out, the saved value stays; so does <paramref name="QuietDays"/>.</param>
 public sealed record CoachSettingsInput(
     ActivityFactors ActivityFactors,
     decimal DeficitPercent,
@@ -137,7 +140,9 @@ public sealed record CoachSettingsInput(
     FoodReplacementRule ReplacementRule,
     OneRepMaxFormula OneRepMaxFormula = OneRepMaxFormula.Epley,
     decimal SecondaryMuscleWeight = 0m,
-    LifestyleTargetValues? DefaultTargets = null);
+    LifestyleTargetValues? DefaultTargets = null,
+    int? EndingSoonDays = null,
+    int? QuietDays = null);
 
 /// <summary>What every signed-in screen needs: the brand name to show and the default language. Units are metric (P20).</summary>
 public sealed record WorkspaceSettingsResponse(string ProductName, string? CoachName, string DefaultLanguage);

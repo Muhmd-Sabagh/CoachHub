@@ -74,7 +74,7 @@ public sealed class CheckInNotificationHandler(NotificationCenter center) : IDom
 
 /// <summary>
 /// The time-based events (§42), run by a background worker: a check-in that is open and not yet sent ("check-in
-/// required", once per due date), and a client whose subscriptions all ended in the last week ("subscription
+/// required", once per due date), a subscription that ends soon (P24, to the client and the coach), and a client whose subscriptions all ended in the last week ("subscription
 /// expired", to the client and the coach, once per end date).
 /// </summary>
 public sealed class EventNotificationScanner(INotificationEventSource source, NotificationCenter center, TimeProvider timeProvider)
@@ -90,6 +90,18 @@ public sealed class EventNotificationScanner(INotificationEventSource source, No
             await center.NotifyClientAsync(new EventNotice(NotificationEvent.CheckInRequired, due.CoachId, due.ClientId,
                 NoticeText.Of(due.DueOn < today ? "notice.checkInOverdue.title" : "notice.checkInDue.title"),
                 NoticeText.Of("notice.checkInDue.body", due.DueOn), "/app/forms", $"checkin:{due.DueOn:yyyy-MM-dd}"), cancellationToken);
+        }
+        foreach (var ending in await source.EndingSubscriptionsAsync(today, cancellationToken))
+        {
+            // Once per end date: renewing earlier stops it, and a new end date can notify again.
+            var key = $"subscription-ending:{ending.ClientId}:{ending.EndsOn:yyyy-MM-dd}";
+            await center.NotifyClientAsync(new EventNotice(NotificationEvent.SubscriptionEndingSoon, ending.CoachId, ending.ClientId,
+                NoticeText.Of("notice.subscriptionEnding.title"), NoticeText.Of("notice.subscriptionEnding.body", ending.EndsOn),
+                "/app", key), cancellationToken);
+            await center.NotifyCoachAsync(new EventNotice(NotificationEvent.SubscriptionEndingSoon, ending.CoachId, ending.ClientId,
+                NoticeText.Of("notice.clientSubscriptionEnding.title", ending.ClientName),
+                NoticeText.Of("notice.clientSubscriptionEnding.body", ending.EndsOn),
+                $"/clients/{ending.ClientId}", key), cancellationToken);
         }
         foreach (var expired in await source.ExpiredSubscriptionsAsync(today, today.AddDays(-ExpiryNoticeDays), cancellationToken))
         {

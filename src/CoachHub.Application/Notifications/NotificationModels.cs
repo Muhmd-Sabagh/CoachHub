@@ -68,11 +68,15 @@ public sealed record DueCheckIn(Guid ClientId, Guid CoachId, DateOnly DueOn);
 /// <summary>A client whose subscriptions have all ended (§42 "subscription expired").</summary>
 public sealed record ExpiredSubscription(Guid ClientId, Guid CoachId, string ClientName, DateOnly EndedOn);
 
+/// <summary>A client whose running subscription ends within their coach's ending-soon days (P24).</summary>
+public sealed record EndingSubscription(Guid ClientId, Guid CoachId, string ClientName, DateOnly EndsOn);
+
 /// <summary>The time-based events, read across tenants by the background scan.</summary>
 public interface INotificationEventSource
 {
     Task<IReadOnlyList<DueCheckIn>> DueCheckInsAsync(DateOnly dueOnOrBefore, CancellationToken cancellationToken);
     Task<IReadOnlyList<ExpiredSubscription>> ExpiredSubscriptionsAsync(DateOnly today, DateOnly endedSince, CancellationToken cancellationToken);
+    Task<IReadOnlyList<EndingSubscription>> EndingSubscriptionsAsync(DateOnly today, CancellationToken cancellationToken);
 }
 
 /// <summary>

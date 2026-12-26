@@ -59,6 +59,8 @@ public sealed partial class DeploymentScriptTests : IAsyncLifetime
         // The amounts are untouched and every invoice has the version that guards its payments.
         Assert.Equal(["INV-1: 100.00 40.00 PartiallyPaid versioned", "INV-2: 250.50 0.00 Issued versioned"],
             once.Where(row => row.StartsWith("INV", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+        // P24: a coach's saved settings start with the default days.
+        Assert.Equal(["7 5"], await context.Database.SqlQueryRaw<string>("SELECT CONCAT([EndingSoonDays], N' ', [QuietDays]) AS [Value] FROM [CoachSettings]").ToArrayAsync());
     }
 
     /// <summary>
@@ -137,6 +139,10 @@ public sealed partial class DeploymentScriptTests : IAsyncLifetime
         DECLARE @coach uniqueidentifier = NEWID(), @client uniqueidentifier = NEWID(), @currency uniqueidentifier = NEWID(), @now datetimeoffset = SYSDATETIMEOFFSET();
         INSERT INTO [Coaches] ([Id], [DisplayName], [IsActive], [CreatedAt]) VALUES (@coach, N'Coach', 1, @now);
         INSERT INTO [Clients] ([Id], [CoachId], [Name], [JoinDate], [IsActive]) VALUES (@client, @coach, N'Client', @now, 1);
+        INSERT INTO [CoachSettings] ([Id], [CoachId], [CheckInWeight], [DefaultMacroMode], [DeficitPercent], [ExtraActiveFactor], [FatGramsPerKg], [LightlyActiveFactor],
+            [ModeratelyActiveFactor], [NutritionWeight], [OneRepMaxFormula], [ProteinGramsPerKg], [ReplacementRule], [SecondaryMuscleWeight], [SedentaryFactor], [SleepWeight],
+            [StepsWeight], [SurplusPercent], [UpdatedAt], [VeryActiveFactor], [WaterWeight], [WorkoutWeight])
+            VALUES (NEWID(), @coach, 20, N'Percentages', 20, 1.9, 1, 1.375, 1.55, 40, N'Epley', 2, N'SameCategory', 0.5, 1.2, 0, 0, 10, @now, 1.725, 0, 40);
         INSERT INTO [Currencies] ([Id], [Code], [Name], [IsActive]) VALUES (@currency, N'EGP', N'Egyptian pound', 1);
         INSERT INTO [Invoices] ([Id], [CoachId], [ClientId], [Number], [CurrencyId], [Total], [Paid], [Status], [IssuedAt]) VALUES
             (NEWID(), @coach, @client, N'INV-1', @currency, 100, 40, N'PartiallyPaid', @now),

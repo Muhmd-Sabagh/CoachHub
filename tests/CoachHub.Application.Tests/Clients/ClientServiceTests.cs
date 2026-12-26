@@ -129,6 +129,8 @@ public sealed class ClientServiceTests
         public Task<Subscription?> FindSubscriptionAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult<Subscription?>(null);
         public Task<IReadOnlyDictionary<Guid, SubscriptionPaymentState>> SubscriptionPaymentsAsync(IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyDictionary<Guid, SubscriptionPaymentState>>(new Dictionary<Guid, SubscriptionPaymentState>());
+        public Task<IReadOnlyDictionary<Guid, ClientAttention>> AttentionAsync(IReadOnlyCollection<Guid> clientIds, DateOnly today, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, ClientAttention>>(new Dictionary<Guid, ClientAttention>());
         public Task AddSubscriptionAsync(Subscription subscription, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task AddRenewalAsync(SubscriptionRenewal renewal, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<bool> HasInvoicesAsync(Guid subscriptionId, CancellationToken cancellationToken) => Task.FromResult(false);

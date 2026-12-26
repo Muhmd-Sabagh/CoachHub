@@ -46,7 +46,7 @@ public sealed class DashboardService(IDashboardRepository repository, TimeProvid
         var revenue = await repository.RevenueRowsAsync(from, to, cancellationToken);
         return new CoachDashboard(from, to, today, figures.Clients, figures.Statuses, figures.CheckIns,
             figures.ExpiredPrograms.Count, figures.ExpiredPrograms.Take(20).ToArray(), figures.RecentActivity,
-            RevenueCalculator.ByCurrency(revenue));
+            RevenueCalculator.ByCurrency(revenue), figures.EndingSoon, figures.Quiet);
     }
 
     public async Task<AdminDashboard> AdminAsync(DashboardQuery query, CancellationToken cancellationToken)

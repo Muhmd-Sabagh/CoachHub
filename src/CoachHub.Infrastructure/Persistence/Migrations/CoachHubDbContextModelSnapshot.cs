@@ -2350,6 +2350,10 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ClientId", "Date");
 
+                    b.HasIndex("ClientId", "UpdatedAt");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("ClientId", "UpdatedAt"), new[] { "CoachId" });
+
                     b.ToTable("FoodLogEntries", null, t =>
                         {
                             t.HasCheckConstraint("CK_FoodLogEntries_Nutrients", "[Calories] >= 0 AND [Protein] >= 0 AND [Carbohydrates] >= 0 AND [Fat] >= 0 AND [Fiber] >= 0");
@@ -3500,6 +3504,9 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<int>("EndingSoonDays")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("ExtraActiveFactor")
                         .HasPrecision(5, 3)
                         .HasColumnType("decimal(5,3)");
@@ -3527,6 +3534,9 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("ProteinGramsPerKg")
                         .HasPrecision(4, 2)
                         .HasColumnType("decimal(4,2)");
+
+                    b.Property<int>("QuietDays")
+                        .HasColumnType("int");
 
                     b.Property<string>("ReplacementRule")
                         .IsRequired()

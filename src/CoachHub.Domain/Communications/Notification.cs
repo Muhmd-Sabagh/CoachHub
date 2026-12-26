@@ -20,7 +20,8 @@ public enum NotificationEvent
     CheckInRequired,
     CheckInReviewed,
     NewMessage,
-    SubscriptionExpired
+    SubscriptionExpired,
+    SubscriptionEndingSoon
 }
 
 public sealed class Notification : Entity, IOptionalTenantOwned
@@ -205,5 +206,6 @@ public enum NotificationEmailEvents
     CheckInReviewed = 1 << (int)NotificationEvent.CheckInReviewed,
     NewMessage = 1 << (int)NotificationEvent.NewMessage,
     SubscriptionExpired = 1 << (int)NotificationEvent.SubscriptionExpired,
-    All = NewWorkout | NewDiet | NewProgram | ProgramUpdated | CheckInRequired | CheckInReviewed | NewMessage | SubscriptionExpired
+    SubscriptionEndingSoon = 1 << (int)NotificationEvent.SubscriptionEndingSoon,
+    All = NewWorkout | NewDiet | NewProgram | ProgramUpdated | CheckInRequired | CheckInReviewed | NewMessage | SubscriptionExpired | SubscriptionEndingSoon
 }

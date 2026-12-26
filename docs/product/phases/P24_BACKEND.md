@@ -1,0 +1,18 @@
+# P24 backend notes
+
+How the API delivers the features of P24 (Coach trial features), and the choices made where the rules left room.
+
+## 1 and 2. Subscriptions that end soon, and clients who go quiet
+
+- **One query each.** `ClientAttentionQuery.EndsSoon` and `.Quiet` serve the client list's flags and filters, the dashboard's counts and the notification. Never repeat the rule elsewhere.
+- **API.**
+  - `GET /api/v1/clients` takes `endsSoon=true` and `quiet=true`, and combines them with the other filters.
+  - Each client carries `subscriptionEndsOn` (the latest end date with their coach), `endsSoon`, `lastActivityOn` and `isQuiet`.
+  - `GET /api/v1/dashboard/coach` carries `endingSoonCount` and `quietCount`.
+  - Coach settings carry `endingSoonDays` (1–60, by default 7) and `quietDays` (2–60, by default 5: on a monthly package a week is late to notice). A request that leaves one out keeps its value.
+- **What the client sees.** `/api/v1/me/home` gives the end date and `endsSoon`. `lastActivityOn` and `isQuiet` are the coach's view, so they are null there.
+- **The end date is the first day without a subscription**, as in P16, so a subscription that ends today is Expired and no longer "ends soon".
+- **Activity** is when the client recorded something, not the day it is about: catching up on last week today counts as today. Editing an entry counts too.
+- **Dates** follow UTC, like every other status.
+- **Notice.** `SubscriptionEndingSoon`, once per client and end date, to the coach and the client. A client who was told and then renews is told again near the new end date.
+- **Speed.** Measured on 2,820 clients with 634,500 diary entries, for a coach with 500 clients: the quiet count took 2.5 s, and 0.15 s with `IX_FoodLogEntries_ClientId_UpdatedAt`. A page of 20 clients takes under 0.1 s and the ending-soon count a few milliseconds.

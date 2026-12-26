@@ -60,7 +60,9 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
             x.Operation, x.ClientId,
             x.ClientId is { } id ? names.GetValueOrDefault(id) ?? otherNames.GetValueOrDefault(id) : null)).ToArray();
 
-        return new CoachFigures(new ClientCounts(total, active, total - active), statuses, checkIns, expired, recent);
+        return new CoachFigures(new ClientCounts(total, active, total - active), statuses, checkIns, expired, recent,
+            await clients.EndsSoon(dbContext, today).CountAsync(cancellationToken),
+            await clients.Quiet(dbContext, today).CountAsync(cancellationToken));
     }
 
     public async Task<AdminFigures> AdminAsync(DateOnly from, DateOnly to, DateOnly today, CancellationToken cancellationToken)
