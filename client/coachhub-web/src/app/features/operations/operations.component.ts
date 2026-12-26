@@ -1,47 +1,36 @@
 import { Component, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Observable, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { I18nService } from '../../core/i18n/i18n.service';
-import { TranslationKey } from '../../core/i18n/translations';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { allPages } from '../../shared/utilities/all-pages';
 import { BillingComponent } from '../billing/billing.component';
-import { Account, Notification, OperationsService } from './operations.service';
+import { Client, ClientsService } from '../clients/clients.service';
+import { AccountFormComponent } from './account-form.component';
+import { Account, OperationsService } from './operations.service';
+import { PlanDeliveryComponent } from './plan-delivery.component';
+import { ReminderFormComponent } from './reminder-form.component';
 
 @Component({
-  selector: 'app-operations', standalone: true, imports: [BillingComponent, FormsModule, ...I18N_PIPES], templateUrl: './operations.component.html' })
+  selector: 'app-operations', standalone: true, templateUrl: './operations.component.html',
+  imports: [AccountFormComponent, BillingComponent, PlanDeliveryComponent, ReminderFormComponent, ...I18N_PIPES],
+  styles: `app-billing, app-plan-delivery { display: block; } app-billing, .report-columns { margin-bottom: 24px; }`,
+})
 export class OperationsComponent implements OnInit {
-  readonly accounts = signal<Account[]>([]); readonly notifications = signal<Notification[]>([]); readonly loading = signal(false); readonly error = signal(''); readonly message = signal('');
-  readonly account = signal({ email: '', userName: '', displayName: '', password: '', clientId: '', role: 'Client' });
-  readonly notification = signal({ clientId: '', channel: 'Email', recipient: '', subject: '', body: '', scheduledAt: '' });
-  /** D4: a delivery names the plan version sent (blank = current) and, for diets, the variant. */
-  readonly delivery = signal({ clientId: '', planType: 'Diet', planId: '', versionNumber: '', variantId: '', language: 'en', channel: 'Download', recipient: '' });
-  constructor(private readonly data: OperationsService, private readonly auth: AuthService, private readonly i18n: I18nService) {}
-  ngOnInit() { this.load(); }
+  readonly accounts = signal<Account[]>([]);
+  readonly clients = signal<Client[]>([]);
+  readonly error = signal('');
+
+  constructor(private readonly data: OperationsService, private readonly clientsApi: ClientsService, private readonly auth: AuthService) {}
+
   /** Platform administration (accounts) is Admin-only; coaching operations are open to coaches. */
   get isAdmin() { return this.auth.isAdmin(); }
-  load() {
-    this.loading.set(true);
-    forkJoin([
-      this.isAdmin ? this.data.accounts() : of([] as Account[]),
-      this.data.notifications()
-    ]).subscribe({ next: ([a, n]) => { this.accounts.set(a); this.notifications.set(n); this.loading.set(false); }, error: e => { this.error.set(apiErrorMessage(e)); this.loading.set(false); } });
+
+  ngOnInit(): void {
+    allPages(pageNumber => this.clientsApi.list({ pageNumber, pageSize: 100, sortBy: 'name' }))
+      .subscribe({ next: clients => this.clients.set(clients), error: e => this.error.set(apiErrorMessage(e)) });
+    if (this.isAdmin) this.loadAccounts();
   }
-  createAccount() {
-    const clientId = this.account().role === 'Client' ? this.account().clientId || null : null;
-    this.run(this.data.createAccount({ ...this.account(), userName: this.account().userName || null, password: this.account().password || null, clientId }), 'ops.accountCreated');
+  loadAccounts(): void {
+    this.data.accounts().subscribe({ next: accounts => this.accounts.set(accounts), error: e => this.error.set(apiErrorMessage(e)) });
   }
-  schedule() { this.run(this.data.schedule({ ...this.notification(), clientId: this.notification().clientId || null, scheduledAt: this.notification().scheduledAt || null }), 'ops.scheduled'); }
-  dispatch() { this.run(this.data.dispatch(), 'ops.processed'); }
-  deliver() {
-    const d = this.delivery();
-    this.run(this.data.deliver({
-      ...d,
-      versionNumber: d.versionNumber ? Number(d.versionNumber) : null,
-      variantId: d.planType === 'Diet' ? d.variantId || null : null,
-      recipient: d.recipient || null,
-    }), 'ops.deliveryRecorded');
-  }
-  private run(request: Observable<unknown>, message: TranslationKey) { this.error.set(''); this.message.set(''); request.subscribe({ next: () => { this.message.set(this.i18n.translate(message)); this.load(); }, error: e => this.error.set(apiErrorMessage(e)) }); }
 }
