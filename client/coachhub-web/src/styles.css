@@ -864,6 +864,10 @@ input[type='radio'] {
 .workbench:has(> .toolbar:first-child:not(.section-heading)) > .form-error {
   margin: 16px 20px;
 }
+/* From the header's side too: what follows it may set its own margins or be an inline component. */
+.client-content .dashboard-hero {
+  margin-bottom: 16px;
+}
 /* Cards of one page keep their distance, also when each is its own component. */
 .dashboard-hero + *,
 section.workbench + section.workbench {
@@ -1190,6 +1194,15 @@ textarea:focus {
 }
 .nested-row.workout-row {
   grid-template-columns: minmax(210px, 1.5fr) repeat(3, minmax(80px, 0.5fr)) repeat(3, auto);
+}
+/* A food line: the food takes the free width, and its buttons stay beside it where there is room. */
+.meal-foods > .nested-row { display: flex; flex-wrap: wrap; }
+.meal-foods > .nested-row > app-search-select { flex: 1 1 220px; }
+.meal-foods > .nested-row > input[type='number'] { width: 110px; }
+.meal-foods > .nested-row > select { width: auto; }
+@media (min-width: 761px) {
+  .nested-card > .toolbar > .meal-heading { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .meal-heading > input, .meal-heading > select { flex: 1 1 150px; width: auto; }
 }
 .builder-section {
   margin: 20px 0;
