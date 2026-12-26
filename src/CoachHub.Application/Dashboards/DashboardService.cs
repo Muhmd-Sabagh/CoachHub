@@ -42,11 +42,12 @@ public sealed class DashboardService(IDashboardRepository repository, TimeProvid
     public async Task<CoachDashboard> CoachAsync(DashboardQuery query, CancellationToken cancellationToken)
     {
         var (from, to, today) = Period(query);
-        var figures = await repository.CoachAsync(from, to, today, CheckInService.OpensDaysBefore, cancellationToken);
+        var figures = await repository.CoachAsync(from, to, timeProvider.GetUtcNow(), CheckInService.OpensDaysBefore, cancellationToken);
         var revenue = await repository.RevenueRowsAsync(from, to, cancellationToken);
         return new CoachDashboard(from, to, today, figures.Clients, figures.Statuses, figures.CheckIns,
             figures.ExpiredPrograms.Count, figures.ExpiredPrograms.Take(20).ToArray(), figures.RecentActivity,
-            RevenueCalculator.ByCurrency(revenue), figures.EndingSoon, figures.Quiet);
+            RevenueCalculator.ByCurrency(revenue), figures.EndingSoon, figures.Quiet, figures.UnreadMessages,
+            figures.OverdueInvoices.Sum(x => x.Count), figures.OverdueInvoices);
     }
 
     public async Task<AdminDashboard> AdminAsync(DashboardQuery query, CancellationToken cancellationToken)

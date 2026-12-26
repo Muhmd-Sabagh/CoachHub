@@ -16,7 +16,8 @@ public sealed record InvoiceResponse(Guid Id, Guid ClientId, Guid? SubscriptionI
 
 public interface IBillingRepository
 {
-    Task<IReadOnlyList<Invoice>> ListAsync(Guid? clientId, CancellationToken token);
+    /// <param name="overdueAt">Only invoices that are overdue at this time (P24); all when left out.</param>
+    Task<IReadOnlyList<Invoice>> ListAsync(Guid? clientId, DateTimeOffset? overdueAt, CancellationToken token);
     Task<Invoice?> FindInvoiceAsync(Guid id, CancellationToken token);
     Task<Payment?> FindPaymentAsync(Guid id, CancellationToken token);
     Task AddInvoiceAsync(Invoice invoice, CancellationToken token);

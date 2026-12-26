@@ -15,9 +15,9 @@ public sealed class BillingService(
     IReferenceRepository<Currency> currencies,
     TimeProvider timeProvider)
 {
-    public async Task<IReadOnlyList<InvoiceResponse>> ListAsync(Guid? clientId, CancellationToken token) 
+    public async Task<IReadOnlyList<InvoiceResponse>> ListAsync(Guid? clientId, bool overdue, CancellationToken token)
     {
-        var invoices = await repository.ListAsync(clientId, token);
+        var invoices = await repository.ListAsync(clientId, overdue ? timeProvider.GetUtcNow() : null, token);
         // Clients can't read the currency list, so each invoice names its currency.
         var codes = new Dictionary<Guid, string>();
         foreach (var id in invoices.Select(x => x.CurrencyId).Distinct()) codes[id] = await CurrencyCodeAsync(id, token);

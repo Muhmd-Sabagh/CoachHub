@@ -22,3 +22,12 @@ How the API delivers the features of P24 (Coach trial features), and the choices
 - **API.** `PackageInput` and `PackageResponse` carry `defaultPrice`, `defaultCurrencyId` and `defaultDurationMonths` (1–36). All are optional; price and currency go together. The response also names the currency in `defaultCurrencyCode`. A `PUT` that leaves one out clears it, like the other fields of a package.
 - **The screen fills in the sale.** Sales and renewals keep their own input and their own copy, so nothing reads the package's defaults afterwards.
 - **Currencies.** One that a package or an invoice uses can't be deleted, only deactivated (409). An invoice without a subscription was not checked before and answered 500.
+
+## 6. Dashboard: messages, overdue invoices and activity
+
+- **API.** `GET /api/v1/dashboard/coach` also carries:
+  - `unreadMessageCount`: messages in open chats that the coach has not read, the same number the chat list adds up to;
+  - `overdueInvoiceCount`, and `overdueInvoices` with the count and the balance still to pay per currency;
+  - a `count` on each item of `recentActivity`.
+- **Overdue** is one query, `OverdueInvoices.Overdue`, used by the dashboard, by `GET /api/v1/billing/invoices?overdue=true` and by the automatic suspension (P22): Issued or Partially paid, with a due time that has passed.
+- **Activity.** Changes of the same kind that one person made to one client on one day (UTC) are one item, with the time of the last one. Changes that concern no client, such as the meals and foods of a saved plan, are grouped the same way. It is built from the latest 500 changes, so for a very busy coach the oldest item shown may count too few. The audit trail is unchanged.

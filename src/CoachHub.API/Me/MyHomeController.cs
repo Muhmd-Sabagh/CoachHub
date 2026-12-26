@@ -27,7 +27,7 @@ public sealed class MyHomeController(ClientService clients, BillingService billi
             : throw new ForbiddenException("The account is not linked to a client.");
         var detail = await clients.GetAsync(clientId, token);
         // Whether the client went quiet is a note to the coach (P24).
-        return new(detail with { Client = detail.Client with { LastActivityOn = null, IsQuiet = null } }, await billing.ListAsync(clientId, token), await deliveries.ListAsync(clientId, token));
+        return new(detail with { Client = detail.Client with { LastActivityOn = null, IsQuiet = null } }, await billing.ListAsync(clientId, false, token), await deliveries.ListAsync(clientId, token));
     }
 }
 
