@@ -86,6 +86,7 @@ public static class DependencyInjection
                 connectionString,
                 sqlServer => sqlServer.MigrationsAssembly(typeof(CoachHubDbContext).Assembly.FullName)));
 
+        services.AddScoped<DatabaseReadiness>();
         services.AddKeyProtection(configuration);
         services
             .AddIdentityCore<User>(options =>

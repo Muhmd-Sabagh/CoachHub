@@ -8,6 +8,7 @@ using CoachHub.Application.Auditing;
 using CoachHub.Application.Common.Tenancy;
 using CoachHub.Infrastructure;
 using CoachHub.Infrastructure.Auth;
+using CoachHub.Infrastructure.Persistence;
 using CoachHub.Infrastructure.Security;
 using System.Threading.RateLimiting;
 
@@ -63,6 +64,16 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
+    // Each readiness probe asks the database; a load balancer probes a few times a minute.
+    options.AddPolicy("readiness", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 120,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
 });
 builder.Services.AddOpenApi();
 // Every problem response is written in the request's language (P19).
@@ -74,6 +85,7 @@ var app = builder.Build();
 
 // P23: refuse a runtime with the SignalR advisory outside Development and Testing.
 RuntimeRequirement.Enforce(app.Environment, app.Logger);
+DeploymentSettings.Enforce(app.Configuration, app.Environment, app.Logger);
 KeyProtection.WarnIfUnencrypted(app.Configuration, app.Environment, app.Logger);
 
 // First, so rate limits, HTTPS redirection and secure cookies see the real client behind a trusted proxy.
@@ -123,6 +135,14 @@ app.MapControllers();
 app.MapHub<CoachHub.API.Realtime.RealtimeHub>(CoachHub.API.Realtime.RealtimeHub.Path);
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
     .WithName("Health")
+    .WithTags("Platform");
+// Readiness, for the load balancer and the release check. It names no cause; that goes to the log.
+app.MapGet("/health/ready", async (DatabaseReadiness database, CancellationToken cancellationToken) =>
+        await database.IsReadyAsync(cancellationToken)
+            ? Results.Ok(new { status = "ready" })
+            : Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable))
+    .RequireRateLimiting("readiness")
+    .WithName("Ready")
     .WithTags("Platform");
 
 await using (var scope = app.Services.CreateAsyncScope())
