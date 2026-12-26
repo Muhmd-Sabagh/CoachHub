@@ -144,6 +144,7 @@
         </div>
         <button class="icon-button" type="button" [attr.aria-label]="'catalog.close' | translate" (click)="close()">×</button>
       </header>
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <form class="form-grid" (ngSubmit)="save()">
         <label
           ><span>{{ 'catalog.nameEn' | translate }}</span
@@ -326,15 +327,27 @@
             }
           </fieldset>
         }
-        <label
-          ><span>{{ 'catalog.mediaId' | translate }}</span
-          ><input name="media" [(ngModel)]="editor().mediaId" [placeholder]="'catalog.mediaIdHint' | translate" /></label
-        ><label class="checkbox-row"
+        @if (isAdmin || editor().mediaId) {
+          <fieldset class="span-2 plain-fieldset image-field">
+            <legend>{{ 'catalog.image' | translate }}</legend>
+            @if (editor().mediaId; as image) {
+              <app-media-image [mediaId]="image" [alt]="editor().nameEn" />
+              <button class="link-button danger" type="button" (click)="setImage('')">{{ 'catalog.removeImage' | translate }}</button>
+            }
+            @if (isAdmin) {
+              <label
+                ><span>{{ (uploading() ? 'catalog.uploading' : editor().mediaId ? 'catalog.replaceImage' : 'catalog.uploadImage') | translate }}</span
+                ><input type="file" name="image" accept="image/jpeg,image/png,image/webp" [disabled]="uploading()" (change)="uploadImage($event)"
+              /></label>
+            }
+          </fieldset>
+        }
+        <label class="checkbox-row"
           ><input type="checkbox" name="isActive" [(ngModel)]="editor().isActive" /> {{ 'catalog.active' | translate }}</label
         >
         <footer class="modal-actions span-2">
           <button class="button button-secondary" type="button" (click)="close()">{{ 'catalog.cancel' | translate }}</button
-          ><button class="button button-primary" [disabled]="saving()">
+          ><button class="button button-primary" [disabled]="saving() || uploading()">
             {{ (saving() ? 'catalog.saving' : 'catalog.save') | translate }}
           </button>
         </footer>

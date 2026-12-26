@@ -31,6 +31,12 @@ export class CatalogService {
     form.append('file', file, file.name);
     return this.http.put<CatalogItem>(`${this.url('exercises')}/${id}/video`, form);
   }
+  /** Stores a platform image (administrators only): JPEG, PNG or WebP. */
+  uploadImage(file: File) {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<{ id: string }>(`${environment.apiBaseUrl}/media`, form);
+  }
   removeVideo(id: string) {
     return this.http.delete<CatalogItem>(`${this.url('exercises')}/${id}/video`);
   }
