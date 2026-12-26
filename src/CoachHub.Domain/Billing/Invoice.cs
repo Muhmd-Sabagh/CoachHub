@@ -15,6 +15,11 @@ public sealed class Invoice : Entity, ITenantOwned
     public Guid CoachId { get; private set; }
     public Guid ClientId { get; private set; }
     public Guid? SubscriptionId { get; private set; }
+    /// <summary>
+    /// The period of the subscription this invoice bills: 0 for the original sale, else the renewal's sequence number.
+    /// A period has one invoice that isn't voided. Null without a subscription, and on older invoices whose period is unclear.
+    /// </summary>
+    public int? BilledPeriod { get; private set; }
     public string Number { get; private set; } = string.Empty;
     public Guid CurrencyId { get; private set; }
     public decimal Total { get; private set; }
@@ -26,13 +31,15 @@ public sealed class Invoice : Entity, ITenantOwned
     private readonly List<Payment> _payments = [];
 
     public static Invoice Create(Guid coachId, Guid clientId, Guid? subscriptionId, string number, Guid currencyId,
-        decimal total, DateTimeOffset issuedAt, DateTimeOffset? dueAt)
+        decimal total, DateTimeOffset issuedAt, DateTimeOffset? dueAt, int? billedPeriod = null)
     {
         if (clientId == Guid.Empty || currencyId == Guid.Empty) throw new ArgumentException("Client and currency are required.");
         number = Required(number, 50, nameof(number));
         Money.Required(total, nameof(total));
         if (dueAt < issuedAt) throw new ArgumentException("Due date cannot precede issue date.", nameof(dueAt));
-        return new() { CoachId = TenantKey.Required(coachId), ClientId = clientId, SubscriptionId = subscriptionId, Number = number,
+        if (billedPeriod is < 0 || billedPeriod is not null != subscriptionId is not null)
+            throw new ArgumentException("An invoice for a subscription names the period it bills.", nameof(billedPeriod));
+        return new() { CoachId = TenantKey.Required(coachId), ClientId = clientId, SubscriptionId = subscriptionId, BilledPeriod = billedPeriod, Number = number,
             CurrencyId = currencyId, Total = total, IssuedAt = issuedAt, DueAt = dueAt, Status = InvoiceStatus.Issued };
     }
 

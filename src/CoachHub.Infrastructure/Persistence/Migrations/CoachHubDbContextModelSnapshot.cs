@@ -408,6 +408,9 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int?>("BilledPeriod")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uniqueidentifier");
 
@@ -460,6 +463,11 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.HasIndex("CoachId", "Number")
                         .IsUnique()
                         .HasDatabaseName("IX_Invoices_CoachId_Number");
+
+                    b.HasIndex("SubscriptionId", "BilledPeriod")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Invoices_SubscriptionId_BilledPeriod")
+                        .HasFilter("[SubscriptionId] IS NOT NULL AND [BilledPeriod] IS NOT NULL AND [Status] <> N'Voided'");
 
                     b.ToTable("Invoices", (string)null);
                 });

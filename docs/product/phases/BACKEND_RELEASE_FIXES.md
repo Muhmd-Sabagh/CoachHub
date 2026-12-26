@@ -48,6 +48,16 @@ Backend work that the production review of 2026-12-26 asked for, after P23. No c
 - **Arabic CSV.** The workouts file had two columns with the same heading. A test now compares the headings of every file.
 - **Invoices** carry `currencyCode`, so a client sees "EGP" and not an ID.
 
+## A renewal nobody paid for
+
+- **Problem.** The payment status compared only the invoices that existed. A subscription renewed without an invoice stayed Paid, so the coach never chased that money.
+- **Rule.** A subscription consists of periods: the original sale (number 0) and each recorded renewal (its sequence number). While a period with a price has no invoice, the status is Partially paid when something was paid, else Unpaid. A subscription without any invoice stays No invoice. Revenue is unchanged (D6), and invoices are never raised automatically.
+- **One invoice per period.** `Invoice.BilledPeriod` names the period, and a unique index guards it. Instalments are payments on that invoice. Voiding frees the period; a refund does not. An invoice may be lower than the price (a discount).
+- **API.** `POST /billing/invoices` takes an optional `billedPeriod`. Without it, the oldest period without an invoice is billed, and the response says which. It answers 409 when that period, or every period, has an invoice. Subscriptions list their `unbilledPeriods`.
+- **Older invoices.** The migration `InvoiceBilledPeriod` names the period only where it is certain. The others stay empty and count for every period that existed when they were issued, so nobody who paid turns unpaid.
+- **Suspension.** A period without an invoice never suspends a subscription; only an overdue invoice does (P22).
+- **Tests.** `SubscriptionAccessTests`, `BillingConcurrencyTests.Each_period_of_a_subscription_has_one_invoice`, and ten cases of older data through the deployment script in `DeploymentScriptTests`.
+
 ## Plan and report PDFs
 
 - **Brand.** Plans show the coach's name and colour (they always showed CoachHub's). Text on a light brand colour is dark, and brand-coloured text is darkened until it reads well.

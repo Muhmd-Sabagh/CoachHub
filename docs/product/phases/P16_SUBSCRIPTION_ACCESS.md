@@ -32,7 +32,8 @@
   - voided and draft invoices don't count;
   - Refunded when every counted invoice was refunded;
   - otherwise Paid when payments cover the totals, Partially paid when something was paid, else Unpaid;
-  - No invoice when there are none.
+  - No invoice when there are none;
+  - since 2026-12-26 a period without an invoice also keeps the subscription from being Paid (see [BACKEND_RELEASE_FIXES.md](BACKEND_RELEASE_FIXES.md)).
 - **`ClientFeature`:**
   - Nutrition (diet plan and diary);
   - Training (workout plan and logging);

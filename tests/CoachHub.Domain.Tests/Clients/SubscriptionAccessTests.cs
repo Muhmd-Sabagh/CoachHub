@@ -71,15 +71,47 @@ public sealed class SubscriptionAccessTests
     [InlineData(SubscriptionPaymentStatus.NoInvoice, 100, 0, InvoiceStatus.Voided)]
     public void Payment_status_comes_from_the_invoices(SubscriptionPaymentStatus expected, double total = 0, double paid = 0, InvoiceStatus status = InvoiceStatus.Issued)
     {
-        (decimal, decimal, InvoiceStatus)[] invoices = total == 0 ? [] : [((decimal)total, (decimal)paid, status)];
-        Assert.Equal(expected, SubscriptionPayments.Status(invoices));
+        Assert.Equal(expected, Payment(1, total == 0 ? [] : [Bill(0, (decimal)total, (decimal)paid, status)]).Status);
+    }
+
+    /// <summary>One period per month from <see cref="Now"/>: the original sale and its renewals.</summary>
+    private static SubscriptionPaymentState Payment(int periods, params SubscriptionInvoice[] invoices) => SubscriptionPayments.State(
+        Enumerable.Range(0, periods).Select(x => new SubscriptionPeriod(x, 100, x == 0 ? null : Now.AddMonths(x))), invoices);
+
+    private static SubscriptionInvoice Bill(int? period, decimal total = 100, decimal paid = 100, InvoiceStatus status = InvoiceStatus.Paid, int issuedInMonth = 0) =>
+        new(total, paid, status, period, Now.AddMonths(issuedInMonth).AddDays(1));
+
+    [Fact]
+    public void A_period_without_an_invoice_is_not_paid()
+    {
+        void Expect(SubscriptionPaymentStatus status, int[] unbilled, SubscriptionPaymentState actual)
+        {
+            Assert.Equal(status, actual.Status);
+            Assert.Equal(unbilled, actual.UnbilledPeriods);
+        }
+        Expect(SubscriptionPaymentStatus.NoInvoice, [0, 1], Payment(2));
+        Expect(SubscriptionPaymentStatus.PartiallyPaid, [1], Payment(2, Bill(0)));
+        Expect(SubscriptionPaymentStatus.PartiallyPaid, [1, 2], Payment(3, Bill(0)));
+        Expect(SubscriptionPaymentStatus.Unpaid, [0], Payment(2, Bill(1, paid: 0, status: InvoiceStatus.Issued)));
+        Expect(SubscriptionPaymentStatus.PartiallyPaid, [], Payment(2, Bill(0), Bill(1, 50, 0, InvoiceStatus.Issued)));
+        // A discounted invoice bills its period in full; a voided one frees it, a refunded one keeps it.
+        Expect(SubscriptionPaymentStatus.Paid, [], Payment(2, Bill(0), Bill(1, 60, 60)));
+        Expect(SubscriptionPaymentStatus.PartiallyPaid, [1], Payment(2, Bill(0), Bill(1, paid: 0, status: InvoiceStatus.Voided)));
+        Expect(SubscriptionPaymentStatus.PartiallyPaid, [], Payment(2, Bill(0), Bill(1, paid: 0, status: InvoiceStatus.Refunded)));
+        Expect(SubscriptionPaymentStatus.Unpaid, [1], Payment(2, Bill(0, paid: 0, status: InvoiceStatus.Refunded)));
+        // A free period needs no invoice.
+        Expect(SubscriptionPaymentStatus.Paid, [], SubscriptionPayments.State([new(0, 100, null), new(1, 0, Now)], [Bill(0)]));
     }
 
     [Fact]
-    public void Two_invoices_are_paid_only_when_both_are_covered()
+    public void Older_invoices_that_name_no_period_keep_their_payer_paid()
     {
-        Assert.Equal(SubscriptionPaymentStatus.PartiallyPaid, SubscriptionPayments.Status([(100m, 100m, InvoiceStatus.Paid), (50m, 0m, InvoiceStatus.Issued)]));
-        Assert.Equal(SubscriptionPaymentStatus.Paid, SubscriptionPayments.Status([(100m, 100m, InvoiceStatus.Paid), (50m, 50m, InvoiceStatus.Paid)]));
+        // Issued after the renewal: it may bill either period, so neither is reported.
+        Assert.Equal(SubscriptionPaymentStatus.Paid, Payment(2, Bill(null, issuedInMonth: 1)).Status);
+        // A renewal recorded later was not billed by it.
+        Assert.Equal([2], Payment(3, Bill(null, issuedInMonth: 1)).UnbilledPeriods);
+        // Two invoices before the renewal: the second may have billed it in advance.
+        Assert.Equal(SubscriptionPaymentStatus.Paid, Payment(2, Bill(null), Bill(null)).Status);
     }
 
     [Fact]

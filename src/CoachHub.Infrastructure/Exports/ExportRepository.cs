@@ -1,5 +1,6 @@
 using CoachHub.Application.Common.Tenancy;
 using CoachHub.Application.Exports;
+using CoachHub.Infrastructure.Clients;
 using CoachHub.Domain.Assessments;
 using CoachHub.Domain.Auditing;
 using CoachHub.Domain.Billing;
@@ -99,15 +100,9 @@ public sealed class ExportRepository(CoachHubDbContext dbContext, ICurrentUser c
         return rows.Select(x => new ExportSubscription(x.subscription, x.ClientName, x.CoachName, x.PackageName, x.Code)).ToArray();
     }
 
-    public async Task<IReadOnlyDictionary<Guid, SubscriptionPaymentStatus>> SubscriptionPaymentsAsync(
-        IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken)
-    {
-        var invoices = (await dbContext.Set<Invoice>().AsNoTracking()
-            .Where(x => x.SubscriptionId != null && subscriptionIds.Contains(x.SubscriptionId.Value))
-            .Select(x => new { SubscriptionId = x.SubscriptionId!.Value, x.Total, x.Paid, x.Status })
-            .ToArrayAsync(cancellationToken)).ToLookup(x => x.SubscriptionId);
-        return subscriptionIds.Distinct().ToDictionary(id => id, id => SubscriptionPayments.Status(invoices[id].Select(x => (x.Total, x.Paid, x.Status))));
-    }
+    public Task<IReadOnlyDictionary<Guid, SubscriptionPaymentState>> SubscriptionPaymentsAsync(
+        IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken) =>
+        SubscriptionPaymentQuery.RunAsync(dbContext, subscriptionIds, cancellationToken);
 
     public async Task<IReadOnlyList<LedgerEntry>> LedgerAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {

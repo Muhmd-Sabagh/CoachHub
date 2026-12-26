@@ -159,6 +159,13 @@ public sealed class SubscriptionAccessEndpointTests(CoachHubSqlApiFactory factor
             await RunPassAsync();
             var paid = await CurrentAsync(debtorId);
             Assert.Equal((SubscriptionStatus.Active, false), (paid.Status, paid.SuspendedForOverdueInvoice));
+
+            // A renewal nobody invoiced shows as not paid, but only an overdue invoice suspends.
+            await ReadAsync<SubscriptionResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/clients/{debtorId}/subscriptions/{debt.Id}/renewals",
+                new SubscriptionRenewalInput(1, 100, s.CurrencyId, null)));
+            await RunPassAsync();
+            var renewed = await CurrentAsync(debtorId);
+            Assert.Equal((SubscriptionStatus.Active, SubscriptionPaymentStatus.PartiallyPaid), (renewed.Status, renewed.PaymentStatus));
         }
         finally
         {

@@ -119,6 +119,7 @@ public sealed record SubscriptionRenewalResponse(
     Guid? PaymentAccountId,
     DateTimeOffset RecordedAt);
 
+/// <param name="UnbilledPeriods">The periods nobody invoiced yet: 0 for the original sale, else the renewal's sequence number.</param>
 public sealed record SubscriptionResponse(
     Guid Id,
     Guid ClientId,
@@ -137,7 +138,8 @@ public sealed record SubscriptionResponse(
     DateTimeOffset? SuspendedAt = null,
     string? SuspensionReason = null,
     DateOnly? ResumesOn = null,
-    bool SuspendedForOverdueInvoice = false);
+    bool SuspendedForOverdueInvoice = false,
+    IReadOnlyList<int>? UnbilledPeriods = null);
 
 /// <summary>Why the coach pauses the subscription (§57 Suspended), and optionally the day it runs again (P22).</summary>
 public sealed record SubscriptionSuspendInput(string Reason, DateOnly? ResumesOn = null);

@@ -116,18 +116,9 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
         _ => clients.Where(client => !client.Subscriptions.Any())
     };
 
-    public async Task<IReadOnlyDictionary<Guid, SubscriptionPaymentStatus>> SubscriptionPaymentsAsync(
-        IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken)
-    {
-        if (subscriptionIds.Count == 0) return new Dictionary<Guid, SubscriptionPaymentStatus>();
-        var invoices = await dbContext.Set<Invoice>().AsNoTracking()
-            .Where(invoice => invoice.SubscriptionId != null && subscriptionIds.Contains(invoice.SubscriptionId.Value))
-            .Select(invoice => new { SubscriptionId = invoice.SubscriptionId!.Value, invoice.Total, invoice.Paid, invoice.Status })
-            .ToArrayAsync(cancellationToken);
-        var bySubscription = invoices.ToLookup(x => x.SubscriptionId);
-        return subscriptionIds.Distinct().ToDictionary(id => id,
-            id => SubscriptionPayments.Status(bySubscription[id].Select(x => (x.Total, x.Paid, x.Status))));
-    }
+    public Task<IReadOnlyDictionary<Guid, SubscriptionPaymentState>> SubscriptionPaymentsAsync(
+        IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken) =>
+        SubscriptionPaymentQuery.RunAsync(dbContext, subscriptionIds, cancellationToken);
 
     internal static IQueryable<Client> WithStatus(IQueryable<Client> clients, ClientStatus status, DateOnly today) => status switch
     {

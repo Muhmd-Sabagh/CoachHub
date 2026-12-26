@@ -5,6 +5,7 @@ using CoachHub.Application.Billing;
 using CoachHub.Application.Clients;
 using CoachHub.Application.ReferenceData;
 using CoachHub.Domain.Billing;
+using CoachHub.Domain.Clients;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
 
@@ -86,6 +87,64 @@ public sealed class BillingConcurrencyTests(CoachHubSqlApiFactory factory) : ICl
             Enumerable.Range(1, Rounds * Simultaneous).Select(number => $"INV-{DateTimeOffset.UtcNow.Year}-{number:000000}"),
             numbers);
     }
+
+    /// <summary>
+    /// A renewal nobody invoiced is not paid (QA by the gym coach, 2026-12-26), and one period never gets two invoices,
+    /// also when they are created together.
+    /// </summary>
+    [Fact]
+    public async Task Each_period_of_a_subscription_has_one_invoice()
+    {
+        var (coach, clientId, currency) = await ArrangeAsync();
+        var package = await ReadAsync<PackageResponse>(await coach.PostAsJsonAsync("/api/v1/reference-data/packages", new PackageInput("Monthly", null, null, true)));
+        var path = $"/api/v1/clients/{clientId}/subscriptions";
+        // The typed renewal count is not a recorded renewal: the next one gets number 3.
+        var subscription = await ReadAsync<SubscriptionResponse>(await coach.PostAsJsonAsync(path,
+            new SubscriptionInput(package.Id, DateOnly.FromDateTime(DateTime.UtcNow), 1, 1800, currency, null, 2)));
+        Assert.Equal((SubscriptionPaymentStatus.NoInvoice, "0"), Payment(subscription));
+
+        Task<HttpResponseMessage> BillAsync(decimal total, int? period = null) =>
+            coach.PostAsJsonAsync("/api/v1/billing/invoices", new InvoiceInput(clientId, subscription.Id, currency, total, null, period));
+        async Task ExpectAsync(SubscriptionPaymentStatus status, string unbilled) => Assert.Equal((status, unbilled),
+            Payment((await coach.GetFromJsonAsync<ClientDetailResponse>($"/api/v1/clients/{clientId}"))!.Subscriptions.Single()));
+
+        // The coach's steps: sold and paid, then renewed without an invoice.
+        var sale = await ReadAsync<InvoiceResponse>(await BillAsync(1800));
+        Assert.Equal(0, sale.BilledPeriod);
+        (await PayAsync(coach, sale.Id, 1800)).EnsureSuccessStatusCode();
+        await ExpectAsync(SubscriptionPaymentStatus.Paid, "");
+        await ReadAsync<SubscriptionResponse>(await coach.PostAsJsonAsync($"{path}/{subscription.Id}/renewals", new SubscriptionRenewalInput(3, 4500, currency, null)));
+        await ReadAsync<SubscriptionResponse>(await coach.PostAsJsonAsync($"{path}/{subscription.Id}/renewals", new SubscriptionRenewalInput(1, 1800, currency, null)));
+        await ExpectAsync(SubscriptionPaymentStatus.PartiallyPaid, "3,4");
+
+        // Many at once: the two open periods get one invoice each, and the rest are refused.
+        var responses = await TogetherAsync(() => BillAsync(1000));
+        var created = responses.Where(x => x.StatusCode == HttpStatusCode.Created).ToArray();
+        Assert.Equal(2, created.Length);
+        Assert.All(responses.Except(created), x => Assert.Equal(HttpStatusCode.Conflict, x.StatusCode));
+        var renewals = new List<InvoiceResponse>();
+        foreach (var response in created) renewals.Add(await ReadAsync<InvoiceResponse>(response));
+        Assert.Equal([3, 4], renewals.Select(x => x.BilledPeriod!.Value).Order());
+
+        // Voiding frees the period, and it can be named to bill it again, at a discount too.
+        var fourth = renewals.Single(x => x.BilledPeriod == 4);
+        Assert.Equal(HttpStatusCode.Conflict, (await BillAsync(900, 4)).StatusCode);
+        (await coach.PostAsync($"/api/v1/billing/invoices/{fourth.Id}/void", null)).EnsureSuccessStatusCode();
+        await ExpectAsync(SubscriptionPaymentStatus.PartiallyPaid, "4");
+        var again = await ReadAsync<InvoiceResponse>(await BillAsync(900, 4));
+        foreach (var invoice in new[] { again, renewals.Single(x => x.BilledPeriod == 3) })
+            (await PayAsync(coach, invoice.Id, invoice.Total)).EnsureSuccessStatusCode();
+        await ExpectAsync(SubscriptionPaymentStatus.Paid, "");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await BillAsync(900, 9)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await coach.PostAsJsonAsync("/api/v1/billing/invoices",
+            new InvoiceInput(clientId, null, currency, 900, null, 1))).StatusCode);
+        // Without a subscription an invoice bills no period, as before.
+        Assert.Null((await InvoiceAsync(coach, clientId, currency, 50)).BilledPeriod);
+    }
+
+    private static (SubscriptionPaymentStatus, string) Payment(SubscriptionResponse subscription) =>
+        (subscription.PaymentStatus, string.Join(',', subscription.UnbilledPeriods!));
 
     private async Task<(HttpClient Coach, Guid ClientId, Guid CurrencyId)> ArrangeAsync()
     {

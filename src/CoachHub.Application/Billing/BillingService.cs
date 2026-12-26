@@ -3,6 +3,7 @@ using CoachHub.Application.Coaches;
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.ReferenceData;
 using CoachHub.Domain.Billing;
+using CoachHub.Domain.Clients;
 using CoachHub.Domain.ReferenceData;
 
 namespace CoachHub.Application.Billing;
@@ -34,22 +35,42 @@ public sealed class BillingService(
     private async Task<InvoiceResponse> CreateOnceAsync(InvoiceInput input, CancellationToken token)
     {
         var client = await clients.FindAsync(input.ClientId, token) ?? throw new NotFoundException("Client", input.ClientId);
+        int? period = null;
         if (input.SubscriptionId is { } subscriptionId)
         {
             var subscription = await clients.FindSubscriptionAsync(subscriptionId, token);
             if (subscription is null || subscription.ClientId != client.Id)
                 throw new NotFoundException("Subscription", subscriptionId);
             CoachOwnership.EnsureSameCoach(client.CoachId, subscription.CoachId, "subscriptionId", "The subscription was sold by another coach.");
+            period = PeriodToBill(input.BilledPeriod, subscription, await repository.SubscriptionInvoicesAsync(subscriptionId, token));
         }
+        else if (input.BilledPeriod is not null) throw Invalid("Choose the subscription whose period you are billing.");
         if (await currencies.FindAsync(input.CurrencyId, token) is null)
             throw new ValidationException(new Dictionary<string, string[]> { ["currencyId"] = ["The selected currency does not exist."] });
         var now = timeProvider.GetUtcNow();
         var sequence = await repository.NextInvoiceSequenceAsync(client.CoachId, now.Year, token);
         // P23: invalid input answers 400, not 500.
         var invoice = DomainValidation.Run(() => Invoice.Create(client.CoachId, input.ClientId, input.SubscriptionId,
-            $"INV-{now.Year}-{sequence:000000}", input.CurrencyId, input.Total, now, input.DueAt), "invoice");
+            $"INV-{now.Year}-{sequence:000000}", input.CurrencyId, input.Total, now, input.DueAt, period), "invoice");
         await repository.AddInvoiceAsync(invoice, token); return await MapAsync(invoice, token);
     }
+    /// <summary>
+    /// The named period, or the oldest one nobody invoiced. A period has one invoice, and instalments are payments on it,
+    /// so a second one is refused until the first is voided.
+    /// </summary>
+    private static int PeriodToBill(int? requested, Subscription subscription, IReadOnlyList<SubscriptionInvoice> invoices)
+    {
+        if (requested is not { } number)
+            return SubscriptionPayments.State(subscription.Periods, invoices).UnbilledPeriods is [var oldest, ..] ? oldest
+                : throw new ConflictException("Every period of this subscription already has an invoice. Record payments on that invoice, or void it first.");
+        if (subscription.Periods.All(x => x.Number != number)) throw Invalid("The subscription has no such period.");
+        if (invoices.Any(x => x.Period == number && x.Status != InvoiceStatus.Voided))
+            throw new ConflictException("This period already has an invoice. Record payments on that invoice, or void it first.");
+        return number;
+    }
+
+    private static ValidationException Invalid(string message) => new(new Dictionary<string, string[]> { ["billedPeriod"] = [message] });
+
     private async Task<InvoiceResponse> PayOnceAsync(Guid invoiceId, PaymentInput input, CancellationToken token)
     {
         var invoice = await RequiredInvoice(invoiceId, token);
@@ -86,5 +107,5 @@ public sealed class BillingService(
     private async Task<Invoice> RequiredInvoice(Guid id, CancellationToken token) => await repository.FindInvoiceAsync(id, token) ?? throw new NotFoundException("Invoice", id);
     private async Task<string> CurrencyCodeAsync(Guid currencyId, CancellationToken token) => (await currencies.FindAsync(currencyId, token))?.Code ?? string.Empty;
     private async Task<InvoiceResponse> MapAsync(Invoice invoice, CancellationToken token) => Map(invoice, await CurrencyCodeAsync(invoice.CurrencyId, token));
-    private static InvoiceResponse Map(Invoice x, string currencyCode) => new(x.Id, x.ClientId, x.SubscriptionId, x.Number, x.CurrencyId, currencyCode, x.Total, x.Paid, x.Total - x.Paid, x.Status, x.IssuedAt, x.DueAt, x.Payments.Select(p => new PaymentResponse(p.Id, p.PaymentAccountId, p.Amount, p.Status, p.Reference, p.RecordedAt, p.Refunds.Select(r => new RefundResponse(r.Id, r.Amount, r.Reason, r.RecordedAt)).ToArray())).ToArray());
+    private static InvoiceResponse Map(Invoice x, string currencyCode) => new(x.Id, x.ClientId, x.SubscriptionId, x.Number, x.CurrencyId, currencyCode, x.Total, x.Paid, x.Total - x.Paid, x.Status, x.IssuedAt, x.DueAt, x.Payments.Select(p => new PaymentResponse(p.Id, p.PaymentAccountId, p.Amount, p.Status, p.Reference, p.RecordedAt, p.Refunds.Select(r => new RefundResponse(r.Id, r.Amount, r.Reason, r.RecordedAt)).ToArray())).ToArray(), x.BilledPeriod);
 }
