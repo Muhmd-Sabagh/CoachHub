@@ -10,26 +10,34 @@ public sealed class DietPlan : Entity, ITenantOwned
     public string? NameAr { get; private set; }
     public Guid? ClientId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+    /// <summary>When the plan was given to its client; null without one. It applies to nobody before that.</summary>
+    public DateTimeOffset? AssignedAt { get; private set; }
 
     public static DietPlan Create(
         Guid coachId, string nameEn, string? nameAr, Guid? clientId, DateTimeOffset createdAt)
     {
         var plan = new DietPlan { CoachId = TenantKey.Required(coachId), CreatedAt = createdAt };
-        plan.Update(nameEn, nameAr, clientId);
+        plan.Update(nameEn, nameAr, clientId, createdAt);
         return plan;
     }
-    public void Update(string nameEn, string? nameAr, Guid? clientId)
+    public void Update(string nameEn, string? nameAr, Guid? clientId, DateTimeOffset at)
     {
         NameEn = DietPlanText.Required(nameEn, 255, nameof(nameEn));
         NameAr = DietPlanText.Optional(nameAr, 255, nameof(nameAr));
         if (clientId == Guid.Empty) throw new ArgumentException("Client identifier cannot be empty.", nameof(clientId));
-        if (clientId is { } client && client != ClientId) Raise(new PlanAssigned(PlanKind.Diet, Id, client));
-        ClientId = clientId;
+        SetClient(clientId, at);
     }
-    public void Assign(Guid? clientId)
+    public void Assign(Guid? clientId, DateTimeOffset at)
     {
         if (clientId == Guid.Empty) throw new ArgumentException("Client identifier cannot be empty.", nameof(clientId));
-        if (clientId is { } client && client != ClientId) Raise(new PlanAssigned(PlanKind.Diet, Id, client));
+        SetClient(clientId, at);
+    }
+
+    private void SetClient(Guid? clientId, DateTimeOffset at)
+    {
+        if (clientId == ClientId) return;
+        if (clientId is { } client) Raise(new PlanAssigned(PlanKind.Diet, Id, client));
+        AssignedAt = clientId is null ? null : at;
         ClientId = clientId;
     }
 }

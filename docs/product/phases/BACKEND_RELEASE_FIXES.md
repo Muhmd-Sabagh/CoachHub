@@ -78,6 +78,13 @@ The plan's own totals and the saved-plans list added a diet's variants together,
 - **Log meal** adds only the foods that are missing and keeps swaps. It answers 409 when nothing is missing.
 - **Options.** Choosing another option deletes nothing. Logging it removes the entries of the meal's other options.
 
+## The plan in force on a day
+
+- **Problem.** Saving a new version archives the earlier one, so a draft's first version no longer looked like a draft and counted for the days before. The client saw an unfinished plan. An active plan without a start date counted for all of the past, so a new client owed workouts from before the plan existed.
+- **Rule** (`PlanRevisions.InForce`, diets and workouts). A version counts only once it was activated (`PlanRevision.ActivatedAt`); one archived as a draft never does. Without a start date it counts from the day it was activated and the client had the plan (`AssignedAt`). A start date the coach set counts, even in the past.
+- **Older plans.** The migration `PlanActivation` takes the creation date for both. Whether an archived version was a draft is unknown, so it is taken as active: no client loses the history of a plan they followed.
+- **Where it shows.** The client's day, the calendar, analytics, reports and adherence all use this rule.
+
 ## An expired client can write in the chat
 
 The default access rule for chat with an Expired subscription is now Full, so a client can ask about renewing. Suspended and every other feature are unchanged, and the Administrator can still restrict it. A cell saved as read-only before this change was the default then and was never stored, so it opens too; set it again if it should stay read-only.

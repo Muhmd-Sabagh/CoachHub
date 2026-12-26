@@ -25,7 +25,7 @@ public static class NutritionAdherence
 
     /// <summary>The diet version in force for the client on <paramref name="day"/> (see <see cref="PlanRevisions.InForce"/>).</summary>
     public static DietVersion? InForce(IEnumerable<DietVersion> versions, DateOnly day) =>
-        PlanRevisions.InForce(versions, day, x => x.Plan.Id, x => x.Revision, x => x.Plan.CreatedAt);
+        PlanRevisions.InForce(versions, day, x => x.Plan.Id, x => x.Revision, x => x.Plan.AssignedAt, x => x.Plan.CreatedAt);
 
     /// <summary>The figures of a period from its day rows; days after <paramref name="today"/> are not counted.</summary>
     public static NutritionPeriodSummary Summarize(DateOnly start, DateOnly end, IEnumerable<NutritionDayRow> rows, DateOnly today)

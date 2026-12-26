@@ -8,6 +8,7 @@ using CoachHub.Application.Nutrition;
 using CoachHub.Application.ReferenceData;
 using CoachHub.Application.SavedPlans;
 using CoachHub.Application.Settings;
+using CoachHub.Domain.Common;
 using CoachHub.Domain.DietPlanning;
 using CoachHub.Domain.FoodTracking;
 using CoachHub.Domain.Nutrition;
@@ -285,6 +286,26 @@ public sealed class FoodTrackingTests(CoachHubSqlApiFactory factory) : IClassFix
     }
 
     [Fact]
+    public async Task A_draft_or_undated_diet_has_no_targets_before_it_was_activated()
+    {
+        var setup = await SetUpAsync();
+        async Task<Guid?> PlanOnAsync(DateOnly day) =>
+            (await setup.Portal.GetFromJsonAsync<NutritionDayResponse>($"/api/v1/me/nutrition/days/{day:yyyy-MM-dd}"))!.Plan?.PlanId;
+        var copy = await ReadAsync<DietPlanResponse>(await setup.Coach.PostAsJsonAsync($"/api/v1/diet-plans/{setup.Plan.Id}/copies",
+            new CopyDietPlanInput("Copy", null, setup.ClientId, Today.AddDays(-5), null)));
+        await ReadAsync<DietPlanResponse>(await setup.Coach.PostAsJsonAsync($"/api/v1/diet-plans/{copy.Id}/revisions",
+            Edit(copy) with { Status = PlanRevisionStatus.Active, StartDate = Today }));
+        Assert.Equal((setup.Plan.Id, copy.Id), (await PlanOnAsync(Today.AddDays(-3)), await PlanOnAsync(Today)));
+
+        // Without dates, both plans count from today.
+        await ReadAsync<DietPlanResponse>(await setup.Coach.PutAsJsonAsync($"/api/v1/diet-plans/{setup.Plan.Id}/revisions/current", Edit(setup.Plan)));
+        Assert.Null(await PlanOnAsync(Today.AddDays(-3)));
+        var analytics = (await setup.Coach.GetFromJsonAsync<NutritionAnalyticsResponse>(
+            $"/api/v1/clients/{setup.ClientId}/nutrition/analytics?from={Today.AddDays(-3):yyyy-MM-dd}&to={Today:yyyy-MM-dd}"))!;
+        Assert.Equal([false, false, false, true], analytics.Days.Select(x => x.Target is not null));
+    }
+
+    [Fact]
     public async Task Diaries_are_private_to_the_client_and_their_coach()
     {
         var setup = await SetUpAsync();
@@ -385,7 +406,7 @@ public sealed class FoodTrackingTests(CoachHubSqlApiFactory factory) : IClassFix
                     new(Guid.NewGuid(), tuna.Id, null, 120, 1, null),
                 ], ReplacementMode.Flexible),
             ]),
-        ], Targets: new DietTargets(Calories: 500));
+        ], Targets: new DietTargets(Calories: 500), StartDate: Today.AddDays(-6));
         var plan = await ReadAsync<DietPlanResponse>(await coach.PostAsJsonAsync("/api/v1/diet-plans", input));
         return new Setup(coachId, coach, otherCoachId, otherCoach, client.Id, factory.CreateClientAreaClient(coachId, client.Id),
             input, plan, bread, custom, otherFood, tag);

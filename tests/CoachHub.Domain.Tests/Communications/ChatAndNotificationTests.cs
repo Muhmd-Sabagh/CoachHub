@@ -111,9 +111,9 @@ public sealed class ChatAndNotificationTests
     {
         var plan = WorkoutPlan.Create(Coach, "Push pull legs", null, null, Now);
         Assert.Empty(plan.TakeDomainEvents());
-        plan.Assign(Client);
+        plan.Assign(Client, Now);
         Assert.Equal(new PlanAssigned(PlanKind.Workout, plan.Id, Client), Assert.Single(plan.TakeDomainEvents()));
-        plan.Update("Push pull legs", null, Client);
+        plan.Update("Push pull legs", null, Client, Now);
         Assert.Empty(plan.TakeDomainEvents());
         var diet = DietPlan.Create(Coach, "Cut", null, Client, Now);
         Assert.IsType<PlanAssigned>(Assert.Single(diet.TakeDomainEvents()));

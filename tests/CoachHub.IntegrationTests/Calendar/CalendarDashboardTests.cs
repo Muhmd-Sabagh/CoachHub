@@ -251,7 +251,7 @@ public sealed class CalendarDashboardTests(CoachHubSqlApiFactory factory) : ICla
         var portal = (await factory.CreateSignedInAccountAsync(AuthRoles.Client, coachId, client.Id)).Http;
         WorkoutDayInput Day(string dayName, int order) =>
             new(Guid.NewGuid(), dayName, null, null, null, order, [new(Guid.NewGuid(), squat.Id, 0, null, TestWorkouts.Sets(3, 5, loadKg: 100))]);
-        var input = new WorkoutPlanInput($"Rotation {tag}", null, client.Id, [], [Day("Push", 0), Day("Pull", 1), Day("Legs", 2)]);
+        var input = new WorkoutPlanInput($"Rotation {tag}", null, client.Id, [], [Day("Push", 0), Day("Pull", 1), Day("Legs", 2)], StartDate: Monday.AddDays(-7));
         var plan = await ReadAsync<WorkoutPlanResponse>(await coach.PostAsJsonAsync("/api/v1/workout-plans", input));
         return new Setup(coachId, coach, otherCoachId, factory.CreateCoachClient(otherCoachId), client.Id, name, portal, plan.Id, input, squat.Id, tag);
     }

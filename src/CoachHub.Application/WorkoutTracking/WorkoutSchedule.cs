@@ -19,7 +19,7 @@ public static class WorkoutSchedule
 {
     /// <summary>The workout version in force on a day: the same rule as diets (<see cref="PlanRevisions.InForce"/>).</summary>
     public static WorkoutVersion? InForce(IEnumerable<WorkoutVersion> versions, DateOnly day) =>
-        PlanRevisions.InForce(versions, day, x => x.Plan.Id, x => x.Revision, x => x.Plan.CreatedAt);
+        PlanRevisions.InForce(versions, day, x => x.Plan.Id, x => x.Revision, x => x.Plan.AssignedAt, x => x.Plan.CreatedAt);
 
     /// <summary>
     /// The next day of the rotation: the first day, in order, not yet done this week. Days done are matched by

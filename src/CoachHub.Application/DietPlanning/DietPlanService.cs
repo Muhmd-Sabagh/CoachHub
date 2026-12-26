@@ -58,7 +58,7 @@ public sealed class DietPlanService(
         await ValidateClientAsync(existing.Plan.CoachId, input.ClientId, cancellationToken);
         TryDomain(() =>
         {
-            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId);
+            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId, timeProvider.GetUtcNow());
             existing.Revision.Update(input.Status, input.StartDate, input.EndDate, timeProvider.GetUtcNow());
             existing.Revision.SetTargets(input.Targets ?? DietTargets.None);
         });
@@ -84,7 +84,7 @@ public sealed class DietPlanService(
         DietPlanRevision? next = null;
         TryDomain(() =>
         {
-            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId);
+            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId, now);
             next = DietPlanRevision.Create(existing.Plan.Id, existing.Revision.VersionNumber + 1,
                 input.Status, input.StartDate, input.EndDate, currentUser.UserId, now);
             next.SetTargets(input.Targets ?? DietTargets.None);
@@ -119,7 +119,7 @@ public sealed class DietPlanService(
     {
         var aggregate = await RequiredAsync(id, null, true, cancellationToken);
         await ValidateClientAsync(aggregate.Plan.CoachId, clientId, cancellationToken);
-        TryDomain(() => aggregate.Plan.Assign(clientId));
+        TryDomain(() => aggregate.Plan.Assign(clientId, timeProvider.GetUtcNow()));
         await repository.SaveChangesAsync(cancellationToken);
         return await MapAsync(aggregate, cancellationToken);
     }
