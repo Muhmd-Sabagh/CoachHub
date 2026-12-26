@@ -90,6 +90,11 @@ The plan's own totals and the saved-plans list added a diet's variants together,
 - **Problem.** Coaches who invited clients at the same moment refused each other with 409, for two reasons. The first account of a role also created the role, and only one could. And a database created by hand lacks `READ_COMMITTED_SNAPSHOT`, which EF Core sets on the ones it creates, so saving accounts deadlocked.
 - **Fix.** The migration `SimultaneousAccounts` adds the three roles and turns the setting on. The deployment guide names the permission it needs.
 
+## Plans saved at the same moment
+
+- **Problem.** Coaches who saved their own plans in place at the same moment refused each other with 409 (34 of 40 saves with eight coaches), and reloading, as the message says, lost what they typed. Deleting the old rows cascades, and SQL Server locks ranges that reach into other plans.
+- **Fix.** `PlanContentLock`: saves that delete plan content take turns, separately for diets and workouts. Saves that only add content still run together.
+
 ## Arabic search
 
 - **Problem.** "أرز" did not find "ارز", so clients and coaches missed foods that exist.
