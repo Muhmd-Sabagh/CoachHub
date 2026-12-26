@@ -12,7 +12,7 @@ import { allPages } from '../../shared/utilities/all-pages';
 import { Client, ClientsService, Subscription } from '../clients/clients.service';
 import { Coach, CoachesService } from '../coaches/coaches.service';
 import { ReferenceDataService, ReferenceKey, ReferenceRecord } from '../settings/reference-data.service';
-import { BillingService, Invoice, Payment, canPay, canVoid, isOpen, refundable, SubscriptionPeriod, unbilledPeriods } from './billing.service';
+import { BillingService, Invoice, Payment, canPay, canVoid, isOpen, refundable, SubscriptionPeriod, billablePeriods } from './billing.service';
 
 interface InvoiceDraft { clientId: string; subscriptionId: string; currencyId: string; total: number | null; dueOn: string; billedPeriod: number | null; }
 interface PaymentDraft { invoice: Invoice; paymentAccountId: string; amount: number | null; reference: string; }
@@ -37,7 +37,7 @@ export class BillingComponent implements OnInit {
   readonly coaches = signal<Coach[]>([]);
   /** The chosen client's subscriptions, for the invoice form. */
   readonly subscriptions = signal<Subscription[]>([]);
-  /** The chosen subscription's periods that have no invoice yet. */
+  /** The chosen subscription's periods that can be invoiced. */
   readonly periods = signal<SubscriptionPeriod[]>([]);
   readonly loading = signal(true);
   readonly busy = signal(false);
@@ -127,10 +127,10 @@ export class BillingComponent implements OnInit {
       error: e => this.formError.set(apiErrorMessage(e)),
     });
   }
-  /** Offers the periods without an invoice and starts with the oldest, which is what the API bills by default. */
+  /** Offers the periods to invoice and starts with the first, which is what the API bills by default. */
   chooseSubscription(subscriptionId: string): void {
     const subscription = this.subscriptions().find(x => x.id === subscriptionId);
-    this.periods.set(subscription ? unbilledPeriods(subscription) : []);
+    this.periods.set(subscription ? billablePeriods(subscription) : []);
     this.invoiceDraft.update(draft => draft && { ...draft, subscriptionId, billedPeriod: null });
     if (this.periods().length) this.choosePeriod(this.periods()[0].number);
   }

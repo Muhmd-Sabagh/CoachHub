@@ -76,6 +76,8 @@ export interface Subscription {
   suspendedForOverdueInvoice?: boolean;
   /** Periods without an invoice, oldest first: 0 is the original sale, otherwise the renewal's sequence number. */
   unbilledPeriods: number[];
+  /** Periods whose invoice was refunded in full, which may be billed again. */
+  refundedPeriods: number[];
 }
 export interface ClientDetail {
   client: Client;

@@ -72,7 +72,7 @@
       </select></label>
       @if (periods().length) {
         <label class="span-2"><span>{{ 'billing.period' | translate }}</span><select name="period" [ngModel]="d.billedPeriod" (ngModelChange)="choosePeriod($event)">
-          @for (x of periods(); track x.number) { <option [ngValue]="x.number">{{ periodName(x.number) }} · {{ 'common.range' | translate: { from: (x.from | localDate: 'd MMM y'), to: (x.to | localDate: 'd MMM y') } }}</option> }
+          @for (x of periods(); track x.number) { <option [ngValue]="x.number">{{ periodName(x.number) }} · {{ 'common.range' | translate: { from: (x.from | localDate: 'd MMM y'), to: (x.to | localDate: 'd MMM y') } }}@if (x.refunded) {{{ 'billing.refundedPeriod' | translate }}}</option> }
         </select></label>
       } @else if (d.subscriptionId) { <p class="span-2 muted" role="status">{{ 'billing.allInvoiced' | translate }}</p> }
       <label><span>{{ 'billing.currency' | translate }}</span><select name="currency" [(ngModel)]="d.currencyId" required>

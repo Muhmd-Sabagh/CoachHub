@@ -16,16 +16,21 @@ export interface Invoice {
 export interface InvoiceInput { clientId: string; subscriptionId: string | null; currencyId: string; total: number; dueAt: string | null; billedPeriod: number | null; }
 export interface PaymentInput { paymentAccountId: string | null; amount: number; reference: string | null; }
 
-export interface SubscriptionPeriod { number: number; from: string; to: string; price: number; currencyId: string; }
+export interface SubscriptionPeriod { number: number; from: string; to: string; price: number; currencyId: string; refunded: boolean; }
 
-/** The subscription's periods that nobody invoiced yet, oldest first, with what was agreed for each. */
-export function unbilledPeriods(subscription: Subscription): SubscriptionPeriod[] {
+/**
+ * The subscription's periods that can be invoiced, with what was agreed for each: those nobody invoiced yet, then
+ * those whose invoice was refunded in full. Oldest first in each group.
+ */
+export function billablePeriods(subscription: Subscription): SubscriptionPeriod[] {
   const renewals = [...subscription.renewals].sort((a, b) => a.sequenceNumber - b.sequenceNumber);
   const { startDate: from, price, currencyId } = subscription;
-  return [
+  const periods = [
     { number: 0, from, to: renewals[0]?.previousEndDate ?? subscription.endDate, price, currencyId },
     ...renewals.map(x => ({ number: x.sequenceNumber, from: x.previousEndDate, to: x.newEndDate, price: x.price, currencyId: x.currencyId })),
-  ].filter(x => subscription.unbilledPeriods.includes(x.number));
+  ];
+  const pick = (numbers: number[], refunded: boolean) => periods.filter(x => numbers.includes(x.number)).map(x => ({ ...x, refunded }));
+  return [...pick(subscription.unbilledPeriods, false), ...pick(subscription.refundedPeriods, true)];
 }
 
 /** A voided or refunded invoice is closed: nothing is owed on it, whatever its balance says. */

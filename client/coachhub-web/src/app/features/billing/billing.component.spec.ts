@@ -73,19 +73,19 @@ describe('BillingComponent', () => {
     expect(rows[1]).toContain('Former client');
   });
 
-  it('issues an invoice from pickers, for the oldest period without an invoice', async () => {
+  it('issues an invoice from pickers, for the oldest period without an invoice, with refunded ones last', async () => {
     await bootstrap();
     button('Issue invoice').click();
     await settle();
     expect(dialog().textContent).not.toContain('Retired');
     await set('client', 'c1');
     http.expectOne('/api/v1/clients/c1').flush({ subscriptions: [{ id: 's1', packageId: 'pk', startDate: '2026-01-01', endDate: '2026-12-31',
-      price: 50, currencyId: 'old', unbilledPeriods: [1, 2], renewals: [
+      price: 50, currencyId: 'old', unbilledPeriods: [1, 2], refundedPeriods: [0], renewals: [
         { sequenceNumber: 2, price: 80, currencyId: 'old', previousEndDate: '2026-08-31', newEndDate: '2026-12-31' },
         { sequenceNumber: 1, price: 60, currencyId: 'usd', previousEndDate: '2026-04-30', newEndDate: '2026-08-31' }] }] });
     await settle();
     await set('subscription', 's1');
-    expect([...dialog().querySelectorAll('[name=period] option')].map(x => x.textContent?.trim().split(' · ')[0])).toEqual(['Renewal 1', 'Renewal 2']);
+    expect([...dialog().querySelectorAll('[name=period] option')].map(x => x.textContent?.trim().split(' · ').filter((_, i) => i !== 1).join())).toEqual(['Renewal 1', 'Renewal 2', 'Original sale,refunded']);
     button('Issue invoice', dialog()).click();
     const request = http.expectOne(invoicesUrl);
     expect(request.request.body).toEqual({ clientId: 'c1', subscriptionId: 's1', currencyId: 'usd', total: 60, dueAt: null, billedPeriod: 1 });
