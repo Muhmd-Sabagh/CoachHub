@@ -25,6 +25,12 @@ P23 has two parts. The repository part is in this branch: dependencies, the runt
   - The warning budget is now 900 kB and the error limit stays at 1 MB.
   - Shrinking the first load (for example, moving forms or charts out of `main`'s static imports) is a backlog item.
 
+**Update 2026-12-26.** New advisories stopped the solution from restoring (NuGet audit warnings are errors) and gave `npm audit` 7 findings.
+
+- **NuGet:** the Microsoft 10.0.11 and 10.0.13 packages are now 10.0.16. `Microsoft.Bcl.Cryptography` is pinned to 10.0.16, because `System.IdentityModel.Tokens.Jwt` 8.19.2 brings the affected 10.0.2 (GHSA-jhxf-6qff-p2jg).
+- **npm:** Angular is pinned to exactly 22.3.0, with `vite` 8.3.8, `semver` 7.8.6, `css-what` 8.1.0, `domutils` 4.1.2 and `ws` 7.5.15. `npm audit` is back to 0.
+- The lock was resolved with `--before=2026-12-12`, so every version is at least two weeks old. The Angular 22.3.1 and 22.3.2 build tools were newer than that.
+
 ### 2. Runtime requirement (P14)
 
 The requirement is **ASP.NET Core 10.0.13 or later**, because SignalR in 10.0.0–10.0.12 has a denial-of-service advisory (CVE-2026-70159).
