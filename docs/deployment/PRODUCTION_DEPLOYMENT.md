@@ -28,6 +28,7 @@ This runbook defines the minimum production configuration and release evidence f
 Production uses the concrete S3-compatible implementation of `IMediaStorage`. It supports AWS S3, Cloudflare R2, MinIO, and compatible private endpoints. Startup validation rejects an incomplete bucket/access-key/secret-key configuration, and file-system storage remains limited to Development and isolated tests.
 
 - Keep the bucket private, encrypted, access logged, and scoped to the configured key prefix.
+- The key needs to read, write and delete objects, and to list the bucket. Without the list permission AWS reports a missing file as "access denied", and the API answers 500 instead of 404. A missing file is logged as an error with its storage key.
 - Record provider, endpoint/region, encryption, retention, deletion propagation, backup/restore, and incident-revocation policy in the signed release record.
 - CoachHub retrieves objects with provider credentials and serves them through authorized API endpoints; it does not require anonymous object URLs.
 - Shared files and chat attachments may be up to **50 MB** (video, Office documents, text; P14). Size the gateway's request-body limit for that (plus multipart overhead), and the bucket's lifecycle and cost estimates too.

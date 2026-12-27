@@ -36,7 +36,7 @@ public sealed class MeController(IMyAccountService account, SessionService sessi
     }
 
     [HttpPut("avatar")]
-    [UploadLimit(MediaService.MaximumFileSizeBytes)]
+    [UploadLimit(AvatarUpload.MaximumBytes)]
     public async Task<ActionResult<MediaMetadata>> SetAvatar([FromForm] IFormFile file, CancellationToken token)
     {
         await using var content = file.OpenReadStream();

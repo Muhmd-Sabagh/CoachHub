@@ -8,6 +8,7 @@ public interface IMediaStorage
         string contentType,
         CancellationToken cancellationToken);
 
+    /// <summary>Throws <see cref="StoredFileMissingException"/> when the storage has no such file.</summary>
     Task<Stream> OpenReadAsync(string storageKey, CancellationToken cancellationToken);
 
     Task DeleteAsync(string storageKey, CancellationToken cancellationToken);

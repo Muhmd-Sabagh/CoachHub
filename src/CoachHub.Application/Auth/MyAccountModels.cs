@@ -32,7 +32,10 @@ public sealed record UpdateMyProfileInput(string DisplayName, string? PhoneNumbe
 public sealed record ChangePasswordInput(string CurrentPassword, string NewPassword);
 
 /// <summary>A new profile picture, already opened by the API.</summary>
-public sealed record AvatarUpload(Stream Content, string FileName, string ContentType, long SizeBytes);
+public sealed record AvatarUpload(Stream Content, string FileName, string ContentType, long SizeBytes)
+{
+    public const long MaximumBytes = 5 * 1024 * 1024;
+}
 
 /// <summary>Self-service for every role. Each call acts on the caller's own account only.</summary>
 public interface IMyAccountService
