@@ -156,7 +156,8 @@ export class ChatThreadComponent implements OnInit, OnChanges, OnDestroy, AfterV
     const chosen = Array.from(input.files ?? []);
     input.value = '';
     const tooLarge = chosen.map(f => fileTooLarge(f, uploadLimits.shared, this.i18n)).find(Boolean);
-    if (tooLarge) { this.error.set(tooLarge); return; }
+    this.error.set(tooLarge ?? '');
+    if (tooLarge) return;
     this.pending.update(files => [...files, ...chosen].slice(0, 10));
   }
 
