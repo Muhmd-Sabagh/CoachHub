@@ -152,6 +152,27 @@ public sealed partial class PlanPdfEndpointTests : IClassFixture<CoachHubApiFact
     private static partial Regex ColorInstruction();
 
     [Fact]
+    public async Task A_plan_with_an_Arabic_name_can_be_previewed()
+    {
+        await AuthenticateAsync();
+        // The name the app gives a copy when it runs in Arabic.
+        const string name = "Upper lower four days a week (نسخة)";
+        var diet = await PostAsync<DietPlanResponse>("/api/v1/diet-plans", new DietPlanInput(name, null, null, [],
+            [new(Guid.NewGuid(), "Day", null, 0, true, null, [new(Guid.NewGuid(), "Lunch", null, 0, null, [])], [])]));
+        var workout = await PostAsync<WorkoutPlanResponse>("/api/v1/workout-plans",
+            new WorkoutPlanInput(name, null, null, [], [new(Guid.NewGuid(), "Rest", null, null, null, 0, [])]));
+
+        foreach (var (kind, id) in new[] { ("diet", diet.Id), ("workout", workout.Id) })
+        {
+            var response = await _client.GetAsync($"/api/v1/{kind}-plans/{id}/pdf/preview?language=Arabic");
+            // The web server refuses a header with a line break or a letter outside ASCII; this test server doesn't.
+            var header = Assert.Single(response.Content.Headers.NonValidated["Content-Disposition"]);
+            Assert.All(header, character => Assert.InRange(character, ' ', '~'));
+            await AssertPdfAsync(response, "inline", "نسخة");
+        }
+    }
+
+    [Fact]
     public async Task Pdf_endpoints_reject_anonymous_access() =>
         Assert.Equal(HttpStatusCode.Unauthorized,
             (await _client.GetAsync($"/api/v1/diet-plans/{Guid.NewGuid()}/pdf/preview")).StatusCode);

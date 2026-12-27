@@ -54,6 +54,7 @@ Each version carries its own program dates (§4, §12). The old `DietPlanVersion
 ### Delivery
 - **Input.** `POST /plan-deliveries` takes `versionNumber` (blank = current) and, for diets, `variantId`. Workouts must not send one. The old `versionId` field is gone.
 - **Record.** `DeliveredPlan` records `RevisionId`, `RevisionNumber` and `VariantId`. Its snapshot includes the version, so the record of what the client received stays true when later versions appear.
+- **Message (2026-12-27).** A delivery by email or WhatsApp links to the client's own plan screen (`/app/nutrition` or `/app/training`), built from the configured app address, and says to sign in. The plan is never attached: that would leave health data in mailboxes.
 - **Validation.** The language is checked before any notification is queued.
 
 ### Angular (plans editor)

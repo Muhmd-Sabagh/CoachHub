@@ -228,6 +228,7 @@
   "notice.dietDelivery.body": { "en": "Your diet plan {0} is ready.", "ar": "نظامك الغذائي {0} جاهز." },
   "notice.workoutDelivery.title": { "en": "Your workout plan", "ar": "خطة تمارينك" },
   "notice.workoutDelivery.body": { "en": "Your workout plan {0} is ready.", "ar": "خطة تمارينك {0} جاهزة." },
+  "notice.planLink": { "en": "Sign in to open it:\n{0}", "ar": "سجّل الدخول لفتح الخطة:\n{0}" },
   "notice.yourClient": { "en": "your client", "ar": "عميلك" },
   "staff.import.1": { "en": "Supply between 1 and 5000 legacy food rows.", "ar": "أرسل من 1 إلى 5000 صف أطعمة قديمة." },
   "staff.import.2": { "en": "Supply between 1 and 5000 legacy exercise rows.", "ar": "أرسل من 1 إلى 5000 صف تمارين قديمة." },

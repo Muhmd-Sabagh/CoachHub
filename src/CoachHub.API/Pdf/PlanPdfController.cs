@@ -38,8 +38,10 @@ public sealed class PlanPdfController(PlanPdfService service) : ControllerBase
 
     private IActionResult Inline(GeneratedPlanPdf document)
     {
-        Response.Headers[HeaderNames.ContentDisposition] =
-            new ContentDisposition { Inline = true, FileName = document.FileName }.ToString();
+        // Encodes a name in any language on one line; System.Net.Mime folds it, and the server refuses the line break.
+        var disposition = new ContentDispositionHeaderValue("inline");
+        disposition.SetHttpFileName(document.FileName);
+        Response.Headers[HeaderNames.ContentDisposition] = disposition.ToString();
         return File(document.Content, MediaTypeNames.Application.Pdf, enableRangeProcessing: true);
     }
 

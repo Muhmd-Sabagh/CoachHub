@@ -4,6 +4,7 @@ using CoachHub.Application.Billing;
 using CoachHub.Application.Clients;
 using CoachHub.Application.Common.Models;
 using CoachHub.Application.Communications;
+using CoachHub.Application.Notifications;
 using CoachHub.Application.PlanDelivery;
 using CoachHub.Application.ReferenceData;
 using CoachHub.Application.WorkoutPlanning;
@@ -59,12 +60,14 @@ public sealed class RefusedChangeTests(CoachHubSqlApiFactory factory) : IClassFi
         await ReadAsync<DeliveredPlanResponse>(await coach.PostAsJsonAsync("/api/v1/plan-deliveries",
             new DeliveredPlanInput(client.Id, DeliveredPlanType.Workout, plan.Id, null, null, "ar", DeliveryChannel.Email, client.Email)));
 
-        // The announcement is in the language of the plan, not of the coach.
+        // The announcement is in the language of the plan, not of the coach, and links to the client's plan screen.
         using (var scope = factory.Services.CreateScope())
         {
+            var link = scope.ServiceProvider.GetRequiredService<IAppLinks>().Absolute("/app/training");
+            Assert.StartsWith("https://", link);
             var mail = await scope.ServiceProvider.GetRequiredService<CoachHubDbContext>().Set<Notification>().AsNoTracking()
                 .SingleAsync(x => x.Recipient == client.Email);
-            Assert.Equal(("خطة تمارينك", "خطة تمارينك القوة جاهزة."), (mail.Subject, mail.Body));
+            Assert.Equal(("خطة تمارينك", $"خطة تمارينك القوة جاهزة.\n\nسجّل الدخول لفتح الخطة:\n{link}"), (mail.Subject, mail.Body));
         }
         await ConflictAsync(await coach.DeleteAsync($"/api/v1/clients/{client.Id}"),
             "A client with invoices, renewals, delivered plans, or another coach's subscriptions cannot be deleted. Deactivate the client instead.");

@@ -4,13 +4,14 @@ using CoachHub.Application.Common;
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Localization;
 using CoachHub.Application.Communications;
+using CoachHub.Application.Notifications;
 using CoachHub.Domain.Communications;
 using CoachHub.Domain.PlanDelivery;
 
 namespace CoachHub.Application.PlanDelivery;
 
 public sealed class PlanDeliveryService(IPlanDeliveryRepository repository, IClientRepository clients, NotificationService notifications,
-    ITransactionRunner transactions, TimeProvider timeProvider)
+    IAppLinks links, ITransactionRunner transactions, TimeProvider timeProvider)
 {
     public async Task<IReadOnlyList<DeliveredPlanResponse>> ListAsync(Guid clientId, CancellationToken token) => (await repository.ListAsync(clientId, token)).Select(Map).ToArray();
     public async Task<DeliveredPlanResponse> DeliverAsync(DeliveredPlanInput input, CancellationToken token)
@@ -50,11 +51,17 @@ public sealed class PlanDeliveryService(IPlanDeliveryRepository repository, ICli
         return Map(delivery!);
     }
 
-    /// <summary>The message is in the language of the plan that is sent, not of the coach who sends it.</summary>
-    private static (string Title, string Body) Announcement(DeliveredPlanType type, string plan, string language) =>
-        type == DeliveredPlanType.Diet
-            ? (Messages.Text("notice.dietDelivery.title", language), Messages.Text("notice.dietDelivery.body", language, plan))
-            : (Messages.Text("notice.workoutDelivery.title", language), Messages.Text("notice.workoutDelivery.body", language, plan));
+    /// <summary>
+    /// The message is in the language of the plan that is sent, not of the coach who sends it. It links to the client's
+    /// own plan screen and never carries the plan itself, which would leave health data in mailboxes.
+    /// </summary>
+    private (string Title, string Body) Announcement(DeliveredPlanType type, string plan, string language)
+    {
+        var (code, path) = type == DeliveredPlanType.Diet ? ("notice.dietDelivery", "/app/nutrition") : ("notice.workoutDelivery", "/app/training");
+        var body = Messages.Text(code + ".body", language, plan);
+        return (Messages.Text(code + ".title", language),
+            links.Absolute(path) is { } link ? $"{body}\n\n{Messages.Text("notice.planLink", language, link)}" : body);
+    }
 
     private static DeliveredPlanResponse Map(DeliveredPlan x) => new(x.Id, x.ClientId, x.PlanType, x.PlanId, x.RevisionId, x.RevisionNumber, x.VariantId,
         x.PlanNameSnapshot, x.Language, x.Channel, x.NotificationId, x.DeliveredAt);
