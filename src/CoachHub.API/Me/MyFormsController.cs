@@ -1,3 +1,4 @@
+using CoachHub.API.Media;
 using CoachHub.Domain.Settings;
 using System.Security.Claims;
 using CoachHub.API.Auth;
@@ -35,7 +36,7 @@ public sealed class MyFormsController(FormSubmissionService forms, MediaService 
 
     /// <summary>A photo or file for a media answer; it belongs to the client.</summary>
     [HttpPost("media")]
-    [RequestSizeLimit(MediaService.MaximumFileSizeBytes)]
+    [UploadLimit(MediaService.MaximumFileSizeBytes)]
     public async Task<ActionResult<MediaMetadata>> UploadMedia([FromForm] IFormFile file, CancellationToken token)
     {
         var owner = await forms.UploadOwnerAsync(ClientId(), User.RequiredUserId(), token);

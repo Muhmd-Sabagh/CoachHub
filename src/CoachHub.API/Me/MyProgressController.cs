@@ -1,3 +1,4 @@
+using CoachHub.API.Media;
 using CoachHub.Domain.Settings;
 using System.Security.Claims;
 using CoachHub.API.Auth;
@@ -129,7 +130,7 @@ public sealed class MyProgressController(ProgressService progress, ProgressDashb
 
     /// <summary>Uploads a progress photo; the image opens through <c>/media/{mediaId}</c> for the client and their coach only.</summary>
     [HttpPost("photos")]
-    [RequestSizeLimit(MediaService.MaximumFileSizeBytes)]
+    [UploadLimit(MediaService.MaximumFileSizeBytes)]
     public async Task<ActionResult<ProgressPhotoResponse>> AddPhoto(
         [FromForm] IFormFile file, [FromForm] DateOnly date, [FromForm] PhotoPose pose, [FromForm] string? label,
         [FromForm] string? notes, CancellationToken token)

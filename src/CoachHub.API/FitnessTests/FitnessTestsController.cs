@@ -1,4 +1,5 @@
 using CoachHub.API.Common.Routing;
+using CoachHub.API.Media;
 using CoachHub.Application.Auth;
 using CoachHub.Application.Common.Models;
 using CoachHub.Application.FitnessTests;
@@ -45,7 +46,7 @@ public sealed class FitnessTestsController(TestDefinitionService tests) : Contro
 
     /// <summary>Uploads the test's video (MP4, WebM or MOV, up to 50 MB), replacing the previous one.</summary>
     [HttpPut("{id:guid}/video")]
-    [RequestSizeLimit(MediaService.MaximumSharedFileSizeBytes)]
+    [UploadLimit(MediaService.MaximumSharedFileSizeBytes)]
     public async Task<TestDefinitionResponse> SetVideo(Guid id, [FromForm] IFormFile file, CancellationToken token)
     {
         await using var content = file.OpenReadStream();

@@ -22,7 +22,7 @@ public sealed class MediaController(MediaService mediaService, SubscriptionAcces
 {
     [HttpPost]
     [Authorize(Policy = AuthPolicies.AdminOnly)]
-    [RequestSizeLimit(MediaService.MaximumFileSizeBytes)]
+    [UploadLimit(MediaService.MaximumFileSizeBytes)]
     [ProducesResponseType<MediaMetadata>(StatusCodes.Status201Created)]
     public async Task<ActionResult<MediaMetadata>> Upload(
         [FromForm] IFormFile file,

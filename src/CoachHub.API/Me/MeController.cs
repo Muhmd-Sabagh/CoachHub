@@ -1,5 +1,6 @@
 using CoachHub.API.Auth;
 using CoachHub.API.Common.Routing;
+using CoachHub.API.Media;
 using CoachHub.Application.Auth;
 using CoachHub.Application.Auth.Sessions;
 using CoachHub.Application.Media;
@@ -35,7 +36,7 @@ public sealed class MeController(IMyAccountService account, SessionService sessi
     }
 
     [HttpPut("avatar")]
-    [RequestSizeLimit(MediaService.MaximumFileSizeBytes)]
+    [UploadLimit(MediaService.MaximumFileSizeBytes)]
     public async Task<ActionResult<MediaMetadata>> SetAvatar([FromForm] IFormFile file, CancellationToken token)
     {
         await using var content = file.OpenReadStream();

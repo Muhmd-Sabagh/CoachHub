@@ -1,5 +1,6 @@
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Infrastructure.Media;
+using Microsoft.AspNetCore.Http;
 using SkiaSharp;
 
 namespace CoachHub.IntegrationTests.Media;
@@ -42,6 +43,19 @@ public sealed class SkiaImageProcessorTests
     {
         var exception = await Assert.ThrowsAsync<ValidationException>(() =>
             _processor.ProcessAsync(new MemoryStream([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0]), "image/png", default));
+
+        Assert.Equal("The image could not be read.", Assert.Single(exception.Errors["file"]));
+    }
+
+    [Fact]
+    public async Task A_damaged_jpeg_is_refused_like_any_unreadable_image()
+    {
+        // A segment that says it is longer than the file.
+        byte[] bytes = [0xFF, 0xD8, 0xFF, 0xE1, 0xFF, 0xFF, .. new byte[200]];
+        // As uploaded: this stream does not allow a position past its end.
+        await using var upload = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "photo.jpg").OpenReadStream();
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(() => _processor.ProcessAsync(upload, "image/jpeg", default));
 
         Assert.Equal("The image could not be read.", Assert.Single(exception.Errors["file"]));
     }

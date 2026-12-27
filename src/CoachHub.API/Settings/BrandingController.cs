@@ -1,4 +1,5 @@
 using CoachHub.API.Common.Routing;
+using CoachHub.API.Media;
 using CoachHub.Application.Auth;
 using CoachHub.Application.Media;
 using CoachHub.Application.Settings;
@@ -58,7 +59,7 @@ public sealed class BrandingController(BrandingService branding) : ControllerBas
 
     [HttpPut("platform/images/{image}")]
     [Authorize(Policy = AuthPolicies.AdminOnly)]
-    [RequestSizeLimit(MediaService.MaximumFileSizeBytes)]
+    [UploadLimit(MediaService.MaximumFileSizeBytes)]
     public async Task<BrandResponse> SetPlatformImage(BrandImage image, [FromForm] IFormFile file, CancellationToken cancellationToken)
     {
         await using var content = file.OpenReadStream();
@@ -89,7 +90,7 @@ public sealed class BrandingController(BrandingService branding) : ControllerBas
 
     [HttpPut("coach/images/{image}")]
     [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
-    [RequestSizeLimit(MediaService.MaximumFileSizeBytes)]
+    [UploadLimit(MediaService.MaximumFileSizeBytes)]
     public async Task<BrandResponse> SetCoachImage(
         BrandImage image, [FromQuery] Guid? coachId, [FromForm] IFormFile file, CancellationToken cancellationToken)
     {

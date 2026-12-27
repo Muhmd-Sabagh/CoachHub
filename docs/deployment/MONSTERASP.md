@@ -116,14 +116,16 @@ Ask people who had the app open to reload the page.
 - **Large files** pass through temporary files on disk, not memory.
 - **Memory.** The site restarts when it reaches 512 MB. `web.config` therefore caps the .NET heap at 256 MB, and images are processed one at a time, up to 50 megapixels (25 for progressive JPEG).
 
-  | Load, on the published package | Peak memory |
+  | Load, on the published package | Peak private memory |
   | --- | --- |
   | 30 people browsing at once | 138 MB |
   | and PDF reports, and photo uploads (12 MP) | 248 MB |
   | and four people downloading a 50 MB video | 274 MB |
   | and the largest image (50 MP PNG) | 444 MB |
 
-  Measured on Linux with SQL Server 2025, 2026-12-27. Without the changes, the largest image (100 MP PNG) alone needed 784 MB. Windows counts memory a little differently, so watch the **Resource** page's peak on staging (**confirm on staging**). If it passes 400 MB in normal use, add 512 MB and raise `DOTNET_GCHeapHardLimit` in `web.config`.
+  Measured on Linux with SQL Server 2025, 2026-12-27. Without the changes, the largest image (100 MP PNG) alone needed 784 MB. In a second test, by QA, eight 50 MP images sent at once peaked at 320 MB of private memory, but at 636 MB of **total** memory: about 180 MB of the total is program files mapped from disk.
+
+  The host's help calls its limit "private bytes", which is the lower figure. **Confirm on staging** which one it counts: send eight 50 MP PNG images at once and compare the **Resource** page with these figures. If it counts the total, or if normal use passes 400 MB, take the 1 GB option ($1 a month more) and raise `DOTNET_GCHeapHardLimit` in `web.config`.
 
 ## Confirm on staging
 
@@ -137,7 +139,7 @@ Ask people who had the app open to reload the page.
 - [ ] A plan and a report open as PDF, in English and Arabic.
 - [ ] `https://<site>/appsettings.json` and `https://<site>/web.config` answer 404.
 - [ ] "Always running" is confirmed by support: a scheduled email goes out after a night without visitors.
-- [ ] Peak memory during the manual pass: ______ MB.
+- [ ] Memory: the host counts private or total memory: ______. Peak with eight 50 MP images at once: ______ MB, and the site did not restart. Peak during the manual pass: ______ MB.
 - [ ] A backup was restored on staging.
 
 ## Sources

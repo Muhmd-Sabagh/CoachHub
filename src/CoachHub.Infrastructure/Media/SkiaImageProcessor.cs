@@ -101,7 +101,8 @@ public sealed class SkiaImageProcessor : IImageProcessor
             if (next < 0 || next is 0xD9 or 0xDA || (next is >= 0xC0 and <= 0xCF && next is not (0xC4 or 0xC8 or 0xCC))) return false;
             if (next is 0x00 or 0x01 or >= 0xD0 and <= 0xD8) continue; // no length follows
             var length = (content.ReadByte() << 8) | content.ReadByte();
-            if (length < 2) return false;
+            // A damaged length may point past the end, where an uploaded file's stream refuses to go.
+            if (length < 2 || content.Position + length - 2 >= content.Length) return false;
             content.Position += length - 2;
         }
     }

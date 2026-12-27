@@ -179,6 +179,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 - **Media and videos (P20)** — see `docs/product/phases/P20_COMPLETION.md`.
   - Every JPEG, PNG and WebP upload goes through `IImageProcessor` (`SkiaImageProcessor`): metadata stripped, orientation applied, longest side capped. Never store an image around `MediaService`.
   - Exercise and test videos use `CatalogVideos` and the `Video` upload policy: platform entries get platform media, a coach's entries the coach's library. Remove the old file when replacing or deleting; `MediaRepository` refuses to delete a video in use.
+  - Every action that takes a file declares `[UploadLimit(...)]`, never `RequestSizeLimit`: it leaves room for the form and answers in the reader's language.
   - Uploaded media plays through `app-media-video` (fetched with the session; `/media` needs the token).
   - Check-in lists search by client name, form and dates on the server (`CheckInQuery`); the progress dashboard and reports include `Training.Tests` from `FitnessTestService.SummaryAsync`.
 - **Localisation (P19)** — see `docs/product/phases/P19_LOCALISATION.md` and the terms in `docs/design/ARABIC_GLOSSARY.md`.
