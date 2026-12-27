@@ -21,6 +21,9 @@ public sealed class GlobalExceptionHandlerTests(CoachHubApiFactory factory) : IC
         Assert.Equal(StatusCodes.Status499ClientClosedRequest, (await HandleAsync(error, left: true)).Response.StatusCode);
         Assert.Equal(StatusCodes.Status499ClientClosedRequest,
             (await HandleAsync(new InvalidOperationException("A transient failure.", error), left: true)).Response.StatusCode);
+        // What SqlClient throws when the caller leaves before the query is sent.
+        Assert.Equal(StatusCodes.Status499ClientClosedRequest,
+            (await HandleAsync(new InvalidOperationException("Operation cancelled by user."), left: true)).Response.StatusCode);
         Assert.DoesNotContain(_log.Levels, level => level >= LogLevel.Warning);
     }
 

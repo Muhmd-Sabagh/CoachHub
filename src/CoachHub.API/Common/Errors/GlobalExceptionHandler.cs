@@ -77,5 +77,8 @@ public sealed class GlobalExceptionHandler(
     }
 
     private static bool StoppedByCancellation(Exception exception) =>
-        exception is OperationCanceledException || exception.GetBaseException() is OperationCanceledException or DbException;
+        exception is OperationCanceledException || exception.GetBaseException() is OperationCanceledException or DbException
+            // SqlClient throws this instead when the cancellation arrives before the query is sent. Only the text tells
+            // it from a bug of the same type.
+            or InvalidOperationException { Message: "Operation cancelled by user." };
 }
