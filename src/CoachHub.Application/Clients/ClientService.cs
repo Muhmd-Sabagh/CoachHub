@@ -39,8 +39,7 @@ public sealed class ClientService(
             Map(client, today),
             client.Subscriptions
                 .OrderByDescending(subscription => subscription.StartDate)
-                .Select(subscription => SubscriptionService.Map(subscription, today,
-                    payments.GetValueOrDefault(subscription.Id, SubscriptionPaymentStatus.NoInvoice)))
+                .Select(subscription => SubscriptionService.Map(subscription, today, payments[subscription.Id]))
                 .ToArray(),
             await accounts.GetAsync(client.Id, cancellationToken));
     }

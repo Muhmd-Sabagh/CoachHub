@@ -408,6 +408,9 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int?>("BilledPeriod")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uniqueidentifier");
 
@@ -460,6 +463,11 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.HasIndex("CoachId", "Number")
                         .IsUnique()
                         .HasDatabaseName("IX_Invoices_CoachId_Number");
+
+                    b.HasIndex("SubscriptionId", "BilledPeriod")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Invoices_SubscriptionId_BilledPeriod")
+                        .HasFilter("[SubscriptionId] IS NOT NULL AND [BilledPeriod] IS NOT NULL AND [Status] <> N'Voided' AND [Status] <> N'Refunded'");
 
                     b.ToTable("Invoices", (string)null);
                 });
@@ -1488,6 +1496,9 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("AssignedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<Guid?>("ClientId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1548,6 +1559,9 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ActivatedAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<DateTimeOffset?>("ArchivedAt")
                         .HasColumnType("datetimeoffset");
@@ -3942,6 +3956,9 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("AssignedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<Guid?>("ClientId")
                         .HasColumnType("uniqueidentifier");
 
@@ -4002,6 +4019,9 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ActivatedAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<DateTimeOffset?>("ArchivedAt")
                         .HasColumnType("datetimeoffset");

@@ -58,7 +58,7 @@ public sealed class DietPlanService(
         await ValidateClientAsync(existing.Plan.CoachId, input.ClientId, cancellationToken);
         TryDomain(() =>
         {
-            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId);
+            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId, timeProvider.GetUtcNow());
             existing.Revision.Update(input.Status, input.StartDate, input.EndDate, timeProvider.GetUtcNow());
             existing.Revision.SetTargets(input.Targets ?? DietTargets.None);
         });
@@ -84,7 +84,7 @@ public sealed class DietPlanService(
         DietPlanRevision? next = null;
         TryDomain(() =>
         {
-            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId);
+            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId, now);
             next = DietPlanRevision.Create(existing.Plan.Id, existing.Revision.VersionNumber + 1,
                 input.Status, input.StartDate, input.EndDate, currentUser.UserId, now);
             next.SetTargets(input.Targets ?? DietTargets.None);
@@ -100,13 +100,17 @@ public sealed class DietPlanService(
         return await MapAsync(aggregate, cancellationToken);
     }
 
-    /// <summary>Duplicates the current version into a new plan (§12), which starts at version 1.</summary>
+    /// <summary>Duplicates the current version into a new draft plan (§12), which starts at version 1.</summary>
     public async Task<DietPlanResponse> CopyAsync(
         Guid id, CopyDietPlanInput input, CancellationToken cancellationToken)
     {
         var source = await RequiredAsync(id, null, false, cancellationToken);
         await ValidateClientAsync(source.Plan.CoachId, input.ClientId, cancellationToken);
-        var content = ToInput(source) with { NameEn = input.NameEn, NameAr = input.NameAr, ClientId = input.ClientId };
+        var content = ToInput(source) with
+        {
+            NameEn = input.NameEn, NameAr = input.NameAr, ClientId = input.ClientId,
+            Status = PlanRevisionStatus.Draft, StartDate = input.StartDate, EndDate = input.EndDate
+        };
         return await CreateForCoachAsync(source.Plan.CoachId, WithNewIdentifiers(content, out _), cancellationToken);
     }
 
@@ -115,7 +119,7 @@ public sealed class DietPlanService(
     {
         var aggregate = await RequiredAsync(id, null, true, cancellationToken);
         await ValidateClientAsync(aggregate.Plan.CoachId, clientId, cancellationToken);
-        TryDomain(() => aggregate.Plan.Assign(clientId));
+        TryDomain(() => aggregate.Plan.Assign(clientId, timeProvider.GetUtcNow()));
         await repository.SaveChangesAsync(cancellationToken);
         return await MapAsync(aggregate, cancellationToken);
     }
@@ -410,7 +414,8 @@ public sealed class DietPlanService(
             aggregate.Plan.ClientId, aggregate.Plan.CreatedAt,
             PlanRevisions.Info(aggregate.Revision, authors), aggregate.CurrentVersionNumber, aggregate.Revision.Targets,
             aggregate.Notes.OrderBy(x => x.Order).Select(x => new DietPlanNoteResponse(x.Id, x.Text, x.Order, x.IsActive)).ToArray(),
-            variants, NutritionCalculator.Round(variants.Aggregate(NutritionTotals.Zero, (sum, variant) => sum + variant.Totals)));
+            // Variants are alternatives for a day, so they are never added up: the first is the plan's main day.
+            variants, variants.Length > 0 ? variants[0].Totals : NutritionTotals.Zero);
     }
 
     /// <summary>The planned figures of a version, with the plan coach's replacement rule (§7, §49).</summary>

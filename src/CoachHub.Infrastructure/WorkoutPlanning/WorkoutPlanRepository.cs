@@ -1,5 +1,6 @@
 using CoachHub.Application.WorkoutPlanning;
 using CoachHub.Domain.Clients;
+using CoachHub.Domain.Common;
 using CoachHub.Domain.Training;
 using CoachHub.Domain.WorkoutPlanning;
 using CoachHub.Infrastructure.Persistence;
@@ -49,42 +50,40 @@ public sealed class WorkoutPlanRepository(CoachHubDbContext dbContext) : IWorkou
         dbContext.Set<Client>().Where(x => x.Id == clientId).Select(x => (Guid?)x.CoachId)
             .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task AddAsync(WorkoutPlanAggregate aggregate, CancellationToken cancellationToken)
-    {
-        dbContext.Add(aggregate.Plan); dbContext.Add(aggregate.Revision); AddContent(aggregate);
-        await dbContext.SaveChangesAsync(cancellationToken);
-    }
+    public Task AddAsync(WorkoutPlanAggregate aggregate, CancellationToken cancellationToken) =>
+        PlanContentLock.RunAsync(dbContext, PlanKind.Workout, deletes: false, async () =>
+        {
+            dbContext.Add(aggregate.Plan); dbContext.Add(aggregate.Revision); AddContent(aggregate);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
 
-    public async Task ReplaceContentAsync(WorkoutPlanAggregate aggregate, CancellationToken cancellationToken)
-    {
-        await using var transaction = dbContext.Database.IsRelational()
-            ? await dbContext.Database.BeginTransactionAsync(cancellationToken) : null;
-        RemoveContent([aggregate.Revision.Id]);
-        await dbContext.SaveChangesAsync(cancellationToken);
-        dbContext.ChangeTracker.Clear(); AddContent(aggregate); await dbContext.SaveChangesAsync(cancellationToken);
-        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
-    }
+    public Task ReplaceContentAsync(WorkoutPlanAggregate aggregate, CancellationToken cancellationToken) =>
+        PlanContentLock.RunAsync(dbContext, PlanKind.Workout, deletes: true, async () =>
+        {
+            RemoveContent([aggregate.Revision.Id]);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            dbContext.ChangeTracker.Clear(); AddContent(aggregate); await dbContext.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
 
-    public async Task AddRevisionAsync(WorkoutPlanAggregate next, CancellationToken cancellationToken)
-    {
-        await using var transaction = dbContext.Database.IsRelational()
-            ? await dbContext.Database.BeginTransactionAsync(cancellationToken) : null;
-        // Archive the previous version first: only one version per plan may be current.
-        await PlanAuthors.SaveVersionAsync(dbContext, cancellationToken);
-        dbContext.Add(next.Revision); AddContent(next);
-        await PlanAuthors.SaveVersionAsync(dbContext, cancellationToken);
-        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
-    }
+    public Task AddRevisionAsync(WorkoutPlanAggregate next, CancellationToken cancellationToken) =>
+        PlanContentLock.RunAsync(dbContext, PlanKind.Workout, deletes: false, async () =>
+        {
+            // Archive the previous version first: only one version per plan may be current.
+            await PlanAuthors.SaveVersionAsync(dbContext, cancellationToken);
+            dbContext.Add(next.Revision); AddContent(next);
+            await PlanAuthors.SaveVersionAsync(dbContext, cancellationToken);
+        }, cancellationToken);
 
-    public async Task DeleteAsync(Guid planId, CancellationToken cancellationToken)
-    {
-        var revisionIds = await dbContext.Set<WorkoutPlanRevision>().Where(x => x.PlanId == planId)
-            .Select(x => x.Id).ToArrayAsync(cancellationToken);
-        RemoveContent(revisionIds);
-        dbContext.RemoveRange(dbContext.Set<WorkoutPlanRevision>().Where(x => x.PlanId == planId));
-        dbContext.RemoveRange(dbContext.Set<WorkoutPlan>().Where(x => x.Id == planId));
-        await dbContext.SaveChangesAsync(cancellationToken);
-    }
+    public Task DeleteAsync(Guid planId, CancellationToken cancellationToken) =>
+        PlanContentLock.RunAsync(dbContext, PlanKind.Workout, deletes: true, async () =>
+        {
+            var revisionIds = await dbContext.Set<WorkoutPlanRevision>().Where(x => x.PlanId == planId)
+                .Select(x => x.Id).ToArrayAsync(cancellationToken);
+            RemoveContent(revisionIds);
+            dbContext.RemoveRange(dbContext.Set<WorkoutPlanRevision>().Where(x => x.PlanId == planId));
+            dbContext.RemoveRange(dbContext.Set<WorkoutPlan>().Where(x => x.Id == planId));
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
     public Task SaveChangesAsync(CancellationToken cancellationToken) => dbContext.SaveChangesAsync(cancellationToken);
     private IQueryable<T> Query<T>(bool tracking) where T : class => tracking ? dbContext.Set<T>() : dbContext.Set<T>().AsNoTracking();
     private void RemoveContent(Guid[] revisionIds)

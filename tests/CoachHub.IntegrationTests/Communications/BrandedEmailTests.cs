@@ -33,4 +33,20 @@ public sealed class BrandedEmailTests
         Assert.DoesNotContain("url(x)", html);
         Assert.Contains("#465fff", html);
     }
+
+    [Fact]
+    public void Each_text_is_laid_out_in_the_direction_of_its_language()
+    {
+        var arabic = Render("حدد كلمة المرور", "مرحبًا Ahmed،\nافتح هذا الرابط: https://app.example.test/reset-password?email=a%40b.test&token=" + new string('x', 200));
+        Assert.Contains("<table role=\"presentation\" dir=\"rtl\"", arabic);
+        Assert.Contains("<h1 dir=\"rtl\" align=\"right\"", arabic);
+        Assert.Contains("<p dir=\"ltr\" align=\"left\" style=\"margin:0 0 16px;color:#475467\">Hello from Coach A", arabic);
+
+        var english = Render("Your plan", "Hello أحمد, your new plan is ready.");
+        Assert.Contains("<table role=\"presentation\" dir=\"ltr\"", english);
+        Assert.DoesNotContain("rtl", english);
+
+        static string Render(string subject, string body) => BrandedEmail.Render(new OutgoingMessage("client@example.test", subject, body,
+            new MessageBranding("Coach A", "Coach A", "#aa0000", "Hello from Coach A", null))).Html;
+    }
 }

@@ -159,6 +159,13 @@ public sealed class SubscriptionAccessEndpointTests(CoachHubSqlApiFactory factor
             await RunPassAsync();
             var paid = await CurrentAsync(debtorId);
             Assert.Equal((SubscriptionStatus.Active, false), (paid.Status, paid.SuspendedForOverdueInvoice));
+
+            // A renewal nobody invoiced shows as not paid, but only an overdue invoice suspends.
+            await ReadAsync<SubscriptionResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/clients/{debtorId}/subscriptions/{debt.Id}/renewals",
+                new SubscriptionRenewalInput(1, 100, s.CurrencyId, null)));
+            await RunPassAsync();
+            var renewed = await CurrentAsync(debtorId);
+            Assert.Equal((SubscriptionStatus.Active, SubscriptionPaymentStatus.PartiallyPaid), (renewed.Status, renewed.PaymentStatus));
         }
         finally
         {
@@ -208,9 +215,16 @@ public sealed class SubscriptionAccessEndpointTests(CoachHubSqlApiFactory factor
         Assert.Equal(("غير متاح مع اشتراكك الحالي", "انتهى اشتراكك، لذلك أصبح قسم التقدم للقراءة فقط: يبقى سجلك ظاهرًا، لكن لا يمكن إضافة جديد."),
             (arabicProblem.Title, arabicProblem.Detail));
         Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync("/api/v1/me/chat")).StatusCode);
+        // The chat stays open by default, so the client can ask about renewing.
+        Assert.Equal([ClientFeature.Chat], access.Features.Where(x => x.Access == FeatureAccess.Full).Select(x => x.Feature));
+        (await portal.PostAsJsonAsync("/api/v1/me/chat/messages", new ChatSendInput("How do I renew?"))).EnsureSuccessStatusCode();
+        // The Administrator can still make it read-only.
+        await ReadAsync<SubscriptionSettingsResponse>(await admin.PutAsJsonAsync("/api/v1/settings/subscriptions",
+            new SubscriptionSettingsInput([1, 3, 6, 12], [new(SubscriptionStatus.Expired, ClientFeature.Chat, FeatureAccess.ReadOnly)])));
         Assert.Equal(HttpStatusCode.Forbidden, (await portal.PostAsJsonAsync("/api/v1/me/chat/messages", new ChatSendInput("Hello?"))).StatusCode);
         // Read-only still opens the chat's files.
         Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync($"/api/v1/media/{photo.Id}")).StatusCode);
+        await ReadAsync<SubscriptionSettingsResponse>(await admin.PutAsJsonAsync("/api/v1/settings/subscriptions", new SubscriptionSettingsInput([1, 3, 6, 12], [])));
         // The account and notifications are never restricted.
         Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync("/api/v1/inbox/unread-count")).StatusCode);
 

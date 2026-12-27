@@ -1,13 +1,18 @@
 using CoachHub.Domain.Billing;
+using CoachHub.Domain.Clients;
 
 namespace CoachHub.Application.Billing;
 
-public sealed record InvoiceInput(Guid ClientId, Guid? SubscriptionId, Guid CurrencyId, decimal Total, DateTimeOffset? DueAt);
+/// <param name="BilledPeriod">
+/// The period of the subscription to bill: 0 for the original sale, else the renewal's sequence number. Left out, the
+/// oldest period without an invoice is billed.
+/// </param>
+public sealed record InvoiceInput(Guid ClientId, Guid? SubscriptionId, Guid CurrencyId, decimal Total, DateTimeOffset? DueAt, int? BilledPeriod = null);
 public sealed record PaymentInput(Guid? PaymentAccountId, decimal Amount, string? Reference);
 public sealed record RefundInput(decimal Amount, string Reason);
 public sealed record RefundResponse(Guid Id, decimal Amount, string Reason, DateTimeOffset RecordedAt);
 public sealed record PaymentResponse(Guid Id, Guid? PaymentAccountId, decimal Amount, PaymentStatus Status, string? Reference, DateTimeOffset RecordedAt, IReadOnlyList<RefundResponse> Refunds);
-public sealed record InvoiceResponse(Guid Id, Guid ClientId, Guid? SubscriptionId, string Number, Guid CurrencyId, string CurrencyCode, decimal Total, decimal Paid, decimal Balance, InvoiceStatus Status, DateTimeOffset IssuedAt, DateTimeOffset? DueAt, IReadOnlyList<PaymentResponse> Payments);
+public sealed record InvoiceResponse(Guid Id, Guid ClientId, Guid? SubscriptionId, string Number, Guid CurrencyId, string CurrencyCode, decimal Total, decimal Paid, decimal Balance, InvoiceStatus Status, DateTimeOffset IssuedAt, DateTimeOffset? DueAt, IReadOnlyList<PaymentResponse> Payments, int? BilledPeriod = null);
 
 public interface IBillingRepository
 {
@@ -15,6 +20,7 @@ public interface IBillingRepository
     Task<Invoice?> FindInvoiceAsync(Guid id, CancellationToken token);
     Task<Payment?> FindPaymentAsync(Guid id, CancellationToken token);
     Task AddInvoiceAsync(Invoice invoice, CancellationToken token);
+    Task<IReadOnlyList<SubscriptionInvoice>> SubscriptionInvoicesAsync(Guid subscriptionId, CancellationToken token);
     /// <summary>Saves the payment and the invoice it changed together.</summary>
     Task AddPaymentAsync(Payment payment, CancellationToken token);
     Task SaveAsync(CancellationToken token);

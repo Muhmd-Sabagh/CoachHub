@@ -33,6 +33,11 @@ public sealed class Subscription : Entity, ITenantOwned
     public bool SuspendedForOverdueInvoice { get; private set; }
     public IReadOnlyCollection<SubscriptionRenewal> Renewals => _renewals;
 
+    /// <summary>What was sold: the original sale and each recorded renewal. A typed renewal count adds no period.</summary>
+    public IReadOnlyList<SubscriptionPeriod> Periods =>
+        [new(SubscriptionPeriod.OriginalSale, Price, null),
+         .. _renewals.OrderBy(x => x.SequenceNumber).Select(x => new SubscriptionPeriod(x.SequenceNumber, x.Price, x.RecordedAt))];
+
     public const int MaximumReasonLength = 500;
 
     public static Subscription Create(

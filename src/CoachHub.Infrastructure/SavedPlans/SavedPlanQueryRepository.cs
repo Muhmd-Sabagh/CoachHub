@@ -22,13 +22,16 @@ public sealed class SavedPlanQueryRepository(CoachHubDbContext dbContext) : ISav
         // Rows convert their unit to base units (P7). Foods stay tenant-filtered here: IgnoreQueryFilters would
         // lift the filters of the whole query, plans included. This query filters and sorts; the page's totals are
         // then recomputed from a standalone read that includes a previous coach's foods (P22, PageDietTotalsAsync).
-        // A meal with options (P8) counts its first option, like the plan's own totals.
+        // A meal with options (P8) counts its first option and a plan its first variant, like the plan's own totals.
         var dietTotals =
             from revision in currentDiets
             join row in dbContext.Set<MealFoodItem>() on revision.Id equals row.RevisionId
             where row.MealOptionId == null || row.MealOptionId == dbContext.Set<MealOption>()
                 .Where(option => option.MealId == row.MealId).OrderBy(option => option.Order)
                 .Select(option => (Guid?)option.Id).FirstOrDefault()
+            where dbContext.Set<Meal>().Any(meal => meal.Id == row.MealId && meal.DietPlanVariantId == dbContext.Set<DietPlanVariant>()
+                .Where(variant => variant.RevisionId == revision.Id).OrderBy(variant => variant.Order)
+                .Select(variant => variant.Id).FirstOrDefault())
             join food in dbContext.Set<FoodItem>() on row.FoodItemId equals food.Id
             join unitValue in dbContext.Set<FoodUnit>() on row.FoodUnitId equals (Guid?)unitValue.Id into units
             from unit in units.DefaultIfEmpty()
@@ -119,6 +122,9 @@ public sealed class SavedPlanQueryRepository(CoachHubDbContext dbContext) : ISav
             where row.MealOptionId == null || row.MealOptionId == dbContext.Set<MealOption>()
                 .Where(option => option.MealId == row.MealId).OrderBy(option => option.Order)
                 .Select(option => (Guid?)option.Id).FirstOrDefault()
+            where dbContext.Set<Meal>().Any(meal => meal.Id == row.MealId && meal.DietPlanVariantId == dbContext.Set<DietPlanVariant>()
+                .Where(variant => variant.RevisionId == revision.Id).OrderBy(variant => variant.Order)
+                .Select(variant => variant.Id).FirstOrDefault())
             select new { revision.PlanId, row.FoodItemId, row.FoodUnitId, row.Quantity })
             .AsNoTracking().ToArrayAsync(cancellationToken);
         var foodIds = rows.Select(x => x.FoodItemId).Distinct().ToArray();
@@ -178,8 +184,8 @@ public sealed class SavedPlanQueryRepository(CoachHubDbContext dbContext) : ISav
 
     private static IQueryable<SavedPlanRow> ApplyFilters(IQueryable<SavedPlanRow> rows, SavedPlanQuery query)
     {
-        if (query.PlanName is not null) rows = rows.Where(x => x.NameEn.Contains(query.PlanName) || (x.NameAr != null && x.NameAr.Contains(query.PlanName)));
-        if (query.ClientName is not null) rows = rows.Where(x => x.ClientName != null && x.ClientName.Contains(query.ClientName));
+        if (query.PlanName is not null) rows = rows.Where(x => SearchText.Fold(x.NameEn).Contains(SearchText.Fold(query.PlanName)) || (x.NameAr != null && SearchText.Fold(x.NameAr).Contains(SearchText.Fold(query.PlanName))));
+        if (query.ClientName is not null) rows = rows.Where(x => x.ClientName != null && SearchText.Fold(x.ClientName).Contains(SearchText.Fold(query.ClientName)));
         if (query.ClientId.HasValue) rows = rows.Where(x => x.ClientId == query.ClientId.Value);
         if (query.CreatedFrom.HasValue) rows = rows.Where(x => x.CreatedAt >= query.CreatedFrom.Value);
         if (query.CreatedTo.HasValue) rows = rows.Where(x => x.CreatedAt <= query.CreatedTo.Value);

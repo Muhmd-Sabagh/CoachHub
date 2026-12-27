@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using CoachHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +30,12 @@ public sealed partial class DeploymentScriptTests : IAsyncLifetime
     public async Task The_script_builds_an_empty_database_and_can_run_again()
     {
         await using var context = _database.CreateContext();
+        // As in a database created by hand.
+        await context.Database.ExecuteSqlRawAsync("ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT OFF WITH ROLLBACK IMMEDIATE");
         await RunScriptAsync(context);
+        Assert.True(await context.Database.SqlQueryRaw<bool>(
+            "SELECT [is_read_committed_snapshot_on] AS [Value] FROM sys.databases WHERE [database_id] = DB_ID()").SingleAsync());
+        Assert.Equal(3, await context.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM [Roles]").SingleAsync());
         Assert.Empty(await context.Database.GetPendingMigrationsAsync());
         await RunScriptAsync(context);
         Assert.Equal(context.Database.GetMigrations(), await context.Database.GetAppliedMigrationsAsync());
@@ -52,6 +59,60 @@ public sealed partial class DeploymentScriptTests : IAsyncLifetime
         // The amounts are untouched and every invoice has the version that guards its payments.
         Assert.Equal(["INV-1: 100.00 40.00 PartiallyPaid versioned", "INV-2: 250.50 0.00 Issued versioned"],
             once.Where(row => row.StartsWith("INV", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// Invoices from before periods were recorded. Each subscription is named after its case: s = sale, r = renewal,
+    /// i = invoice, in the order they happened (v = voided invoice, d = invoice for 150, less than a renewal's price and more than the sale's, p = invoice for
+    /// twice the sale's price).
+    /// </summary>
+    [Fact]
+    public async Task The_script_names_the_billed_period_only_where_it_is_certain()
+    {
+        await using var context = _database.CreateContext();
+        await RunScriptAsync(context, "20261226171608_DataProtectionKeys");
+        await context.Database.ExecuteSqlRawAsync(Data);
+        string[] cases = ["si", "sir", "siri", "siriri", "sri", "sii", "sird", "sirii", "svi", "siir", "sp", "spr", "sd", "sdr", "sdri"];
+        foreach (var (index, steps) in cases.Index()) await context.Database.ExecuteSqlRawAsync(SubscriptionData(index, steps));
+
+        await RunScriptAsync(context);
+        await RunScriptAsync(context);
+
+        var periods = await context.Database.SqlQueryRaw<string>("""
+            SELECT CONCAT(LEFT([Number], CHARINDEX('/', [Number]) - 1), ':', STRING_AGG(COALESCE(CAST([BilledPeriod] AS nvarchar(5)), '-'), ',') WITHIN GROUP (ORDER BY [IssuedAt])) AS [Value]
+            FROM [Invoices] WHERE [SubscriptionId] IS NOT NULL GROUP BY LEFT([Number], CHARINDEX('/', [Number]) - 1)
+            """).ToArrayAsync();
+        Assert.Equal(["sd:0", "sdr:-", "sdri:0,4", "si:0", "sii:-,-", "siir:-,-", "sir:0", "sird:0,-", "siri:0,4", "sirii:0,-,-", "siriri:0,4,5", "sp:-", "spr:-", "sri:-", "svi:-,0"],
+            periods.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>One subscription; its renewals start at number 4, as when the coach typed that it was renewed three times before.</summary>
+    private static string SubscriptionData(int index, string steps)
+    {
+        var sql = new StringBuilder($"""
+            DECLARE @id uniqueidentifier = NEWID(), @start datetimeoffset = DATEADD(day, -100, SYSDATETIMEOFFSET()), @coach uniqueidentifier, @client uniqueidentifier,
+                @currency uniqueidentifier = (SELECT TOP 1 [Id] FROM [Currencies]), @package uniqueidentifier = NEWID();
+            SELECT TOP 1 @coach = [CoachId], @client = [Id] FROM [Clients];
+            INSERT INTO [Packages] ([Id], [CoachId], [NameEn], [IsActive]) VALUES (@package, @coach, N'Package {index}', 1);
+            INSERT INTO [Subscriptions] ([Id], [CoachId], [ClientId], [PackageId], [StartDate], [EndDate], [DurationMonths], [Price], [CurrencyId], [RenewalCount], [SuspendedForOverdueInvoice])
+                VALUES (@id, @coach, @client, @package, @start, DATEADD(month, 1, @start), 1, 100, @currency, 3, 0);
+            """);
+        var renewal = 3;
+        foreach (var (day, step) in steps.Index())
+        {
+            var at = $"DATEADD(day, {day}, @start)";
+            if (step == 'r')
+                sql.AppendLine().Append(CultureInfo.InvariantCulture, $"""
+                    INSERT INTO [SubscriptionRenewals] ([Id], [CoachId], [SubscriptionId], [SequenceNumber], [PreviousEndDate], [NewEndDate], [DurationMonths], [Price], [CurrencyId], [RecordedAt])
+                        VALUES (NEWID(), @coach, @id, {++renewal}, @start, @start, 1, 200, @currency, {at});
+                    """);
+            else if (step != 's')
+                sql.AppendLine().Append(CultureInfo.InvariantCulture, $"""
+                    INSERT INTO [Invoices] ([Id], [CoachId], [ClientId], [SubscriptionId], [Number], [CurrencyId], [Total], [Paid], [Status], [IssuedAt])
+                        VALUES (NEWID(), @coach, @client, @id, N'{steps}/{day}', @currency, {(step == 'd' ? 150 : step == 'p' ? 200 : renewal == 3 ? 100 : 200)}, 0, N'{(step == 'v' ? "Voided" : "Issued")}', {at});
+                    """);
+        }
+        return sql.ToString();
     }
 
     private static async Task RunScriptAsync(CoachHubDbContext context, string? to = null)

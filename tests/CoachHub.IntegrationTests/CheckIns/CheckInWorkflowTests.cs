@@ -121,12 +121,12 @@ public sealed class CheckInWorkflowTests(CoachHubSqlApiFactory factory) : IClass
         // Weekly, due yesterday's weekday, from two weeks ago: due 8 days ago and yesterday; the next due date is in 6 days.
         await ReadAsync<CheckInScheduleResponse>(await setup.Coach.PutAsJsonAsync(SchedulePath(setup),
             new CheckInScheduleInput(setup.Form.DefinitionId, 1, Today.AddDays(-1).DayOfWeek, Today.AddDays(-14))));
-        // Time passes: the client missed the check-in due two days ago.
+        // Time passes: the client joined two weeks ago and missed the check-in due two days ago.
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<CoachHubDbContext>();
             await db.Set<Client>().IgnoreQueryFilters().Where(x => x.Id == setup.ClientId)
-                .ExecuteUpdateAsync(x => x.SetProperty(client => client.CheckInDueOn, Today.AddDays(-2)));
+                .ExecuteUpdateAsync(x => x.SetProperty(client => client.CheckInDueOn, Today.AddDays(-2)).SetProperty(client => client.JoinDate, Today.AddDays(-13)));
         }
         Assert.Equal(ClientStatus.CheckInOverdue, (await ClientAsync(setup)).Status);
         var overdue = (await setup.Coach.GetFromJsonAsync<PagedResult<CheckInDueResponse>>("/api/v1/check-ins/due?state=Overdue&pageSize=100"))!;
@@ -152,6 +152,13 @@ public sealed class CheckInWorkflowTests(CoachHubSqlApiFactory factory) : IClass
         Assert.Equal(adherence.OverallPercent, (await portal.GetFromJsonAsync<AdherenceResponse>($"/api/v1/me/progress/adherence?{range}"))!.OverallPercent);
         var dashboard = (await setup.Coach.GetFromJsonAsync<ProgressDashboardResponse>($"/api/v1/clients/{setup.ClientId}/progress/dashboard?{range}"))!;
         Assert.Equal((1, 2, 1), (dashboard.CheckIn.Adherence.Completed, dashboard.CheckIn.Adherence.Due, dashboard.CheckIn.Adherence.Late));
+
+        // Days before the client joined are not missed days: with a start three days ago, steps were met on 1 of 4.
+        using (var scope = factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<CoachHubDbContext>().Set<Client>().IgnoreQueryFilters().Where(x => x.Id == setup.ClientId)
+                .ExecuteUpdateAsync(x => x.SetProperty(client => client.JoinDate, Today.AddDays(-3)));
+        adherence = (await setup.Coach.GetFromJsonAsync<AdherenceResponse>($"/api/v1/clients/{setup.ClientId}/progress/adherence?{range}"))!;
+        Assert.Equal(25m, adherence.Areas.Single(x => x.Area == AdherenceArea.Steps).Percent);
 
         // Isolation: another coach finds nothing; a sibling client neither; roles stay in their lanes.
         Assert.Equal(HttpStatusCode.NotFound, (await setup.OtherCoach.GetAsync($"/api/v1/check-ins/{checkIn.Id}")).StatusCode);

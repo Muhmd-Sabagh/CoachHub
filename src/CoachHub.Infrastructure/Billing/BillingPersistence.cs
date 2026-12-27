@@ -13,6 +13,7 @@ namespace CoachHub.Infrastructure.Billing;
 public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 {
     internal const string NumberIndex = "IX_Invoices_CoachId_Number";
+    internal const string PeriodIndex = "IX_Invoices_SubscriptionId_BilledPeriod";
 
     public void Configure(EntityTypeBuilder<Invoice> b)
     {
@@ -23,6 +24,10 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         b.HasIndex(x => new { x.ClientId, x.IssuedAt }); b.HasOne<Client>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Subscription>().WithMany().HasForeignKey(x => x.SubscriptionId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Currency>().WithMany().HasForeignKey(x => x.CurrencyId).OnDelete(DeleteBehavior.Restrict);
+        // One invoice per period, also when two are created at once. A voided or refunded invoice makes room for another.
+        b.HasIndex(x => new { x.SubscriptionId, x.BilledPeriod }).IsUnique().HasDatabaseName(PeriodIndex)
+            .HasFilter("[SubscriptionId] IS NOT NULL AND [BilledPeriod] IS NOT NULL AND [Status] <> N'Voided' AND [Status] <> N'Refunded'");
+        b.HasIndex(x => x.SubscriptionId);
         b.HasMany(x => x.Payments).WithOne().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
         b.Navigation(x => x.Payments).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
@@ -51,6 +56,9 @@ public sealed class BillingRepository(CoachHubDbContext db) : IBillingRepository
         return await query.OrderByDescending(x => x.IssuedAt).Take(200).ToArrayAsync(token);
     }
     public Task<Invoice?> FindInvoiceAsync(Guid id, CancellationToken token) => db.Set<Invoice>().Include(x => x.Payments).ThenInclude(x => x.Refunds).SingleOrDefaultAsync(x => x.Id == id, token);
+    public async Task<IReadOnlyList<SubscriptionInvoice>> SubscriptionInvoicesAsync(Guid subscriptionId, CancellationToken token) =>
+        await db.Set<Invoice>().AsNoTracking().Where(x => x.SubscriptionId == subscriptionId)
+            .Select(x => new SubscriptionInvoice(x.Total, x.Paid, x.Status, x.BilledPeriod, x.IssuedAt)).ToArrayAsync(token);
     public Task<Payment?> FindPaymentAsync(Guid id, CancellationToken token) => db.Set<Payment>().Include(x => x.Refunds).SingleOrDefaultAsync(x => x.Id == id, token);
     public async Task AddInvoiceAsync(Invoice invoice, CancellationToken token) { db.Add(invoice); await db.SaveChangesAsync(token); }
     public async Task AddPaymentAsync(Payment payment, CancellationToken token) { db.Add(payment); await db.SaveChangesAsync(token); }
@@ -78,12 +86,14 @@ public sealed class BillingRepository(CoachHubDbContext db) : IBillingRepository
     private const int MaximumAttempts = 8;
 
     /// <summary>
-    /// A stale invoice, a number taken in the meantime, or a deadlock (EF Core wraps that one once more). Any other
+    /// A stale invoice, a number or a period taken in the meantime, or a deadlock (EF Core wraps that one once more). Any other
     /// database error is not a conflict.
     /// </summary>
     private static bool IsConflict(Exception exception) => exception is DbUpdateConcurrencyException ||
         exception.GetBaseException() is SqlException sql &&
-        (sql.Number == 1205 || sql.Number is 2601 or 2627 && sql.Message.Contains(InvoiceConfiguration.NumberIndex, StringComparison.Ordinal));
+        (sql.Number == 1205 || sql.Number is 2601 or 2627 &&
+            (sql.Message.Contains(InvoiceConfiguration.NumberIndex, StringComparison.Ordinal) ||
+             sql.Message.Contains(InvoiceConfiguration.PeriodIndex, StringComparison.Ordinal)));
 
     public async Task<int> NextInvoiceSequenceAsync(Guid coachId, int year, CancellationToken token) =>
         await db.Set<Invoice>().IgnoreQueryFilters().CountAsync(x => x.CoachId == coachId && x.IssuedAt.Year == year, token) + 1;

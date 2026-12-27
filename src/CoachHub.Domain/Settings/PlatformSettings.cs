@@ -51,7 +51,7 @@ public sealed class PlatformSettings : Entity
     public FeatureAccess AccessFor(SubscriptionStatus status, ClientFeature feature) =>
         status == SubscriptionStatus.Active
             ? FeatureAccess.Full
-            : _accessRules.FirstOrDefault(x => x.Status == status && x.Feature == feature)?.Access ?? SubscriptionAccessDefaults.For(status);
+            : _accessRules.FirstOrDefault(x => x.Status == status && x.Feature == feature)?.Access ?? SubscriptionAccessDefaults.For(status, feature);
 
     /// <summary>Sets the duration presets and the access rules; cells left out return to their default.</summary>
     public void SetSubscriptionRules(

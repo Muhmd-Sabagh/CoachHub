@@ -30,6 +30,11 @@ public sealed class ProgressStatisticsTests
         var lastWeek = ProgressStatistics.Summarize(weights, Monday.AddDays(7), Monday.AddDays(13), 2);
         Assert.Equal((84.0m, 1), (lastWeek.Start!.Value, lastWeek.Weeks.Count));
         Assert.Same(SeriesSummary.Empty, ProgressStatistics.Summarize([], Monday, Monday, 2));
+
+        // A starting value known apart from the entries counts as the start, and as nothing else.
+        var fromProfile = ProgressStatistics.Summarize(weights, Monday, Monday.AddDays(13), 2, new SeriesPoint(Monday.AddDays(-3), 90m));
+        Assert.Equal((new SeriesPoint(Monday.AddDays(-3), 90m), summary.Current!.Value - 90m), (fromProfile.Start, fromProfile.Change));
+        Assert.Equal((summary.Count, summary.Highest), (fromProfile.Count, fromProfile.Highest));
     }
 
     [Fact]

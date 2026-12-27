@@ -38,13 +38,14 @@ public static class ProgressStatistics
     /// <summary>
     /// Summarizes a series. The start, current, lowest, highest and change cover every value (the client's whole
     /// history); weekly averages cover <paramref name="from"/>–<paramref name="to"/>. Equal lows or highs keep the
-    /// earliest.
+    /// earliest. <paramref name="startedAt"/> is the value the client started with, when it is known apart from the
+    /// entries: the profile's starting weight, taken before the first weigh-in.
     /// </summary>
-    public static SeriesSummary Summarize(IEnumerable<SeriesPoint> points, DateOnly from, DateOnly to, int decimals)
+    public static SeriesSummary Summarize(IEnumerable<SeriesPoint> points, DateOnly from, DateOnly to, int decimals, SeriesPoint? startedAt = null)
     {
         var ordered = points.OrderBy(x => x.Date).ToArray();
         if (ordered.Length == 0) return SeriesSummary.Empty;
-        var start = ordered[0];
+        var start = startedAt is null ? ordered[0] : startedAt with { Date = Min(startedAt.Date, ordered[0].Date) };
         var current = ordered[^1];
         var change = current.Value - start.Value;
         var weeks = ordered.Where(x => x.Date >= from && x.Date <= to)
@@ -80,6 +81,8 @@ public static class ProgressStatistics
             water.Length, water.Length == 0 ? null : (int)Round((decimal)water.Average(x => x.WaterMl!.Value), 0),
             waterGoal, targets.WaterMl is null ? null : NutritionAdherence.Share(waterGoal, water.Length));
     }
+
+    private static DateOnly Min(DateOnly first, DateOnly second) => first < second ? first : second;
 
     private static decimal Round(decimal value, int decimals) => decimal.Round(value, decimals, MidpointRounding.AwayFromZero);
 }

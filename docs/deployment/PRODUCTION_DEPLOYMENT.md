@@ -99,6 +99,7 @@ Invitation links (7 days) and password-reset links (1 day) are signed with ASP.N
 3. Build immutable API and Angular artifacts from that commit; do not rebuild between environments.
 4. Back up the database, verify the backup, and run EF Core migrations (`dotnet ef migrations script --idempotent`, reviewed) using a controlled migration identity. Migrations are never applied at start-up.
    - Apply the script with `sqlcmd -I -b -i <script>`. `-I` turns on quoted identifiers, which the filtered indexes need; without it the script fails on an empty database. `-b` stops at the first error.
+   - The migration identity needs `ALTER` on the database: the script turns on `READ_COMMITTED_SNAPSHOT` where it is off (a database created by hand). This ends other connections once, so stop the API first. Without the setting, requests that create accounts at the same moment deadlock and answer 409.
    - The script can be run again: applied migrations are skipped. `DeploymentScriptTests` runs it twice on an empty database and on one with data.
    - Afterwards `/health/ready` must answer `200`.
 5. Deploy to staging with production-equivalent identity, database permissions, proxy headers, WebSockets and private media settings.

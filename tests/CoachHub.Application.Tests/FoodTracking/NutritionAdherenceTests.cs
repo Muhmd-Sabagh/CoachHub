@@ -55,6 +55,48 @@ public sealed class NutritionAdherenceTests
         Assert.Equal("Bulk", NutritionAdherence.InForce([.. versions, new(draftPlan, draft), new(bulkPlan, bulk)], new DateOnly(2026, 10, 12))!.Plan.NameEn);
     }
 
+    /// <summary>The coach trial (2026-12-26): drafts and undated plans counted for days they never applied to.</summary>
+    [Fact]
+    public void Drafts_and_undated_plans_count_only_from_their_activation()
+    {
+        static DateOnly Day(int day) => new(2027, 1, day);
+        static DateTimeOffset At(int day) => new(2027, 1, day, 9, 0, 0, TimeSpan.Zero);
+        static string InForce(DateOnly day, params DietVersion[] versions) =>
+            NutritionAdherence.InForce(versions, day) is { } version ? $"{version.Plan.NameEn} {version.Revision.VersionNumber}" : "none";
+        DietPlan Plan(string name, int created, Guid? client = null) => DietPlan.Create(Guid.NewGuid(), name, null, client ?? Guid.NewGuid(), At(created));
+        DietVersion Version(DietPlan plan, int number, int created, PlanRevisionStatus status = PlanRevisionStatus.Active, int? start = null) =>
+            new(plan, DietPlanRevision.Create(plan.Id, number, status, start is { } day ? Day(day) : null, null, null, At(created)));
+
+        // A draft archived by a new version never applied; the new version's own start date counts, even in the past.
+        var current = Version(Plan("Current", 1), 1, 1, start: 1);
+        var next = Plan("Next", 3);
+        var draft = Version(next, 1, 3, PlanRevisionStatus.Draft, 5);
+        draft.Revision.Archive(At(11));
+        Assert.Equal("Current 1", InForce(Day(8), current, draft));
+        Assert.Equal("Next 2", InForce(Day(8), current, draft, Version(next, 2, 11, start: 5)));
+        Assert.Equal("Current 1", InForce(Day(8), current, draft, Version(next, 2, 11, start: 11)));
+
+        // Without dates: from the activation, not the creation; back in draft it stops counting.
+        var undated = Version(Plan("Undated", 2), 1, 2, PlanRevisionStatus.Draft);
+        Assert.Equal("none", InForce(Day(4), undated));
+        undated.Revision.Update(PlanRevisionStatus.Active, null, null, At(4));
+        undated.Revision.Update(PlanRevisionStatus.Active, null, null, At(6));
+        Assert.Equal(["none", "Undated 1"], new[] { Day(3), Day(4) }.Select(day => InForce(day, undated)));
+
+        // A new version of an active undated plan takes over on its day, without a gap.
+        undated.Revision.Archive(At(7));
+        var second = Version(undated.Plan, 2, 7);
+        Assert.Equal(["none", "Undated 1", "Undated 2"], new[] { Day(3), Day(6), Day(7) }.Select(day => InForce(day, undated, second)));
+
+        // A template counts for the client from the day they got it.
+        var template = DietPlan.Create(Guid.NewGuid(), "Template", null, null, At(1));
+        var old = Version(template, 1, 1, start: 1);
+        old.Revision.Archive(At(2));
+        var kept = Version(template, 2, 2);
+        template.Assign(Guid.NewGuid(), At(9));
+        Assert.Equal(["none", "none", "Template 2"], new[] { Day(1), Day(8), Day(9) }.Select(day => InForce(day, old, kept)));
+    }
+
     [Fact]
     public void A_period_averages_logged_days_and_counts_logging_up_to_today()
     {

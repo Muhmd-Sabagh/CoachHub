@@ -93,6 +93,7 @@ public sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subscri
     public void Configure(EntityTypeBuilder<Subscription> builder)
     {
         builder.ToTable("Subscriptions");
+        builder.Ignore(subscription => subscription.Periods);
         builder.HasKey(subscription => subscription.Id);
         builder.Property(subscription => subscription.Price).HasPrecision(18, 2).IsRequired();
         builder.Property(subscription => subscription.SuspensionReason).HasMaxLength(Subscription.MaximumReasonLength);

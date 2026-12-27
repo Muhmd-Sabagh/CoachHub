@@ -55,7 +55,7 @@ public sealed class WorkoutPlanService(
         await ValidateClientAsync(existing.Plan.CoachId, input.ClientId, cancellationToken);
         TryDomain(() =>
         {
-            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId);
+            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId, timeProvider.GetUtcNow());
             existing.Revision.Update(input.Status, input.StartDate, input.EndDate, timeProvider.GetUtcNow());
         });
         var aggregate = Build(existing.Plan, existing.Revision, input);
@@ -76,7 +76,7 @@ public sealed class WorkoutPlanService(
         WorkoutPlanRevision? next = null;
         TryDomain(() =>
         {
-            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId);
+            existing.Plan.Update(input.NameEn, input.NameAr, input.ClientId, now);
             next = WorkoutPlanRevision.Create(existing.Plan.Id, existing.Revision.VersionNumber + 1,
                 input.Status, input.StartDate, input.EndDate, currentUser.UserId, now);
         });
@@ -87,13 +87,17 @@ public sealed class WorkoutPlanService(
         return await MapAsync(aggregate, cancellationToken);
     }
 
-    /// <summary>Duplicates the current version into a new plan, which starts at version 1.</summary>
+    /// <summary>Duplicates the current version into a new draft plan, which starts at version 1.</summary>
     public async Task<WorkoutPlanResponse> CopyAsync(
         Guid id, CopyWorkoutPlanInput input, CancellationToken cancellationToken)
     {
         var source = await RequiredAsync(id, null, false, cancellationToken);
         await ValidateClientAsync(source.Plan.CoachId, input.ClientId, cancellationToken);
-        var copyInput = ToInput(source) with { NameEn = input.NameEn, NameAr = input.NameAr, ClientId = input.ClientId };
+        var copyInput = ToInput(source) with
+        {
+            NameEn = input.NameEn, NameAr = input.NameAr, ClientId = input.ClientId,
+            Status = PlanRevisionStatus.Draft, StartDate = input.StartDate, EndDate = input.EndDate
+        };
         return await CreateForCoachAsync(source.Plan.CoachId, WithNewIdentifiers(copyInput), cancellationToken);
     }
 
@@ -102,7 +106,7 @@ public sealed class WorkoutPlanService(
     {
         var aggregate = await RequiredAsync(id, null, true, cancellationToken);
         await ValidateClientAsync(aggregate.Plan.CoachId, clientId, cancellationToken);
-        TryDomain(() => aggregate.Plan.Assign(clientId));
+        TryDomain(() => aggregate.Plan.Assign(clientId, timeProvider.GetUtcNow()));
         await repository.SaveChangesAsync(cancellationToken);
         return await MapAsync(aggregate, cancellationToken);
     }

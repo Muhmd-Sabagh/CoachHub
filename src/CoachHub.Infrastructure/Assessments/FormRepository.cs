@@ -13,7 +13,7 @@ public sealed class FormRepository(CoachHubDbContext dbContext) : IFormRepositor
     public async Task<CoachHub.Application.Common.Models.PagedResult<FormSummary>> ListDefinitionsAsync(FormAdminQuery query, CancellationToken token)
     {
         var source = dbContext.Set<FormDefinition>().AsNoTracking();
-        if (query.SearchTerm is not null) source = source.Where(x => x.Name.Contains(query.SearchTerm));
+        if (query.SearchTerm is not null) source = source.Where(x => SearchText.Fold(x.Name).Contains(SearchText.Fold(query.SearchTerm)));
         if (query.FormType.HasValue) source = source.Where(x => x.FormType == query.FormType);
         if (query.IsArchived.HasValue) source = source.Where(x => x.IsArchived == query.IsArchived);
         var total = await source.LongCountAsync(token);
@@ -34,8 +34,8 @@ public sealed class FormRepository(CoachHubDbContext dbContext) : IFormRepositor
         {
             var referenced = await source.Select(x => x.submission.FormDefinitionId).Distinct().ToArrayAsync(token);
             var matchingForms = await dbContext.Set<FormDefinition>().IgnoreQueryFilters().AsNoTracking()
-                .Where(x => referenced.Contains(x.Id) && x.Name.Contains(query.SearchTerm)).Select(x => x.Id).ToArrayAsync(token);
-            source = source.Where(x => x.client.Name.Contains(query.SearchTerm) || matchingForms.Contains(x.submission.FormDefinitionId));
+                .Where(x => referenced.Contains(x.Id) && SearchText.Fold(x.Name).Contains(SearchText.Fold(query.SearchTerm))).Select(x => x.Id).ToArrayAsync(token);
+            source = source.Where(x => SearchText.Fold(x.client.Name).Contains(SearchText.Fold(query.SearchTerm)) || matchingForms.Contains(x.submission.FormDefinitionId));
         }
         var total = await source.LongCountAsync(token);
         var rows = await source.OrderByDescending(x => x.submission.SubmittedAt).Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize)

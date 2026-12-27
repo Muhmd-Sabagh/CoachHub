@@ -46,6 +46,12 @@ public abstract class PlanRevision : Entity
     public DateTimeOffset UpdatedAt { get; private set; }
     public DateTimeOffset? ArchivedAt { get; private set; }
 
+    /// <summary>
+    /// When the version last stopped being a draft; null while it is one, and on versions that were archived as drafts.
+    /// Such a version never applied to anyone.
+    /// </summary>
+    public DateTimeOffset? ActivatedAt { get; private set; }
+
     public bool IsArchived => Status == PlanRevisionStatus.Archived;
 
     /// <summary>Diet or workout, for the events this version raises.</summary>
@@ -111,6 +117,7 @@ public abstract class PlanRevision : Entity
             if (endDate.Value.DayNumber - startDate.Value.DayNumber > MaximumProgramDays)
                 throw new ArgumentException("A program cannot run longer than ten years.", nameof(endDate));
         }
+        ActivatedAt = status == PlanRevisionStatus.Active ? ActivatedAt ?? at : null;
         Status = status;
         StartDate = startDate;
         EndDate = endDate;

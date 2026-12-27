@@ -140,7 +140,7 @@ public sealed class CheckInRepository(CoachHubDbContext dbContext) : ICheckInRep
         if (query.SearchTerm is { } term)
         {
             // Both sides are tenant-filtered, so the name search never reaches another coach's clients.
-            checkIns = checkIns.Where(x => dbContext.Set<Client>().Any(client => client.Id == x.ClientId && client.Name.Contains(term)));
+            checkIns = checkIns.Where(x => dbContext.Set<Client>().Any(client => client.Id == x.ClientId && SearchText.Fold(client.Name).Contains(SearchText.Fold(term))));
         }
         var total = await checkIns.LongCountAsync(cancellationToken);
         var items = await checkIns.OrderByDescending(x => x.SubmittedAt)
@@ -151,7 +151,7 @@ public sealed class CheckInRepository(CoachHubDbContext dbContext) : ICheckInRep
     public async Task<PagedResult<Client>> PageDueAsync(CheckInDueQuery query, DateOnly today, CancellationToken cancellationToken)
     {
         var clients = dbContext.Set<Client>().AsNoTracking().Where(x => x.IsActive && x.CheckInDueOn != null);
-        if (query.SearchTerm is { } term) clients = clients.Where(x => x.Name.Contains(term));
+        if (query.SearchTerm is { } term) clients = clients.Where(x => SearchText.Fold(x.Name).Contains(SearchText.Fold(term)));
         clients = query.State switch
         {
             CheckInDueState.Overdue => clients.Where(x => x.CheckInDueOn < today),

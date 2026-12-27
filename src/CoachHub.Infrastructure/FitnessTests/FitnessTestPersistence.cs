@@ -130,7 +130,7 @@ public sealed class FitnessTestRepository(CoachHubDbContext dbContext) : IFitnes
     {
         IQueryable<TestDefinition> tests = dbContext.Set<TestDefinition>().AsNoTracking();
         if (query.SearchTerm is { } term)
-            tests = tests.Where(x => x.NameEn.Contains(term) || (x.NameAr != null && x.NameAr.Contains(term)));
+            tests = tests.Where(x => SearchText.Fold(x.NameEn).Contains(SearchText.Fold(term)) || (x.NameAr != null && SearchText.Fold(x.NameAr).Contains(SearchText.Fold(term))));
         // The query filter already limits custom tests to the caller's coach.
         if (query.Scope == TestScope.Platform) tests = tests.Where(x => x.CoachId == null);
         else if (query.Scope == TestScope.Custom) tests = tests.Where(x => x.CoachId != null);

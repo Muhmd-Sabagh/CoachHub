@@ -131,7 +131,7 @@ public sealed class SubscriptionService(
     private async Task<SubscriptionResponse> MapAsync(Subscription subscription, CancellationToken cancellationToken)
     {
         var payments = await repository.SubscriptionPaymentsAsync([subscription.Id], cancellationToken);
-        return Map(subscription, Today(), payments.GetValueOrDefault(subscription.Id, SubscriptionPaymentStatus.NoInvoice));
+        return Map(subscription, Today(), payments[subscription.Id]);
     }
 
     public async Task DeleteAsync(Guid clientId, Guid id, CancellationToken cancellationToken)
@@ -147,7 +147,7 @@ public sealed class SubscriptionService(
         await repository.DeleteSubscriptionAsync(subscription, cancellationToken);
     }
 
-    internal static SubscriptionResponse Map(Subscription subscription, DateOnly today, SubscriptionPaymentStatus payment) => new(
+    internal static SubscriptionResponse Map(Subscription subscription, DateOnly today, SubscriptionPaymentState payment) => new(
         subscription.Id,
         subscription.ClientId,
         subscription.PackageId,
@@ -173,11 +173,12 @@ public sealed class SubscriptionService(
                 renewal.RecordedAt))
             .ToArray(),
         subscription.StatusOn(today),
-        payment,
+        payment.Status,
         subscription.SuspendedAt,
         subscription.SuspensionReason,
         subscription.ResumesOn,
-        subscription.SuspendedForOverdueInvoice);
+        subscription.SuspendedForOverdueInvoice,
+        payment.UnbilledPeriods, payment.RefundedPeriods);
 
     private async Task<Subscription> FindRequiredAsync(
         Guid clientId,

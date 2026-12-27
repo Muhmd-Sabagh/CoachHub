@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using CoachHub.Application.Calendar;
 using CoachHub.Application.Clients;
 using CoachHub.Application.Common.Models;
 using CoachHub.Application.ReferenceData;
@@ -7,6 +8,7 @@ using CoachHub.Application.Settings;
 using CoachHub.Application.Training;
 using CoachHub.Application.WorkoutPlanning;
 using CoachHub.Application.WorkoutTracking;
+using CoachHub.Domain.Common;
 using CoachHub.Domain.Settings;
 using CoachHub.Domain.WorkoutPlanning;
 using CoachHub.Domain.WorkoutTracking;
@@ -252,6 +254,51 @@ public sealed class WorkoutTrackingTests(CoachHubSqlApiFactory factory) : IClass
     /// A coach's client with a two-day rotation: Push (bench press: a warm-up and three working sets; a skippable,
     /// timed plank) and Legs (squat). Bench press trains the chest, with the triceps as a secondary muscle.
     /// </summary>
+    /// <summary>The coach trial (2026-12-26): the client saw a draft, and undated plans expected workouts before they existed.</summary>
+    [Fact]
+    public async Task Drafts_and_undated_plans_expect_nothing_before_they_were_activated()
+    {
+        var setup = await SetUpAsync();
+        var earlier = Today.AddDays(-3);
+        async Task<Guid?> PlanOnAsync(HttpClient portal, DateOnly day) =>
+            (await portal.GetFromJsonAsync<TrainingDayResponse>($"{Me}/days/{day:yyyy-MM-dd}"))!.Plan?.PlanId;
+        async Task<int> ScheduledAsync(Guid clientId) => (await setup.Coach.GetFromJsonAsync<TrainingAnalyticsResponse>(
+            $"/api/v1/clients/{clientId}/training/analytics?from={Today.AddDays(-7):yyyy-MM-dd}&to={Today.AddDays(-1):yyyy-MM-dd}"))!.Summary.ScheduledSessions;
+        WorkoutPlanInput Input(string name, Guid clientId, int days, PlanRevisionStatus status = PlanRevisionStatus.Active, DateOnly? start = null, int? basis = null) =>
+            new(name, null, clientId, [], Enumerable.Range(0, days).Select(x => new WorkoutDayInput(Guid.NewGuid(), $"Day {x}", null, null, null, x,
+                [new(Guid.NewGuid(), setup.Bench.Id, 0, null, TestWorkouts.Sets(3, 5, loadKg: 50))])).ToArray(), StartDate: start, Status: status, BaseVersionNumber: basis);
+        Assert.Equal(2, await ScheduledAsync(setup.ClientId));
+
+        // A draft with a start date in the past, replaced by a new version that is still a draft, then by an active one from today.
+        var next = await ReadAsync<WorkoutPlanResponse>(await setup.Coach.PostAsJsonAsync("/api/v1/workout-plans",
+            Input("Next", setup.ClientId, 7, PlanRevisionStatus.Draft, Today.AddDays(-5))));
+        var path = $"/api/v1/workout-plans/{next.Id}/revisions";
+        await ReadAsync<WorkoutPlanResponse>(await setup.Coach.PostAsJsonAsync(path, Input("Next", setup.ClientId, 7, PlanRevisionStatus.Draft, Today.AddDays(-5), 1)));
+        Assert.Equal(setup.Plan.Id, await PlanOnAsync(setup.Portal, earlier));
+        Assert.Equal(setup.Plan.Id, await PlanOnAsync(setup.Portal, Today));
+        await ReadAsync<WorkoutPlanResponse>(await setup.Coach.PostAsJsonAsync(path, Input("Next", setup.ClientId, 7, start: Today, basis: 2)));
+        Assert.Equal(setup.Plan.Id, await PlanOnAsync(setup.Portal, earlier));
+        Assert.Equal(next.Id, await PlanOnAsync(setup.Portal, Today));
+        Assert.Equal(2, await ScheduledAsync(setup.ClientId));
+
+        // An undated plan of a client who joined earlier counts from today, also when it began as a draft.
+        var joined = await ReadAsync<ClientResponse>(await setup.Coach.PostAsJsonAsync("/api/v1/clients",
+            new ClientCreateInput("Joined " + setup.Tag, null, null, Today.AddDays(-20))));
+        var portal = factory.CreateClientAreaClient(setup.CoachId, joined.Id);
+        var undated = await ReadAsync<WorkoutPlanResponse>(await setup.Coach.PostAsJsonAsync("/api/v1/workout-plans", Input("Undated", joined.Id, 7, PlanRevisionStatus.Draft)));
+        Assert.Null(await PlanOnAsync(portal, Today));
+        await ReadAsync<WorkoutPlanResponse>(await setup.Coach.PostAsJsonAsync($"/api/v1/workout-plans/{undated.Id}/revisions", Input("Undated", joined.Id, 7, basis: 1)));
+        Assert.Null(await PlanOnAsync(portal, Today.AddDays(-1)));
+        Assert.Equal(undated.Id, await PlanOnAsync(portal, Today));
+        Assert.Equal(0, await ScheduledAsync(joined.Id));
+
+        // The calendar follows the same rule.
+        (await setup.Coach.PutAsJsonAsync($"/api/v1/clients/{joined.Id}/calendar/training-days",
+            new TrainingDaysInput(Enum.GetValues<DayOfWeek>()))).EnsureSuccessStatusCode();
+        var calendar = (await portal.GetFromJsonAsync<ClientCalendarResponse>($"/api/v1/me/calendar?from={earlier:yyyy-MM-dd}&to={Today:yyyy-MM-dd}"))!;
+        Assert.Equal(Today, Assert.Single(calendar.Entries, x => x.Kind == CalendarEntryKind.WorkoutDay).Date);
+    }
+
     private async Task<Setup> SetUpAsync()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
@@ -289,7 +336,7 @@ public sealed class WorkoutTrackingTests(CoachHubSqlApiFactory factory) : IClass
                     WorkoutBlock.Cooldown),
             ]),
             new(legs, "Legs", null, null, null, 1, [new(Guid.NewGuid(), squat.Id, 0, null, TestWorkouts.Sets(3, 5, loadKg: 100))]),
-        ]);
+        ], StartDate: Today.AddDays(-6));
         var plan = await ReadAsync<WorkoutPlanResponse>(await coach.PostAsJsonAsync("/api/v1/workout-plans", input));
         return new Setup(coachId, coach, otherCoachId, otherCoach, client.Id, factory.CreateClientAreaClient(coachId, client.Id),
             plan, push, legs, bench, curl, otherExercise, tag);

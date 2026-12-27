@@ -11,6 +11,7 @@ using CoachHub.Application.DietPlanning;
 using CoachHub.Application.Notifications;
 using CoachHub.Application.ReferenceData;
 using CoachHub.Domain.Assessments;
+using CoachHub.Application.WorkoutPlanning;
 using CoachHub.Domain.Common;
 using CoachHub.Domain.Communications;
 using CoachHub.IntegrationTests.Auth;
@@ -76,6 +77,40 @@ public sealed class EventNotificationTests(CoachHubSqlApiFactory factory) : ICla
         Assert.Equal(0, (await s.Portal.GetFromJsonAsync<UnreadCountResponse>("/api/v1/inbox/unread-count"))!.Count);
         Assert.Equal(HttpStatusCode.BadRequest, (await s.Portal.PutAsJsonAsync("/api/v1/inbox/preferences",
             new { emailEvents = new[] { "Unknown" } })).StatusCode);
+    }
+
+    /// <summary>
+    /// The gym coach's trial (2026-12-26): copying a client's active plan replaced it at once and notified them twice. A
+    /// copy is a draft with its own dates, so nothing reaches the client until the coach activates it.
+    /// </summary>
+    [Fact]
+    public async Task A_copied_plan_reaches_the_client_only_when_activated()
+    {
+        var s = await SetUpAsync();
+        var diet = await ReadAsync<DietPlanResponse>(await s.Coach.PostAsJsonAsync("/api/v1/diet-plans", Plan("Mona", s.ClientId)));
+        var workout = await ReadAsync<WorkoutPlanResponse>(await s.Coach.PostAsJsonAsync("/api/v1/workout-plans", new WorkoutPlanInput("Mona", null, s.ClientId, [],
+            [new(Guid.NewGuid(), "Day", null, null, null, 0, [])], null, Today.AddDays(-10), Today.AddDays(20), PlanRevisionStatus.Active)));
+        var told = (await InboxAsync(s.Portal)).Count;
+        Task<string> PlannedAsync() => s.Portal.GetStringAsync($"/api/v1/me/nutrition/days/{Today:yyyy-MM-dd}");
+        var before = await PlannedAsync();
+        Assert.Contains("Mona", before);
+
+        // Copied for the same client, as the coach did.
+        var dietCopy = await ReadAsync<DietPlanResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/diet-plans/{diet.Id}/copies",
+            new CopyDietPlanInput("Omar bulk", null, s.ClientId, Today, Today.AddDays(30))));
+        var workoutCopy = await ReadAsync<WorkoutPlanResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/workout-plans/{workout.Id}/copies",
+            new CopyWorkoutPlanInput("Omar bulk", null, s.ClientId)));
+        Assert.Equal((PlanRevisionStatus.Draft, Today, Today.AddDays(30)), (dietCopy.Revision.Status, dietCopy.Revision.StartDate!.Value, dietCopy.Revision.EndDate!.Value));
+        Assert.Equal((PlanRevisionStatus.Draft, (DateOnly?)null, (DateOnly?)null), (workoutCopy.Revision.Status, workoutCopy.Revision.StartDate, workoutCopy.Revision.EndDate));
+        Assert.Equal(told, (await InboxAsync(s.Portal)).Count);
+        Assert.Equal(before, await PlannedAsync());
+
+        // Activated: now the client is told.
+        await ReadAsync<DietPlanResponse>(await s.Coach.PutAsJsonAsync($"/api/v1/diet-plans/{dietCopy.Id}/revisions/current",
+            Plan("Omar bulk", s.ClientId) with { BaseVersionNumber = 1 }));
+        Assert.Equal(told + 1, (await InboxAsync(s.Portal)).Count);
+        Assert.Equal(HttpStatusCode.BadRequest, (await s.Coach.PostAsJsonAsync($"/api/v1/diet-plans/{diet.Id}/copies",
+            new CopyDietPlanInput("Backwards", null, null, Today, Today.AddDays(-1)))).StatusCode);
     }
 
     [Fact]

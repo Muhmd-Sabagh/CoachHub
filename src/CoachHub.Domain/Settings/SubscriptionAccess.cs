@@ -46,6 +46,7 @@ public sealed class SubscriptionAccessRule : Entity
 /// <summary>
 /// Access rules (§47, §57). Active subscriptions always have full access; the other statuses follow the rules, with
 /// these defaults (owner decision 2026-10-22): Expired and Suspended read-only, Pending and no subscription full.
+/// An expired client can still write in the chat, to ask their coach about renewing (2026-12-26).
 /// Rules only restrict access; client data is never deleted.
 /// </summary>
 public static class SubscriptionAccessDefaults
@@ -55,6 +56,10 @@ public static class SubscriptionAccessDefaults
 
     public static readonly IReadOnlyList<int> DurationPresets = [1, 3, 6, 12];
 
-    public static FeatureAccess For(SubscriptionStatus status) =>
-        status is SubscriptionStatus.Expired or SubscriptionStatus.Suspended ? FeatureAccess.ReadOnly : FeatureAccess.Full;
+    public static FeatureAccess For(SubscriptionStatus status, ClientFeature feature) => (status, feature) switch
+    {
+        (SubscriptionStatus.Expired, ClientFeature.Chat) => FeatureAccess.Full,
+        (SubscriptionStatus.Expired or SubscriptionStatus.Suspended, _) => FeatureAccess.ReadOnly,
+        _ => FeatureAccess.Full
+    };
 }

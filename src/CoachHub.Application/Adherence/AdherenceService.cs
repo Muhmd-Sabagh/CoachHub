@@ -82,13 +82,15 @@ public sealed class AdherenceService(
         var lifestyle = await progress.LifestyleAsync(clientId, from, to, cancellationToken);
         var checkIn = await checkIns.AdherenceAsync(clientId, from, to, cancellationToken);
         var weights = (await settings.CoachAsync(client.CoachId, cancellationToken)).Weights;
+        // Days before the client joined are not missed days.
+        var days = lifestyle.Days.Where(x => x.Date >= client.JoinDate).ToArray();
         var areas = AdherenceScore.Areas(weights,
             food.Summary.AdherencePercent,
             workouts.Summary.AdherencePercent,
             checkIn.Percent,
-            AdherenceScore.Daily(lifestyle.Days.Select(x => (decimal?)x.Steps?.Steps).ToArray(), lifestyle.Targets.Steps),
-            AdherenceScore.Daily(lifestyle.Days.Select(x => x.WaterMl == 0 ? null : (decimal?)x.WaterMl).ToArray(), lifestyle.Targets.WaterMl),
-            AdherenceScore.Daily(lifestyle.Days.Select(x => x.Sleep?.Hours).ToArray(), lifestyle.Targets.SleepHours));
+            AdherenceScore.Daily(days.Select(x => (decimal?)x.Steps?.Steps).ToArray(), lifestyle.Targets.Steps),
+            AdherenceScore.Daily(days.Select(x => x.WaterMl == 0 ? null : (decimal?)x.WaterMl).ToArray(), lifestyle.Targets.WaterMl),
+            AdherenceScore.Daily(days.Select(x => x.Sleep?.Hours).ToArray(), lifestyle.Targets.SleepHours));
         return new AdherenceResponse(from, to, areas, AdherenceScore.Overall(areas));
     }
 }

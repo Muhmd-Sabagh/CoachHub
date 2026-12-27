@@ -41,8 +41,10 @@ public sealed class LegacyExerciseImportService(
                 category.Id,
                 row.MediaId,
                 row.YouTubeLink,
-                true);
-            // Legacy exercises are platform exercises without muscles; an administrator adds those later.
+                true,
+                PrimaryMuscleGroupId: row.CategoryName is { } name ? await repository.FindMuscleGroupIdAsync(name, cancellationToken) : null);
+            // Legacy exercises are platform exercises. A category named like a muscle group (Back, Chest) gives the primary
+            // muscle; for others (Lower Body, Core, Cardio) an administrator chooses it later.
             var exercise = Exercise.Create(null, ExerciseService.Values(input));
             var record = LegacyExerciseImportRecord.Create(
                 row.LegacyId,

@@ -66,7 +66,7 @@ public interface IExportRepository
     Task<IReadOnlyList<TestResult>> TestResultsAsync(Guid clientId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ExportCoach>> CoachesAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<ExportSubscription>> SubscriptionsAsync(CancellationToken cancellationToken);
-    Task<IReadOnlyDictionary<Guid, SubscriptionPaymentStatus>> SubscriptionPaymentsAsync(IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<Guid, SubscriptionPaymentState>> SubscriptionPaymentsAsync(IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken);
     Task<IReadOnlyList<LedgerEntry>> LedgerAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>Records the export in the audit trail (D2, §58): personal data left the platform.</summary>
@@ -164,7 +164,7 @@ public sealed class ExportService(IExportRepository repository, TimeProvider tim
                     subscriptions.OrderBy(x => x.CoachName).ThenBy(x => x.ClientName).ThenBy(x => x.Subscription.StartDate).Select(x => (IReadOnlyList<object?>)[
                         x.CoachName, x.Subscription.ClientId, x.ClientName, x.PackageName, x.Subscription.StartDate, x.Subscription.EndDate,
                         x.Subscription.DurationMonths, x.Subscription.StatusOn(today),
-                        payments.GetValueOrDefault(x.Subscription.Id, SubscriptionPaymentStatus.NoInvoice), x.Subscription.Price, x.CurrencyCode,
+                        payments[x.Subscription.Id].Status, x.Subscription.Price, x.CurrencyCode,
                         x.Subscription.RenewalCount, x.Subscription.SuspensionReason])), subscriptions.Count);
                 name = "subscriptions";
                 break;

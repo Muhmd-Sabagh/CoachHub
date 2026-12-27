@@ -29,20 +29,27 @@ public static class PlanRevisions
     }
 
     /// <summary>
-    /// The version in force on <paramref name="day"/> among a client's plans (diet P8, workout P10). Each plan
-    /// contributes the version that was current that day (the oldest one not archived by then); it applies when it is
-    /// not a draft and its dates cover the day. With several plans, the latest start wins, then the newest plan.
+    /// The version in force on <paramref name="day"/> among a client's plans (diet P8, workout P10). Drafts never count,
+    /// also when a later version archived them, and neither do versions replaced before the client got the plan. Each plan
+    /// then contributes the version that was current that day (the oldest one not archived by then), which applies when its
+    /// dates cover the day. Without a start date it applies from the day it was activated and the client had the plan; a
+    /// start date the coach set counts even in the past. With several plans, the latest start wins, then the newest plan.
     /// </summary>
     public static T? InForce<T>(
-        IEnumerable<T> versions, DateOnly day, Func<T, Guid> planId, Func<T, PlanRevision> revision, Func<T, DateTimeOffset> planCreatedAt)
+        IEnumerable<T> versions, DateOnly day, Func<T, Guid> planId, Func<T, PlanRevision> revision,
+        Func<T, DateTimeOffset?> planAssignedAt, Func<T, DateTimeOffset> planCreatedAt)
         where T : class =>
-        versions.GroupBy(planId)
-            .Select(plan => plan.Where(x => revision(x).ArchivedAt is not { } archived ||
-                    DateOnly.FromDateTime(archived.UtcDateTime) > day)
+        versions.Where(x => revision(x).ActivatedAt is not null &&
+                !(revision(x).ArchivedAt is { } archived && archived <= planAssignedAt(x)))
+            .GroupBy(planId)
+            .Select(plan => plan.Where(x => revision(x).ArchivedAt is not { } archived || Day(archived) > day)
                 .MinBy(x => revision(x).VersionNumber))
             .OfType<T>()
-            .Where(x => revision(x).Status != PlanRevisionStatus.Draft && revision(x).Covers(day))
+            .Where(x => revision(x).Covers(day) && (revision(x).StartDate is not null ||
+                Day(revision(x).ActivatedAt!.Value) <= day && (planAssignedAt(x) is not { } assigned || Day(assigned) <= day)))
             .OrderByDescending(x => revision(x).StartDate ?? DateOnly.MinValue)
             .ThenByDescending(planCreatedAt)
             .FirstOrDefault();
+
+    private static DateOnly Day(DateTimeOffset at) => DateOnly.FromDateTime(at.UtcDateTime);
 }
