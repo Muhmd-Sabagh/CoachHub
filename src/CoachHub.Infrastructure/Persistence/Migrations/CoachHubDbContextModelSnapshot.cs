@@ -2350,6 +2350,10 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ClientId", "Date");
 
+                    b.HasIndex("ClientId", "UpdatedAt");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("ClientId", "UpdatedAt"), new[] { "CoachId" });
+
                     b.ToTable("FoodLogEntries", null, t =>
                         {
                             t.HasCheckConstraint("CK_FoodLogEntries_Nutrients", "[Calories] >= 0 AND [Protein] >= 0 AND [Carbohydrates] >= 0 AND [Fat] >= 0 AND [Fiber] >= 0");
@@ -3332,6 +3336,16 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CoachId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("DefaultCurrencyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("DefaultDurationMonths")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("DefaultPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -3349,6 +3363,8 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DefaultCurrencyId");
 
                     b.HasIndex("CoachId", "NameEn")
                         .IsUnique();
@@ -3500,6 +3516,9 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<int>("EndingSoonDays")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("ExtraActiveFactor")
                         .HasPrecision(5, 3)
                         .HasColumnType("decimal(5,3)");
@@ -3527,6 +3546,9 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("ProteinGramsPerKg")
                         .HasPrecision(4, 2)
                         .HasColumnType("decimal(4,2)");
+
+                    b.Property<int>("QuietDays")
+                        .HasColumnType("int");
 
                     b.Property<string>("ReplacementRule")
                         .IsRequired()
@@ -5528,6 +5550,13 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CoachId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("CoachHub.Domain.ReferenceData.Currency", "DefaultCurrency")
+                        .WithMany()
+                        .HasForeignKey("DefaultCurrencyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("DefaultCurrency");
                 });
 
             modelBuilder.Entity("CoachHub.Domain.ReferenceData.PaymentAccount", b =>

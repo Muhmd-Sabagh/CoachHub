@@ -21,7 +21,7 @@ Bug fixes from the trial and from QA come first. Then the features go in this or
 
 ## 2. Clients who go quiet
 
-- **Rule.** An active client is quiet when nothing was recorded by the client for the coach's *quiet days* (default 7, 2–60, in coach settings). Counted: food entries, workouts, progress entries and photos, check-ins and fitness tests the client entered. Chat and signing in do not count.
+- **Rule.** An active client is quiet when nothing was recorded by the client for the coach's *quiet days* (default 5, 2–60, in coach settings). Counted: food entries, workouts, progress entries and photos, check-ins and fitness tests the client entered. Chat and signing in do not count.
 - A client who joined, or whose first subscription started, within that time is not quiet. Neither is one whose subscription is not Active, when the coach sells subscriptions.
 - **It is a flag, not a new status.** The §39 statuses and their order stay as they are, so "On Track" keeps its meaning and the flag stands beside it.
 - **Coach.** The client list shows the last activity date and the flag, with a filter. The dashboard shows the count, which links to the filter. No notification.

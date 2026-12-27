@@ -11,7 +11,7 @@ namespace CoachHub.API.Billing;
 [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
 public sealed class BillingController(BillingService service) : ControllerBase
 {
-    [HttpGet] public Task<IReadOnlyList<InvoiceResponse>> List([FromQuery] Guid? clientId, CancellationToken token) => service.ListAsync(clientId, token);
+    [HttpGet] public Task<IReadOnlyList<InvoiceResponse>> List([FromQuery] Guid? clientId, [FromQuery] bool overdue, CancellationToken token) => service.ListAsync(clientId, overdue, token);
     [HttpPost] public async Task<ActionResult<InvoiceResponse>> Create(InvoiceInput input, CancellationToken token) { var created = await service.CreateAsync(input, token); return Created($"/{ApiRoutes.V1}/billing/invoices/{created.Id}", created); }
     [HttpPost("{id:guid}/payments")] public Task<InvoiceResponse> Pay(Guid id, PaymentInput input, CancellationToken token) => service.PayAsync(id, input, token);
     [HttpPost("payments/{paymentId:guid}/refunds")] public Task<InvoiceResponse> Refund(Guid paymentId, RefundInput input, CancellationToken token) => service.RefundAsync(paymentId, input, token);

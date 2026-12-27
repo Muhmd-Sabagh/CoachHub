@@ -47,12 +47,21 @@ public sealed class RefundConfiguration : IEntityTypeConfiguration<Refund>
     public void Configure(EntityTypeBuilder<Refund> b) { b.ToTable("Refunds"); b.HasKey(x => x.Id); b.Property(x => x.Id).ValueGeneratedNever(); b.Property(x => x.Amount).HasPrecision(18, 2); b.Property(x => x.Reason).HasMaxLength(500); b.HasIndex(x => x.RecordedAt); }
 }
 
+/// <summary>The one definition of an overdue invoice: the automatic suspension (P22), the dashboard and the billing filter (P24) share it.</summary>
+internal static class OverdueInvoices
+{
+    /// <summary>Invoices with an amount still to pay that fell due on or before <paramref name="dueBy"/>.</summary>
+    public static IQueryable<Invoice> Overdue(this IQueryable<Invoice> invoices, DateTimeOffset dueBy) =>
+        invoices.Where(x => x.DueAt != null && x.DueAt <= dueBy && (x.Status == InvoiceStatus.Issued || x.Status == InvoiceStatus.PartiallyPaid));
+}
+
 public sealed class BillingRepository(CoachHubDbContext db) : IBillingRepository
 {
-    public async Task<IReadOnlyList<Invoice>> ListAsync(Guid? clientId, CancellationToken token)
+    public async Task<IReadOnlyList<Invoice>> ListAsync(Guid? clientId, DateTimeOffset? overdueAt, CancellationToken token)
     {
         var query = db.Set<Invoice>().AsNoTracking().Include(x => x.Payments).ThenInclude(x => x.Refunds).AsQueryable();
         if (clientId.HasValue) query = query.Where(x => x.ClientId == clientId);
+        if (overdueAt is { } now) query = query.Overdue(now);
         return await query.OrderByDescending(x => x.IssuedAt).Take(200).ToArrayAsync(token);
     }
     public Task<Invoice?> FindInvoiceAsync(Guid id, CancellationToken token) => db.Set<Invoice>().Include(x => x.Payments).ThenInclude(x => x.Refunds).SingleOrDefaultAsync(x => x.Id == id, token);

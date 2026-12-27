@@ -100,7 +100,16 @@ public sealed class CoachSettings : Entity, ITenantOwned
     public int? DefaultStepsTarget { get; private set; }
     public int? DefaultWaterTargetMl { get; private set; }
     public decimal? DefaultSleepTargetHours { get; private set; }
+
+    /// <summary>A subscription that ends within this many days is reported as ending soon (P24).</summary>
+    public int EndingSoonDays { get; private set; } = DefaultEndingSoonDays;
+
+    /// <summary>A client who recorded nothing for this many days is reported as quiet (P24).</summary>
+    public int QuietDays { get; private set; } = DefaultQuietDays;
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    public const int DefaultEndingSoonDays = 7;
+    public const int DefaultQuietDays = 5;
 
     /// <summary>Common defaults: Mifflin-St Jeor activity multipliers, 20% deficit, 10% surplus, 2.0/0.8 g/kg.</summary>
     public static CoachSettings CreateDefault(Guid coachId, DateTimeOffset now)
@@ -172,6 +181,14 @@ public sealed class CoachSettings : Entity, ITenantOwned
         targets.Validate();
         (DefaultStepsTarget, DefaultWaterTargetMl, DefaultSleepTargetHours) = (targets.Steps, targets.WaterMl, targets.SleepHours);
         UpdatedAt = now;
+    }
+
+    /// <summary>When a client needs attention (P24): days before a subscription ends (1–60) and days without an entry (2–60).</summary>
+    public void UpdateAttention(int endingSoonDays, int quietDays, DateTimeOffset now)
+    {
+        Range(endingSoonDays, 1, 60, nameof(endingSoonDays));
+        Range(quietDays, 2, 60, nameof(quietDays));
+        (EndingSoonDays, QuietDays, UpdatedAt) = (endingSoonDays, quietDays, now);
     }
 
     public ActivityFactors Factors => new(SedentaryFactor, LightlyActiveFactor, ModeratelyActiveFactor, VeryActiveFactor, ExtraActiveFactor);

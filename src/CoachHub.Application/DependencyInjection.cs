@@ -80,6 +80,7 @@ public static class DependencyInjection
         services.AddScoped<ProgressService>();
         services.AddScoped<ProgressDashboardService>();
         services.AddScoped<CheckInService>();
+        services.AddScoped<CheckInContextService>();
         // P14: chat, shared files and event notifications. Handlers run after a save (IDomainEventDispatcher).
         services.AddScoped<ChatService>();
         // P15: calendars and dashboards.

@@ -51,6 +51,8 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
         if (query.Status is { } status) clients = WithStatus(clients, status, today);
         if (query.SubscriptionStatus is { } subscriptionStatus)
             clients = WithSubscriptionStatus(clients, subscriptionStatus, today);
+        if (query.EndsSoon == true) clients = clients.EndsSoon(dbContext, today);
+        if (query.Quiet == true) clients = clients.Quiet(dbContext, today);
 
         IOrderedQueryable<Client> sorted = query.SortBy switch
         {
@@ -116,6 +118,10 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
             client.Subscriptions.Any() && !client.Subscriptions.Any(s => s.EndDate > today)),
         _ => clients.Where(client => !client.Subscriptions.Any())
     };
+
+    public Task<IReadOnlyDictionary<Guid, ClientAttention>> AttentionAsync(
+        IReadOnlyCollection<Guid> clientIds, DateOnly today, CancellationToken cancellationToken) =>
+        ClientAttentionQuery.RunAsync(dbContext, clientIds, today, cancellationToken);
 
     public Task<IReadOnlyDictionary<Guid, SubscriptionPaymentState>> SubscriptionPaymentsAsync(
         IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken) =>

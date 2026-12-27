@@ -14,7 +14,7 @@ namespace CoachHub.API.CheckIns;
 [ApiController]
 [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
 [Route(ApiRoutes.V1 + "/check-ins")]
-public sealed class CheckInsController(CheckInService checkIns) : ControllerBase
+public sealed class CheckInsController(CheckInService checkIns, CheckInContextService context) : ControllerBase
 {
     /// <summary>Submitted check-ins, newest first (filter by client and review status).</summary>
     [HttpGet]
@@ -26,6 +26,10 @@ public sealed class CheckInsController(CheckInService checkIns) : ControllerBase
 
     [HttpGet("{id:guid}")]
     public Task<CheckInDetail> Get(Guid id, CancellationToken token) => checkIns.GetAsync(id, token);
+
+    /// <summary>What to compare the check-in with (P24): weight trend, adherence and answers since the previous one.</summary>
+    [HttpGet("{id:guid}/context")]
+    public Task<CheckInContextResponse> Context(Guid id, CancellationToken token) => context.GetAsync(id, token);
 
     /// <summary>A reply or feedback the client sees.</summary>
     [HttpPost("{id:guid}/replies")]

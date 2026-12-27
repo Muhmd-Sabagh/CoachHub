@@ -7,6 +7,7 @@ using CoachHub.Domain.Common;
 using CoachHub.Domain.Communications;
 using CoachHub.Domain.DietPlanning;
 using CoachHub.Domain.WorkoutPlanning;
+using CoachHub.Infrastructure.Clients;
 using CoachHub.Infrastructure.Auth;
 using CoachHub.Infrastructure.Auth.Persistence;
 using CoachHub.Infrastructure.Persistence;
@@ -147,6 +148,11 @@ public sealed class NotificationEventSource(CoachHubDbContext dbContext) : INoti
             .Where(x => x.IsActive && x.CheckInDueOn != null && x.CheckInDueOn <= dueOnOrBefore &&
                 dbContext.Set<CheckInSchedule>().Any(schedule => schedule.ClientId == x.Id))
             .Select(x => new DueCheckIn(x.Id, x.CoachId, x.CheckInDueOn!.Value))
+            .ToArrayAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<EndingSubscription>> EndingSubscriptionsAsync(DateOnly today, CancellationToken cancellationToken) =>
+        await dbContext.Set<Client>().AsNoTracking().EndsSoon(dbContext, today)
+            .Select(x => new EndingSubscription(x.Id, x.CoachId, x.Name, x.Subscriptions.Where(s => s.CoachId == x.CoachId).Max(s => s.EndDate)))
             .ToArrayAsync(cancellationToken);
 
     public async Task<IReadOnlyList<ExpiredSubscription>> ExpiredSubscriptionsAsync(DateOnly today, DateOnly endedSince, CancellationToken cancellationToken)

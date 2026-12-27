@@ -23,8 +23,9 @@ public sealed class ClientService(
     {
         var today = Today();
         var page = await repository.ListAsync(query.Normalize(), today, cancellationToken);
+        var attention = await repository.AttentionAsync(page.Items.Select(client => client.Id).ToArray(), today, cancellationToken);
         return new PagedResult<ClientResponse>(
-            page.Items.Select(client => Map(client, today)).ToArray(),
+            page.Items.Select(client => Map(client, today, attention.GetValueOrDefault(client.Id))).ToArray(),
             page.PageNumber,
             page.PageSize,
             page.TotalCount);
@@ -36,7 +37,7 @@ public sealed class ClientService(
         var today = Today();
         var payments = await repository.SubscriptionPaymentsAsync(client.Subscriptions.Select(x => x.Id).ToArray(), cancellationToken);
         return new ClientDetailResponse(
-            Map(client, today),
+            await MapAsync(client, cancellationToken),
             client.Subscriptions
                 .OrderByDescending(subscription => subscription.StartDate)
                 .Select(subscription => SubscriptionService.Map(subscription, today, payments[subscription.Id]))
@@ -65,7 +66,7 @@ public sealed class ClientService(
             await repository.AddAsync(client, token);
             if (input.Invite) await accounts.InviteAsync(client, token);
         }, cancellationToken);
-        return Map(client, Today());
+        return await MapAsync(client, cancellationToken);
     }
 
     public async Task<ClientResponse> UpdateAsync(
@@ -87,7 +88,7 @@ public sealed class ClientService(
             // account uses is refused for the client too, so the two never differ.
             await accounts.SyncAsync(client, token);
         }, cancellationToken);
-        return Map(client, Today());
+        return await MapAsync(client, cancellationToken);
     }
 
     /// <summary>Creates the client's login if needed and (re)sends the set-password invitation.</summary>
@@ -107,7 +108,7 @@ public sealed class ClientService(
         if (input is null) client.ClearStatusOverride();
         else DomainValidation.Run(() => client.OverrideStatus(input.Status, input.Until, Today()), "status");
         await repository.SaveChangesAsync(cancellationToken);
-        return Map(client, Today());
+        return await MapAsync(client, cancellationToken);
     }
 
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
@@ -134,10 +135,16 @@ public sealed class ClientService(
         if (target.Id == client.CoachId) throw new ConflictException("The client already belongs to this coach.");
         await repository.TransferAsync(client, target.Id, cancellationToken);
         var transferred = await FindRequiredAsync(id, cancellationToken);
-        return Map(transferred, Today());
+        return await MapAsync(transferred, cancellationToken);
     }
 
-    internal static ClientResponse Map(Client client, DateOnly today) => new(
+    private async Task<ClientResponse> MapAsync(Client client, CancellationToken cancellationToken)
+    {
+        var today = Today();
+        return Map(client, today, (await repository.AttentionAsync([client.Id], today, cancellationToken)).GetValueOrDefault(client.Id));
+    }
+
+    private static ClientResponse Map(Client client, DateOnly today, ClientAttention? attention) => new(
         client.Id,
         client.CoachId,
         client.Name,
@@ -149,7 +156,11 @@ public sealed class ClientService(
         client.Subscriptions.Count,
         client.GetStatus(today),
         client.StatusOverride,
-        client.StatusOverrideUntil);
+        client.StatusOverrideUntil,
+        attention?.SubscriptionEndsOn,
+        attention?.EndsSoon ?? false,
+        attention?.LastActivityOn,
+        attention?.IsQuiet);
 
     private async Task<Client> FindRequiredAsync(Guid id, CancellationToken cancellationToken) =>
         await repository.FindAsync(id, cancellationToken)

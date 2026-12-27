@@ -2,6 +2,7 @@ using CoachHub.Application.Dashboards;
 using CoachHub.Domain.Assessments;
 using CoachHub.Domain.Auditing;
 using CoachHub.Domain.Auth;
+using CoachHub.Domain.Billing;
 using CoachHub.Domain.Chat;
 using CoachHub.Domain.CheckIns;
 using CoachHub.Domain.ClientFiles;
@@ -13,8 +14,10 @@ using CoachHub.Domain.DietPlanning;
 using CoachHub.Domain.FoodTracking;
 using CoachHub.Domain.PlanDelivery;
 using CoachHub.Domain.Progress;
+using CoachHub.Domain.ReferenceData;
 using CoachHub.Domain.WorkoutPlanning;
 using CoachHub.Domain.WorkoutTracking;
+using CoachHub.Infrastructure.Billing;
 using CoachHub.Infrastructure.Clients;
 using CoachHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +28,9 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
 {
     private const int RecentActivityCount = 15;
 
+    /// <summary>Changes read to build the recent activity. Beyond them the oldest item may count too few.</summary>
+    private const int RecentActivityWindow = 500;
+
     // Account and delivery bookkeeping (sign-ins, session refreshes, notifications) stays in the audit trail but would
     // crowd the coaching changes out of the dashboard's recent activity (P18).
     private static readonly string[] BookkeepingTypes = [nameof(UserSession), nameof(Notification)];
@@ -32,8 +38,9 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
     public Task<IReadOnlyList<RevenueRow>> RevenueRowsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
         RevenueQuery.RowsAsync(dbContext, from, to, cancellationToken);
 
-    public async Task<CoachFigures> CoachAsync(DateOnly from, DateOnly to, DateOnly today, int checkInOpensDaysBefore, CancellationToken cancellationToken)
+    public async Task<CoachFigures> CoachAsync(DateOnly from, DateOnly to, DateTimeOffset now, int checkInOpensDaysBefore, CancellationToken cancellationToken)
     {
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
         // Every query runs under the caller's tenant filters: a coach sees their own clients and records.
         var clients = dbContext.Set<Client>().AsNoTracking().SeekCoach(dbContext);
         var total = await clients.CountAsync(cancellationToken);
@@ -51,16 +58,35 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
         var names = await clients.Where(x => x.IsActive).ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
         var expired = Expired(await CurrentPlansAsync(cancellationToken), names, today);
 
-        var audit = await dbContext.Set<AuditEntry>().AsNoTracking().SeekOptionalCoach(dbContext).Where(x => !BookkeepingTypes.Contains(x.EntityType))
-            .OrderByDescending(x => x.OccurredAt).Take(RecentActivityCount)
-            .ToArrayAsync(cancellationToken);
-        var auditClients = audit.Where(x => x.ClientId is { } id && !names.ContainsKey(id)).Select(x => x.ClientId!.Value).Distinct().ToArray();
-        var otherNames = await clients.Where(x => auditClients.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
-        var recent = audit.Select(x => new ActivityItem(x.OccurredAt, x.ActorDisplayName ?? x.ActorKind.ToString(), x.ActorKind, x.EntityType,
-            x.Operation, x.ClientId,
-            x.ClientId is { } id ? names.GetValueOrDefault(id) ?? otherNames.GetValueOrDefault(id) : null)).ToArray();
+        var recent = await RecentActivityAsync(clients, cancellationToken);
+        // Messages of open chats that the coach has not read, the number the chat list adds up to.
+        var unread = await dbContext.Set<Conversation>().AsNoTracking().SeekCoach(dbContext).Where(x => !x.IsArchived)
+            .Join(dbContext.Set<ChatMessage>().Where(m => m.Sender == ChatParticipant.Client && m.ReadAt == null), x => x.Id, m => m.ConversationId, (_, m) => m.Id)
+            .CountAsync(cancellationToken);
+        var overdue = await dbContext.Set<Invoice>().AsNoTracking().SeekCoach(dbContext).Overdue(now)
+            .Join(dbContext.Set<Currency>(), x => x.CurrencyId, x => x.Id, (invoice, currency) => new { invoice.CurrencyId, currency.Code, Balance = invoice.Total - invoice.Paid })
+            .GroupBy(x => new { x.CurrencyId, x.Code })
+            .Select(x => new { x.Key.CurrencyId, x.Key.Code, Count = x.Count(), Balance = x.Sum(i => i.Balance) })
+            .OrderBy(x => x.Code).ToArrayAsync(cancellationToken);
 
-        return new CoachFigures(new ClientCounts(total, active, total - active), statuses, checkIns, expired, recent);
+        return new CoachFigures(new ClientCounts(total, active, total - active), statuses, checkIns, expired, recent,
+            await clients.EndsSoon(dbContext, today).CountAsync(cancellationToken),
+            await clients.Quiet(dbContext, today).CountAsync(cancellationToken), unread,
+            overdue.Select(x => new OverdueInvoiceLine(x.CurrencyId, x.Code, x.Count, x.Balance)).ToArray());
+    }
+
+    private async Task<IReadOnlyList<ActivityItem>> RecentActivityAsync(IQueryable<Client> clients, CancellationToken cancellationToken)
+    {
+        var audit = await dbContext.Set<AuditEntry>().AsNoTracking().SeekOptionalCoach(dbContext).Where(x => !BookkeepingTypes.Contains(x.EntityType))
+            .OrderByDescending(x => x.OccurredAt).Take(RecentActivityWindow)
+            .Select(x => new { x.OccurredAt, x.ActorUserId, x.ActorDisplayName, x.ActorKind, x.EntityType, x.Operation, x.ClientId })
+            .ToArrayAsync(cancellationToken);
+        var items = audit.GroupBy(x => (x.ActorKind, x.ActorUserId, x.ClientId, x.EntityType, x.Operation, x.OccurredAt.UtcDateTime.Date))
+            .Select(x => (Last: x.First(), Count: x.Count())).Take(RecentActivityCount).ToArray();
+        var ids = items.Where(x => x.Last.ClientId is not null).Select(x => x.Last.ClientId!.Value).Distinct().ToArray();
+        var names = await clients.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
+        return items.Select(x => new ActivityItem(x.Last.OccurredAt, x.Last.ActorDisplayName ?? x.Last.ActorKind.ToString(), x.Last.ActorKind,
+            x.Last.EntityType, x.Last.Operation, x.Last.ClientId, x.Last.ClientId is { } id ? names.GetValueOrDefault(id) : null, x.Count)).ToArray();
     }
 
     public async Task<AdminFigures> AdminAsync(DateOnly from, DateOnly to, DateOnly today, CancellationToken cancellationToken)

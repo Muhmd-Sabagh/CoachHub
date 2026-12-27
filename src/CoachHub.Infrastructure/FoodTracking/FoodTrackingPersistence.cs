@@ -37,6 +37,8 @@ public sealed class FoodLogEntryConfiguration : IEntityTypeConfiguration<FoodLog
         builder.Ignore(x => x.Nutrients);
         builder.Ignore(x => x.IsCustom);
         builder.HasIndex(x => new { x.ClientId, x.Date });
+        // P24: the diary is the largest table a coach's list of quiet clients reads.
+        builder.HasIndex(x => new { x.ClientId, x.UpdatedAt }).IncludeProperties(x => x.CoachId);
         builder.HasOne<Client>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Cascade);
         // A food in a diary cannot be deleted (deactivate it instead), like a food in a plan.
         builder.HasOne<FoodItem>().WithMany().HasForeignKey(x => x.FoodItemId).OnDelete(DeleteBehavior.Restrict);

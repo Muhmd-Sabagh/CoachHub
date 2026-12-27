@@ -49,7 +49,10 @@ public sealed record CheckInCounts(int AwaitingReview, int Due, int Overdue);
 /// <summary>A client's active plan whose program end date has passed with no other plan of its kind in force.</summary>
 public sealed record ExpiredProgram(Guid ClientId, string ClientName, PlanKind Kind, Guid PlanId, string PlanName, DateOnly EndedOn);
 
-/// <summary>A recent change from the audit trail (D2).</summary>
+/// <summary>
+/// A recent change from the audit trail (D2). Changes of the same kind that one person made on one day, to one client or to none, are
+/// one item (P24): <paramref name="Count"/> says how many, <paramref name="At"/> when the last one was.
+/// </summary>
 public sealed record ActivityItem(
     DateTimeOffset At,
     string Actor,
@@ -57,7 +60,11 @@ public sealed record ActivityItem(
     string EntityType,
     AuditOperation Operation,
     Guid? ClientId,
-    string? ClientName);
+    string? ClientName,
+    int Count = 1);
+
+/// <summary>Invoices past their due date with an amount still to pay, in one currency (P24). Currencies are never added up.</summary>
+public sealed record OverdueInvoiceLine(Guid CurrencyId, string CurrencyCode, int Count, decimal Balance);
 
 /// <summary>The coach dashboard (§38) with revenue (D6). Status counts link to the filtered client list.</summary>
 public sealed record CoachDashboard(
@@ -70,7 +77,12 @@ public sealed record CoachDashboard(
     int ExpiredProgramCount,
     IReadOnlyList<ExpiredProgram> ExpiredPrograms,
     IReadOnlyList<ActivityItem> RecentActivity,
-    IReadOnlyList<RevenueLine> Revenue);
+    IReadOnlyList<RevenueLine> Revenue,
+    int EndingSoonCount,
+    int QuietCount,
+    int UnreadMessageCount,
+    int OverdueInvoiceCount,
+    IReadOnlyList<OverdueInvoiceLine> OverdueInvoices);
 
 public sealed record NewUsers(int Coaches, int Clients);
 
@@ -113,7 +125,11 @@ public sealed record CoachFigures(
     IReadOnlyList<StatusCount> Statuses,
     CheckInCounts CheckIns,
     IReadOnlyList<ExpiredProgram> ExpiredPrograms,
-    IReadOnlyList<ActivityItem> RecentActivity);
+    IReadOnlyList<ActivityItem> RecentActivity,
+    int EndingSoon,
+    int Quiet,
+    int UnreadMessages,
+    IReadOnlyList<OverdueInvoiceLine> OverdueInvoices);
 
 /// <summary>The platform figures, before revenue is summarised.</summary>
 public sealed record AdminFigures(
@@ -130,6 +146,6 @@ public interface IDashboardRepository
 {
     /// <summary>Payments settled and refunds recorded in the period, within the caller's tenant.</summary>
     Task<IReadOnlyList<RevenueRow>> RevenueRowsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
-    Task<CoachFigures> CoachAsync(DateOnly from, DateOnly to, DateOnly today, int checkInOpensDaysBefore, CancellationToken cancellationToken);
+    Task<CoachFigures> CoachAsync(DateOnly from, DateOnly to, DateTimeOffset now, int checkInOpensDaysBefore, CancellationToken cancellationToken);
     Task<AdminFigures> AdminAsync(DateOnly from, DateOnly to, DateOnly today, CancellationToken cancellationToken);
 }

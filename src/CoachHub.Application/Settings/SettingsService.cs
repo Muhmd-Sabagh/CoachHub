@@ -106,6 +106,8 @@ public sealed class SettingsService(
             input.OneRepMaxFormula, input.SecondaryMuscleWeight, timeProvider.GetUtcNow()), "settings");
         DomainValidation.Run(() => target.UpdateDefaultTargets(
             input.DefaultTargets ?? LifestyleTargetValues.None, timeProvider.GetUtcNow()), "defaultTargets");
+        DomainValidation.Run(() => target.UpdateAttention(
+            input.EndingSoonDays ?? target.EndingSoonDays, input.QuietDays ?? target.QuietDays, timeProvider.GetUtcNow()), "attention");
         if (stored is null) settings.Add(target);
         await settings.SaveChangesAsync(cancellationToken);
         return Map(target, true);
@@ -118,5 +120,6 @@ public sealed class SettingsService(
     private static CoachSettingsResponse Map(CoachSettings value, bool saved) => new(
         value.CoachId, saved, value.Factors, value.DeficitPercent, value.SurplusPercent, value.ProteinGramsPerKg,
         value.FatGramsPerKg, value.DefaultMacroMode, value.Weights, value.ReplacementRule, saved ? value.UpdatedAt : null,
-        value.OneRepMaxFormula, value.SecondaryMuscleWeight, value.DefaultTargets);
+        value.OneRepMaxFormula, value.SecondaryMuscleWeight, value.DefaultTargets,
+        value.EndingSoonDays, value.QuietDays);
 }

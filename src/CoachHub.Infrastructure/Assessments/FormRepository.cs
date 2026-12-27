@@ -53,7 +53,15 @@ public sealed class FormRepository(CoachHubDbContext dbContext) : IFormRepositor
         if (row is null) return null;
         var names = await DefinitionNamesAsync([row.FormDefinitionId], token);
         var summary = new AssessmentSubmissionSummary(row.Id, row.ClientId, row.Name, row.FormDefinitionId, names.GetValueOrDefault(row.FormDefinitionId, string.Empty), row.FormType, row.Source, row.SubmittedAt, row.Answers);
-        var answers = await dbContext.Set<FormAnswer>().AsNoTracking().Where(x => x.FormSubmissionId == id).OrderBy(x => x.QuestionTextSnapshot).Select(x => new AssessmentAnswerResponse(x.Id, x.QuestionStableKey, x.QuestionTextSnapshot, x.QuestionTypeSnapshot, x.ValueJson, x.MediaId, x.ExternalMediaUrl)).ToArrayAsync(token);
+        // As the client saw the form: questions without a section, then section by section.
+        var answers = await (from answer in dbContext.Set<FormAnswer>().AsNoTracking()
+                where answer.FormSubmissionId == id
+                join question in dbContext.Set<FormQuestion>() on answer.FormQuestionId equals question.Id
+                join section in dbContext.Set<FormSection>() on question.FormSectionId equals section.Id into sections
+                from section in sections.DefaultIfEmpty()
+                orderby (int?)section.Order ?? -1, question.Order, answer.QuestionTextSnapshot
+                select answer)
+            .Select(x => new AssessmentAnswerResponse(x.Id, x.QuestionStableKey, x.QuestionTextSnapshot, x.QuestionTypeSnapshot, x.ValueJson, x.MediaId, x.ExternalMediaUrl)).ToArrayAsync(token);
         return new(summary, answers);
     }
 

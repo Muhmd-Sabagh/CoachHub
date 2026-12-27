@@ -2,6 +2,7 @@ using CoachHub.Application.Clients;
 using CoachHub.Domain.Billing;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.Settings;
+using CoachHub.Infrastructure.Billing;
 using CoachHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,8 +25,7 @@ public sealed class SubscriptionScheduleRepository(CoachHubDbContext dbContext) 
     public async Task<IReadOnlyList<Subscription>> ListWithOverdueInvoicesAsync(DateTimeOffset dueBy, CancellationToken cancellationToken)
     {
         var overdue = dbContext.Set<Invoice>()
-            .Where(invoice => invoice.SubscriptionId != null && invoice.DueAt != null && invoice.DueAt <= dueBy &&
-                (invoice.Status == InvoiceStatus.Issued || invoice.Status == InvoiceStatus.PartiallyPaid))
+            .Overdue(dueBy).Where(invoice => invoice.SubscriptionId != null)
             .Select(invoice => invoice.SubscriptionId!.Value);
         return await dbContext.Set<Subscription>().Where(x => overdue.Contains(x.Id)).ToArrayAsync(cancellationToken);
     }
