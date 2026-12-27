@@ -5,19 +5,23 @@ using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Models;
 using CoachHub.Application.DietPlanning;
 using CoachHub.Application.Nutrition;
+using CoachHub.Application.Notifications;
 using CoachHub.Application.PlanDelivery;
 using CoachHub.Application.ReferenceData;
 using CoachHub.Application.SavedPlans;
 using CoachHub.Application.Training;
 using CoachHub.Application.WorkoutPlanning;
 using CoachHub.Domain.Common;
+using CoachHub.Domain.Communications;
 using CoachHub.Domain.DietPlanning;
 using CoachHub.Domain.PlanDelivery;
 using CoachHub.Domain.Nutrition;
+using CoachHub.Infrastructure.Persistence;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
 using Microsoft.EntityFrameworkCore;
 using CoachHub.IntegrationTests.WorkoutPlanning;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CoachHub.IntegrationTests.PlanVersioning;
 
@@ -205,6 +209,15 @@ public sealed class PlanVersioningTests(CoachHubSqlApiFactory factory) : IClassF
         var current = await ReadAsync<DeliveredPlanResponse>(await coach.PostAsJsonAsync("/api/v1/plan-deliveries",
             new DeliveredPlanInput(client.Id, DeliveredPlanType.Diet, plan.Id, null, next.Variants[0].Id, "en", DeliveryChannel.Download, null)));
         Assert.Equal(2, current.VersionNumber);
+
+        // By WhatsApp: one line and the way to the client's own diet screen, never the plan itself.
+        await ReadAsync<DeliveredPlanResponse>(await coach.PostAsJsonAsync("/api/v1/plan-deliveries",
+            new DeliveredPlanInput(client.Id, DeliveredPlanType.Diet, plan.Id, null, next.Variants[0].Id, "en", DeliveryChannel.WhatsApp, "+201000000000")));
+        await using var scope = factory.Services.CreateAsyncScope();
+        var link = scope.ServiceProvider.GetRequiredService<IAppLinks>().Absolute("/app/nutrition");
+        var message = await scope.ServiceProvider.GetRequiredService<CoachHubDbContext>().Set<Notification>().AsNoTracking()
+            .SingleAsync(x => x.ClientId == client.Id && x.Channel == NotificationChannel.WhatsApp);
+        Assert.Equal($"Your diet plan {plan.NameEn} is ready.\n\nSign in to open it:\n{link}", message.Body);
     }
 
     [Fact]
