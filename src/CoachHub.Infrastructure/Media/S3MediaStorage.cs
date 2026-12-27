@@ -34,7 +34,7 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
     {
         ValidateKey(storageKey);
         using var response = await _client.GetObjectAsync(_options.BucketName, storageKey, token);
-        var copy = new MemoryStream(); await response.ResponseStream.CopyToAsync(copy, token); copy.Position = 0; return copy;
+        return await SpooledContent.CopyAsync(response.ResponseStream, response.ContentLength, token);
     }
 
     public async Task DeleteAsync(string storageKey, CancellationToken token)

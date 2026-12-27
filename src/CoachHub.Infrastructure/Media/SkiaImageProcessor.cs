@@ -9,26 +9,48 @@ namespace CoachHub.Infrastructure.Media;
 /// metadata, so EXIF (location, device), XMP and text chunks are dropped. The EXIF orientation is applied to the
 /// pixels, and the longer side is capped at <see cref="MaximumDimension"/>. GIF is stored as sent: rewriting it
 /// would lose animation, and it carries no EXIF.
+/// Decoding costs 4 bytes a pixel for PNG and lossless WebP, and up to 7 for a progressive JPEG, which is why those
+/// have a lower limit. With one image at a time, an upload needs at most about 210 MB, so the API fits a 512 MB host
+/// (docs/deployment/MONSTERASP.md). An ordinary phone photo is a baseline JPEG and needs under 100 MB at any size.
 /// </summary>
 public sealed class SkiaImageProcessor : IImageProcessor
 {
     public const int MaximumDimension = 2560;
-    public const int MaximumMegapixels = 100;
+    public const int MaximumMegapixels = 50;
+    public const int MaximumProgressiveMegapixels = 25;
     private const int Quality = 90;
 
     public bool Rewrites(string contentType) => FormatOf(contentType) is not null;
 
-    public ProcessedImage Process(Stream content, string contentType)
+    // Shared by the whole process, whatever the lifetime of the processor.
+    private static readonly SemaphoreSlim OneAtATime = new(1, 1);
+
+    public async Task<ProcessedImage> ProcessAsync(Stream content, string contentType, CancellationToken cancellationToken)
+    {
+        await OneAtATime.WaitAsync(cancellationToken);
+        try
+        {
+            return Process(content, contentType);
+        }
+        finally
+        {
+            OneAtATime.Release();
+        }
+    }
+
+    private static ProcessedImage Process(Stream content, string contentType)
     {
         var format = FormatOf(contentType)
             ?? throw new ArgumentException("This content type is not rewritten.", nameof(contentType));
 
+        var limit = format == SKEncodedImageFormat.Jpeg && IsProgressiveJpeg(content)
+            ? MaximumProgressiveMegapixels : MaximumMegapixels;
         content.Position = 0;
         using var codec = SKCodec.Create(content) ?? throw Unreadable();
         var source = codec.Info;
-        if ((long)source.Width * source.Height > MaximumMegapixels * 1_000_000L)
+        if ((long)source.Width * source.Height > limit * 1_000_000L)
         {
-            throw Invalid($"The image has more than {MaximumMegapixels} megapixels.");
+            throw Invalid($"The image has more than {limit} megapixels.");
         }
 
         var turned = codec.EncodedOrigin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
@@ -50,6 +72,8 @@ public sealed class SkiaImageProcessor : IImageProcessor
         var drawScale = (float)(turned ? height : width) / decoded.Width;
         canvas.SetMatrix(SKMatrix.CreateScale(drawScale, drawScale)
             .PreConcat(Orientation(codec.EncodedOrigin, decoded.Width, decoded.Height)));
+        // Immutable pixels are shared with the image; otherwise they would be copied, doubling the memory.
+        decoded.SetImmutable();
         using var image = SKImage.FromBitmap(decoded);
         canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKCubicResampler.Mitchell));
         canvas.Flush();
@@ -57,6 +81,29 @@ public sealed class SkiaImageProcessor : IImageProcessor
         using var snapshot = surface.Snapshot();
         using var encoded = snapshot.Encode(format, Quality) ?? throw Unreadable();
         return new ProcessedImage(encoded.ToArray());
+    }
+
+    /// <summary>
+    /// Whether the JPEG's frame header (SOF2, SOF6, SOF10 or SOF14) says progressive: the decoder then holds every
+    /// coefficient of the whole image, however small the result. Unreadable content is left for the decoder to refuse.
+    /// </summary>
+    private static bool IsProgressiveJpeg(Stream content)
+    {
+        content.Position = 2; // after the start-of-image marker
+        while (true)
+        {
+            int next;
+            while ((next = content.ReadByte()) is not 0xFF)
+                if (next < 0) return false;
+            while ((next = content.ReadByte()) == 0xFF) { }
+            if (next is 0xC2 or 0xC6 or 0xCA or 0xCE) return true;
+            // Another frame header, the start of the pixels, or the end.
+            if (next < 0 || next is 0xD9 or 0xDA || (next is >= 0xC0 and <= 0xCF && next is not (0xC4 or 0xC8 or 0xCC))) return false;
+            if (next is 0x00 or 0x01 or >= 0xD0 and <= 0xD8) continue; // no length follows
+            var length = (content.ReadByte() << 8) | content.ReadByte();
+            if (length < 2) return false;
+            content.Position += length - 2;
+        }
     }
 
     private static SKEncodedImageFormat? FormatOf(string contentType) => contentType switch
