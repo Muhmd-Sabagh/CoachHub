@@ -2,8 +2,10 @@ import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { fileTooLarge, uploadLimits } from '../../shared/utilities/file-size';
 import { isoDate } from '../nutrition-tracking/nutrition-tracking.service';
 import { FormQuestion, MyFormsService, PublishedForm, UploadedMedia, hasAnswer } from './my-forms.service';
 
@@ -50,6 +52,7 @@ import { FormQuestion, MyFormsService, PublishedForm, UploadedMedia, hasAnswer }
                   <input type="file" accept="image/*,application/pdf" hidden (change)="upload(question, $event)" /></label>
                 @if (uploading()[question.id]) { <small class="muted">{{ 'form.uploading' | translate }}</small> }
                 @if (media()[question.id]; as m) { <small class="muted" translate="no">{{ m.originalFileName }}</small> }
+                @if (uploadErrors()[question.id]; as message) { <small class="form-error" role="alert">{{ message }}</small> }
               }
             }
             @if (touched.has(question.id) && invalid(question)) { <small class="form-error">{{ 'form.answerRequired' | translate }}</small> }
@@ -72,12 +75,14 @@ export class MyFormComponent implements OnInit {
   answers: Record<string, unknown> = {};
   readonly media = signal<Record<string, UploadedMedia>>({});
   readonly uploading = signal<Record<string, boolean>>({});
+  /** Why a question's file wasn't uploaded, shown at that question: the top of a long form is off the screen. */
+  readonly uploadErrors = signal<Record<string, string>>({});
   touched = new Set<string>();
   readonly saving = signal(false);
   readonly done = signal(false);
   readonly error = signal('');
 
-  constructor(private readonly api: MyFormsService, private readonly route: ActivatedRoute) {}
+  constructor(private readonly api: MyFormsService, private readonly route: ActivatedRoute, private readonly i18n: I18nService) {}
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
@@ -115,11 +120,14 @@ export class MyFormComponent implements OnInit {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    const tooLarge = fileTooLarge(file, uploadLimits.image, this.i18n);
+    this.uploadErrors.update(x => ({ ...x, [question.id]: tooLarge ?? '' }));
+    if (tooLarge) return;
     this.touch(question.id);
     this.uploading.update(x => ({ ...x, [question.id]: true }));
     this.api.upload(file).pipe(finalize(() => this.uploading.update(x => ({ ...x, [question.id]: false })))).subscribe({
       next: media => this.media.update(x => ({ ...x, [question.id]: media })),
-      error: e => (this.error.set(apiErrorMessage(e))),
+      error: e => this.uploadErrors.update(x => ({ ...x, [question.id]: apiErrorMessage(e) })),
     });
   }
 

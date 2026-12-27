@@ -132,7 +132,7 @@
             <span class="drag-handle" aria-hidden="true">⋮⋮</span>
             <div>
               <strong translate="no"><bdi>{{ q.text }}</bdi></strong
-              ><small>{{ q.questionType | enumLabel: 'questionType' }} · {{ (q.isRequired ? 'assess.required' : 'assess.optional') | translate }}@if (q.metric) {{{ 'assess.records' | translate: { metric: (q.metric | enumLabel: 'questionMetric') } }}}</small>
+              ><small>{{ q.questionType | enumLabel: 'questionType' }} · {{ (q.isRequired ? 'assess.required' : 'assess.optional') | translate }}@if (q.metric) {{{ 'assess.records' | translate: { metric: (q.metric | enumLabel: 'questionMetric') } }}} @else if (q.questionType === 'MediaUpload') {{{ 'assess.answerOnly' | translate }}}</small>
             </div>
             @if (b.status === 'Draft') {
               <div class="actions">
@@ -185,7 +185,8 @@
               @for (m of metricsFor(question().questionType); track m.value) {
                 <option [ngValue]="m.value">{{ m.value | enumLabel: 'questionMetric' }}</option>
               }
-            </select></label
+            </select>
+            @if (question().questionType === 'MediaUpload' && !question().metric) { <small role="status">{{ 'assess.photoNotRecorded' | translate }}</small> }</label
           >
         }
         <label class="checkbox-row span-2"><input type="checkbox" name="required" [(ngModel)]="question().isRequired" /> {{ 'assess.required' | translate }}</label>

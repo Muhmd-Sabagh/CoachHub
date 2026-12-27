@@ -31,6 +31,11 @@
         <a class="metric-link" routerLink="/clients" [queryParams]="{ status: s.status }"><span>{{ s.status | enumLabel: 'clientStatus' }}</span><strong>{{ s.count }}</strong><small>{{ 'dashboard.showClients' | translate }}</small></a>
       }
       <a class="metric-link" routerLink="/check-ins"><span>{{ 'dashboard.awaitingReview' | translate }}</span><strong>{{ c.checkIns.awaitingReview }}</strong><small>{{ 'dashboard.dueOverdue' | translate: { due: c.checkIns.due, overdue: c.checkIns.overdue } }}</small></a>
+      <a class="metric-link" routerLink="/clients" [queryParams]="{ endsSoon: true }"><span>{{ 'dashboard.endingSoon' | translate }}</span><strong>{{ c.endingSoonCount }}</strong><small>{{ 'dashboard.showClients' | translate }}</small></a>
+      <a class="metric-link" routerLink="/clients" [queryParams]="{ quiet: true }"><span>{{ 'dashboard.quiet' | translate }}</span><strong>{{ c.quietCount }}</strong><small>{{ 'dashboard.showClients' | translate }}</small></a>
+      <a class="metric-link" routerLink="/messages"><span>{{ 'dashboard.unreadMessages' | translate }}</span><strong>{{ c.unreadMessageCount }}</strong><small>{{ 'dashboard.openMessages' | translate }}</small></a>
+      <a class="metric-link" routerLink="/operations" [queryParams]="{ overdue: true }"><span>{{ 'dashboard.overdueInvoices' | translate }}</span><strong>{{ c.overdueInvoiceCount }}</strong>
+        @for (o of c.overdueInvoices; track o.currencyId) { <small translate="no">{{ o.balance | localNumber: '1.2-2' }} {{ o.currencyCode }}</small> } @empty { <small>{{ 'dashboard.showInvoices' | translate }}</small> }</a>
       <article><span>{{ 'dashboard.expiredPrograms' | translate }}</span><strong>{{ c.expiredProgramCount }}</strong><small>{{ 'dashboard.expiredHint' | translate }}</small></article>
     </div>
     <div class="report-columns">
@@ -45,7 +50,7 @@
         <div class="section-heading"><h3>{{ 'dashboard.recentActivity' | translate }}</h3></div>
         <ul class="activity">
           @for (a of c.recentActivity; track $index) {
-            <li><span><span translate="no">{{ a.actor }}</span>: {{ a.operation | enumLabel: 'auditOperation' }} · {{ a.entityType | enumLabel: 'entityType' }}@if (a.clientName) { · <a [routerLink]="['/clients', a.clientId]" translate="no">{{ a.clientName }}</a> }</span><small class="muted">{{ a.at | localDate: 'd MMM, HH:mm' }}</small></li>
+            <li><span><span translate="no">{{ a.actor }}</span>: {{ a.operation | enumLabel: 'auditOperation' }} · {{ a.entityType | enumLabel: 'entityType' }}@if (a.count > 1) { ({{ a.count }}) }@if (a.clientName) { · <a [routerLink]="['/clients', a.clientId]" translate="no">{{ a.clientName }}</a> }</span><small class="muted">{{ a.at | localDate: 'd MMM, HH:mm' }}</small></li>
           } @empty { <li class="muted">{{ 'dashboard.noActivity' | translate }}</li> }
         </ul>
       </section>

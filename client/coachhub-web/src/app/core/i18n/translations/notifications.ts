@@ -21,6 +21,7 @@ export const notifications = defineTranslations({
     'enum.notificationEvent.CheckInRequired': 'Check-in required',
     'enum.notificationEvent.CheckInReviewed': 'Check-in reviewed',
     'enum.notificationEvent.NewMessage': 'New message',
+    'enum.notificationEvent.SubscriptionEndingSoon': 'Subscription ends soon',
     'enum.notificationEvent.SubscriptionExpired': 'Subscription ended',
   },
   ar: {
@@ -42,6 +43,7 @@ export const notifications = defineTranslations({
     'enum.notificationEvent.CheckInRequired': 'مطلوب إرسال متابعة',
     'enum.notificationEvent.CheckInReviewed': 'تمت مراجعة المتابعة',
     'enum.notificationEvent.NewMessage': 'رسالة جديدة',
+    'enum.notificationEvent.SubscriptionEndingSoon': 'الاشتراك ينتهي قريبًا',
     'enum.notificationEvent.SubscriptionExpired': 'انتهاء الاشتراك',
   },
 });

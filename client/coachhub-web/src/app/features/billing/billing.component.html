@@ -9,6 +9,7 @@
           <option value="">{{ 'common.all' | translate }}</option>
           @for (c of clients(); track c.id) { <option [value]="c.id" translate="no">{{ withCoach(c.name, c.coachId) }}</option> }
         </select></label>
+      <label class="checkbox-row"><input type="checkbox" name="filterOverdue" [(ngModel)]="filterOverdue" (ngModelChange)="load()" />{{ 'billing.overdueOnly' | translate }}</label>
     </div>
     <button type="button" class="button button-primary" (click)="startInvoice()">{{ 'billing.issue' | translate }}</button>
   </div>
@@ -52,7 +53,7 @@
         }
       }
       @if (loading() && !invoices().length) { <tr><td colspan="7" class="table-message">{{ 'common.loading' | translate }}</td></tr> }
-      @if (!loading() && !invoices().length) { <tr><td colspan="7" class="table-message">{{ 'billing.none' | translate }}</td></tr> }
+      @if (!loading() && !invoices().length) { <tr><td colspan="7" class="table-message">{{ (filterOverdue ? 'billing.noneOverdue' : 'billing.none') | translate }}</td></tr> }
     </tbody>
   </table></div>
 </section>

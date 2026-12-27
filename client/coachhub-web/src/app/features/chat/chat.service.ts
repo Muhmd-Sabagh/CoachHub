@@ -37,13 +37,6 @@ export interface MediaMetadata { id: string; originalFileName: string; contentTy
 export const sharedFileAccept = 'image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4,video/webm,video/quicktime,'
   + 'application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,'
   + 'application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain';
-export const maximumSharedFileBytes = 50 * 1024 * 1024;
-
-export function fileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 /**
  * Coach ↔ client chat (§41). The coach uses <c>/clients/{id}/chat</c>; without a client the signed-in client's own

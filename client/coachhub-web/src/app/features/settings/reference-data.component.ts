@@ -5,6 +5,7 @@ import { AppConfigService } from '../../core/config/app-config.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { emptyPage, PagedResult } from '../../shared/models/paged-result';
+import { allPages } from '../../shared/utilities/all-pages';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { ReferenceDataService, ReferenceKey, ReferenceRecord } from './reference-data.service';
 
@@ -40,6 +41,8 @@ export class ReferenceDataComponent implements OnInit {
   readonly editorOpen = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly editor = signal(this.emptyEditor());
+  /** For a package's default currency; loaded when a package is first edited. */
+  readonly currencies = signal<ReferenceRecord[]>([]);
   constructor(
     readonly config: AppConfigService,
     private readonly data: ReferenceDataService,
@@ -91,13 +94,26 @@ export class ReferenceDataComponent implements OnInit {
         error: (e) => (this.error.set(apiErrorMessage(e))),
       });
   }
+  private loadCurrencies(): void {
+    if (this.resource().kind !== 'package' || this.currencies().length) return;
+    allPages(pageNumber => this.data.list('currencies', { pageNumber, pageSize: 100 })).subscribe({ next: x => this.currencies.set(x), error: e => this.error.set(apiErrorMessage(e)) });
+  }
+  /** A retired currency is offered only to the package that already uses it. */
+  currencyChoices(): ReferenceRecord[] { return this.currencies().filter(x => x.isActive || x.id === this.editor().defaultCurrencyId); }
+  /** Price and currency go together. */
+  get priceIncomplete(): boolean {
+    const { defaultPrice, defaultCurrencyId } = this.editor();
+    return this.resource().kind === 'package' && (defaultPrice !== null) !== !!defaultCurrencyId;
+  }
   create(): void {
+    this.loadCurrencies();
     this.error.set('');
     this.editingId.set(null);
     this.editor.set(this.emptyEditor());
     this.editorOpen.set(true);
   }
   edit(item: ReferenceRecord): void {
+    this.loadCurrencies();
     this.error.set('');
     this.editingId.set(item.id);
     this.editor.set({
@@ -108,6 +124,9 @@ export class ReferenceDataComponent implements OnInit {
       symbol: item.symbol ?? '',
       description: item.description ?? '',
       details: item.details ?? '',
+      defaultPrice: item.defaultPrice ?? null,
+      defaultCurrencyId: item.defaultCurrencyId ?? '',
+      defaultDurationMonths: item.defaultDurationMonths ?? null,
       isActive: item.isActive,
     });
     this.editorOpen.set(true);
@@ -150,6 +169,9 @@ export class ReferenceDataComponent implements OnInit {
       symbol: '',
       description: '',
       details: '',
+      defaultPrice: null as number | null,
+      defaultCurrencyId: '',
+      defaultDurationMonths: null as number | null,
       isActive: true,
     };
   }
@@ -173,6 +195,9 @@ export class ReferenceDataComponent implements OnInit {
           nameEn: this.editor().nameEn,
           nameAr: this.editor().nameAr || null,
           description: this.editor().description || null,
+          defaultPrice: this.editor().defaultPrice,
+          defaultCurrencyId: this.editor().defaultCurrencyId || null,
+          defaultDurationMonths: this.editor().defaultDurationMonths,
           isActive: this.editor().isActive,
         };
       default:

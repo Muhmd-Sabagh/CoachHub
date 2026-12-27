@@ -1195,6 +1195,8 @@ textarea:focus {
 .nested-row.workout-row {
   grid-template-columns: minmax(210px, 1.5fr) repeat(3, minmax(80px, 0.5fr)) repeat(3, auto);
 }
+/* A flex cell doesn't stretch to its row, which breaks the row's line. */
+th.actions, td.actions { display: table-cell; text-align: end; }
 /* A food line: the food takes the free width, and its buttons stay beside it where there is room. */
 .meal-foods > .nested-row { display: flex; flex-wrap: wrap; }
 .meal-foods > .nested-row > app-search-select { flex: 1 1 220px; }

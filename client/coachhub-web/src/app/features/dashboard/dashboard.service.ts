@@ -24,8 +24,16 @@ export interface CoachDashboard {
   statuses: Array<{ status: string; count: number }>;
   checkIns: { awaitingReview: number; due: number; overdue: number };
   expiredProgramCount: number;
+  /** P24: subscriptions ending within the coach's days, and clients who recorded nothing for the coach's days. */
+  endingSoonCount: number;
+  quietCount: number;
+  /** P24: what clients wrote that the coach has not read, and invoices past their due date, per currency. */
+  unreadMessageCount: number;
+  overdueInvoiceCount: number;
+  overdueInvoices: Array<{ currencyId: string; currencyCode: string; count: number; balance: number }>;
   expiredPrograms: Array<{ clientId: string; clientName: string; kind: 'Diet' | 'Workout'; planId: string; planName: string; endedOn: string }>;
-  recentActivity: Array<{ at: string; actor: string; actorKind: string; entityType: string; operation: string; clientId: string | null; clientName: string | null }>;
+  /** One person's changes of the same kind to one client on one day are one item: `count` of them, the last one `at`. */
+  recentActivity: Array<{ at: string; count: number; actor: string; actorKind: string; entityType: string; operation: string; clientId: string | null; clientName: string | null }>;
   revenue: RevenueLine[];
 }
 

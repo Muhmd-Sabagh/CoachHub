@@ -51,8 +51,8 @@ export const refundable = (payment: Payment): number =>
 export class BillingService {
   private readonly url = `${environment.apiBaseUrl}/billing/invoices`;
   constructor(private readonly http: HttpClient) {}
-  /** The latest 200 invoices, of one client when given. */
-  invoices(clientId: string) { return this.http.get<Invoice[]>(this.url, { params: queryParams({ clientId }) }); }
+  /** The latest 200 invoices, of one client when given; with `overdue` only those past their due date and not paid in full. */
+  invoices(clientId: string, overdue: boolean) { return this.http.get<Invoice[]>(this.url, { params: queryParams({ clientId, overdue: overdue || null }) }); }
   issue(input: InvoiceInput) { return this.http.post<Invoice>(this.url, input); }
   pay(invoiceId: string, input: PaymentInput) { return this.http.post<Invoice>(`${this.url}/${invoiceId}/payments`, input); }
   refund(paymentId: string, input: { amount: number; reason: string }) { return this.http.post<Invoice>(`${this.url}/payments/${paymentId}/refunds`, input); }
