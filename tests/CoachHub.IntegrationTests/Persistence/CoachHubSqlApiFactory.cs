@@ -39,7 +39,8 @@ public sealed class CoachHubSqlApiFactory : WebApplicationFactory<Program>, IAsy
                 ["Authentication:BootstrapAdmin:Enabled"] = "true",
                 ["Authentication:BootstrapAdmin:Email"] = CoachHubApiFactory.AdminEmail,
                 ["Authentication:BootstrapAdmin:Password"] = CoachHubApiFactory.AdminPassword,
-                ["Authentication:BootstrapAdmin:DisplayName"] = "CoachHub Administrator"
+                ["Authentication:BootstrapAdmin:DisplayName"] = "CoachHub Administrator",
+                ["Media:StorageRoot"] = Path.Combine(Path.GetTempPath(), "coachhub-test-media")
             });
         });
 

@@ -1,11 +1,10 @@
 using CoachHub.Application.Media;
-using Microsoft.Extensions.Options;
 
 namespace CoachHub.Infrastructure.Media;
 
-public sealed class FileSystemMediaStorage(IOptions<MediaStorageOptions> options) : IMediaStorage
+public sealed class FileSystemMediaStorage(MediaFolder folder) : IMediaStorage
 {
-    private readonly string _storageRoot = ResolveRoot(options.Value.StorageRoot);
+    private readonly string _storageRoot = folder.Root;
 
     public async Task<StoredMedia> StoreAsync(
         Stream content,
@@ -13,21 +12,34 @@ public sealed class FileSystemMediaStorage(IOptions<MediaStorageOptions> options
         string contentType,
         CancellationToken cancellationToken)
     {
-        Directory.CreateDirectory(_storageRoot);
-
         var extension = ContentTypeExtension(contentType);
         var storageKey = Guid.NewGuid().ToString("N") + extension;
         var path = ResolveStoragePath(storageKey);
 
-        await using var destination = new FileStream(
-            path,
-            FileMode.CreateNew,
-            FileAccess.Write,
-            FileShare.None,
-            bufferSize: 81920,
-            useAsync: true);
-
-        await content.CopyToAsync(destination, cancellationToken);
+        // Written beside its place and then moved there, so a write that stops halfway never leaves a broken file.
+        var unfinished = Path.Combine(folder.TempRoot, storageKey + ".tmp");
+        try
+        {
+            Directory.CreateDirectory(folder.TempRoot);
+            await using (var destination = new FileStream(
+                unfinished,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                bufferSize: 81920,
+                useAsync: true))
+            {
+                await content.CopyToAsync(destination, cancellationToken);
+            }
+            File.Move(unfinished, path);
+        }
+        catch (Exception exception)
+        {
+            DeleteUnfinished(unfinished);
+            if (exception is IOException or UnauthorizedAccessException)
+                throw new FileNotSavedException(DiskErrors.IsFull(exception), exception);
+            throw;
+        }
         return new StoredMedia(storageKey);
     }
 
@@ -47,7 +59,8 @@ public sealed class FileSystemMediaStorage(IOptions<MediaStorageOptions> options
             path,
             FileMode.Open,
             FileAccess.Read,
-            FileShare.Read,
+            // Windows would otherwise refuse to delete a file while someone downloads it.
+            FileShare.Read | FileShare.Delete,
             bufferSize: 81920,
             useAsync: true);
 
@@ -87,14 +100,11 @@ public sealed class FileSystemMediaStorage(IOptions<MediaStorageOptions> options
         return path;
     }
 
-    private static string ResolveRoot(string configuredRoot)
+    private static void DeleteUnfinished(string path)
     {
-        if (string.IsNullOrWhiteSpace(configuredRoot))
-        {
-            throw new InvalidOperationException("Media StorageRoot is required for FileSystem storage.");
-        }
-
-        return Path.GetFullPath(configuredRoot);
+        try { File.Delete(path); }
+        // The first error matters more; start-up removes what stays behind (MediaFolder).
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
     private static string ContentTypeExtension(string contentType) => MediaFileExtensions.For(contentType);

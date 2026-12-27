@@ -30,7 +30,8 @@ public sealed class CoachHubApiFactory : WebApplicationFactory<Program>
                 ["Authentication:BootstrapAdmin:Enabled"] = "true",
                 ["Authentication:BootstrapAdmin:Email"] = AdminEmail,
                 ["Authentication:BootstrapAdmin:Password"] = AdminPassword,
-                ["Authentication:BootstrapAdmin:DisplayName"] = "CoachHub Administrator"
+                ["Authentication:BootstrapAdmin:DisplayName"] = "CoachHub Administrator",
+                ["Media:StorageRoot"] = Path.Combine(Path.GetTempPath(), "coachhub-test-media")
             });
         });
 

@@ -22,7 +22,8 @@ Prepared in P18 for the multi-coach release (P0–P17, P10A) and updated in P23 
 - [ ] Host: MonsterASP. Every item under "Confirm on staging" in [MONSTERASP.md](MONSTERASP.md) is done.
 - [ ] **Single API instance** (no SignalR backplane), or a recorded scale-out design.
 - [ ] ASP.NET Core runtime 10.0.13 or later on every API server (version: ______); the API started without the runtime error.
-- [ ] Private S3-compatible bucket blocks public access and has encryption, lifecycle, backup, restore, and deletion propagation tested; 50 MB uploads allowed through the gateway.
+- [ ] Photos and files: storage in use (folder on the host, or S3-compatible bucket): ______. Not reachable by web address; deletion, backup and restore tested; 50 MB uploads work; low space alerts: ______.
+- [ ] *Owner* accepts, for the folder on MonsterASP: files backed up daily for 14 days, restored only through a support ticket, and possibly from another time than the database: ______. Disk and backup encryption confirmed by the host, or accepted without: ______.
 - [ ] SQL identity is least privileged; verified backups and a restore tested. *Owner* accepts daily backups without point-in-time recovery (up to a day of entries can be lost): ______.
 - [ ] TLS/HSTS, request limits, WAF/rate limits, structured logs, alerts, time sync, and private health checks verified.
 - [ ] `ReverseProxy` known proxies/networks set; sign-in throttling verified per client address through the proxy.

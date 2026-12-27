@@ -119,7 +119,7 @@ public sealed class CoachHubDbContextTests
             .Build();
         var services = new ServiceCollection();
 
-        services.AddInfrastructure(configuration, allowLocalMediaStorage: true);
+        services.AddInfrastructure(configuration);
 
         using var provider = services.BuildServiceProvider();
         using var context = provider.GetRequiredService<CoachHubDbContext>();

@@ -49,6 +49,21 @@ public sealed class GlobalExceptionHandlerTests(CoachHubApiFactory factory) : IC
         Assert.Contains(LogLevel.Error, _log.Levels);
     }
 
+    [Theory]
+    [InlineData(true, 507, "The file could not be saved because there is no storage space left. Contact your coach or administrator.")]
+    [InlineData(false, 500, "The file could not be saved. Try again.")]
+    public async Task A_file_that_could_not_be_saved_is_explained_and_logged(bool full, int status, string message)
+    {
+        var context = await HandleAsync(new FileNotSavedException(full, new IOException("/private/media/x")), left: false);
+
+        Assert.Equal(status, context.Response.StatusCode);
+        context.Response.Body.Position = 0;
+        using var problem = await JsonDocument.ParseAsync(context.Response.Body);
+        Assert.Equal(message, problem.RootElement.GetProperty("detail").GetString());
+        Assert.DoesNotContain("private", problem.RootElement.GetRawText());
+        Assert.Single(_log.Levels, LogLevel.Error);
+    }
+
     private async Task<HttpContext> HandleAsync(Exception exception, bool left)
     {
         using var aborted = new CancellationTokenSource();
