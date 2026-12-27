@@ -2,14 +2,16 @@
 
 This runbook defines the minimum production configuration and release evidence for CoachHub. It does not authorize a deployment by itself. Updated in P18 for multi-coach tenancy, branding, SignalR, reverse proxies and the product phases P0–P17, and in P23 for P19–P22 (Arabic, metric units, uploaded videos, subscription scheduling) and the runtime requirement.
 
+**The chosen host is MonsterASP (2026-12-27).** [MONSTERASP.md](MONSTERASP.md) has its steps and limits; this runbook holds the rules that apply on any host.
+
 ## Topology (version 1)
 
 - **One API instance.** It serves the REST API, the SignalR hub (`/api/v1/realtime`) and three background workers: the notification outbox (`NotificationDispatcher`), the hourly event scanner (`EventNotificationWorker`) and the hourly subscription pass (`SubscriptionScheduleWorker`, P22: scheduled resume dates and the optional overdue-invoice suspension).
   - Run **exactly one instance**.
   - SignalR has no backplane, so a second instance would miss live messages for users connected elsewhere.
-  - The workers don't coordinate across instances, so two would send duplicate emails and notifications.
-  - Scaling out needs a SignalR backplane (Redis or Azure SignalR) and a single worker host first. That is a planned change, not a configuration switch.
-- **Angular** is built once (`npm run build`) and served as static files on the **same origin** as the API, which answers under `/api`.
+  - A host may overlap two processes for a moment while it recycles the site. Each worker pass takes a database lock (`WorkerPass`), so nothing is sent twice.
+  - Scaling out needs a SignalR backplane (Redis or Azure SignalR) first. That is a planned change, not a configuration switch.
+- **Angular** is built once (`npm run build`) and served as static files on the **same origin** as the API, which answers under `/api`. The API can serve it itself from its `webapp/` folder (`scripts/Build-DeployPackage.ps1`), or a separate web server can.
   - The refresh cookie is `SameSite=Strict` and scoped to `/api/v1/auth`, so a different origin would need an explicit narrow CORS policy and a cookie review.
   - Never use wildcard origins with credentials.
 - **SQL Server** and a **private S3-compatible bucket**.
@@ -96,7 +98,7 @@ Invitation links (7 days) and password-reset links (1 day) are signed with ASP.N
 
 1. Merge only a pull request whose `Release readiness` workflow passed.
 2. Run `./scripts/Verify-Release.ps1` against the exact commit being promoted and retain `artifacts/test-results` with the release record.
-3. Build immutable API and Angular artifacts from that commit; do not rebuild between environments.
+3. Build immutable API and Angular artifacts from that commit (`./scripts/Build-DeployPackage.ps1`, which also writes the database script); do not rebuild between environments.
 4. Back up the database, verify the backup, and run EF Core migrations (`dotnet ef migrations script --idempotent`, reviewed) using a controlled migration identity. Migrations are never applied at start-up.
    - Apply the script with `sqlcmd -I -b -i <script>`. `-I` turns on quoted identifiers, which the filtered indexes need; without it the script fails on an empty database. `-b` stops at the first error.
    - The migration identity needs `ALTER` on the database: the script turns on `READ_COMMITTED_SNAPSHOT` where it is off (a database created by hand). This ends other connections once, so stop the API first. Without the setting, requests that create accounts at the same moment deadlock and answer 409.

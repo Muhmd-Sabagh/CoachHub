@@ -76,6 +76,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 builder.Services.AddOpenApi();
+builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 // Every problem response is written in the request's language (P19).
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
     ProblemLocalization.Apply(context.ProblemDetails, CoachHub.Application.Common.Localization.UiCulture.Current));
@@ -110,7 +111,9 @@ app.Use(async (context, next) =>
         context.Response.Headers.XContentTypeOptions = "nosniff";
         context.Response.Headers.XFrameOptions = "DENY";
         context.Response.Headers.Append("Referrer-Policy", "no-referrer");
-        context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+        // The web app's files carry their own policy (WebAppHosting); everything else is data, not a page.
+        if (string.IsNullOrEmpty(context.Response.Headers.ContentSecurityPolicy))
+            context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
         context.Response.Headers.Append("Permissions-Policy", "camera=(), geolocation=(), microphone=()");
 
         // API responses carry client data (health, photos, finances): never cached unless the endpoint opts in, as
@@ -128,6 +131,7 @@ app.Use(async (context, next) =>
 });
 
 app.UseHttpsRedirection();
+app.UseWebApp();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
