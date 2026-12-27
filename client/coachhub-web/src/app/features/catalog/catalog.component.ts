@@ -101,12 +101,14 @@ export class CatalogComponent implements OnInit {
       .subscribe({ next: (p) => (this.page.set(p)), error: (e) => (this.error.set(apiErrorMessage(e))) });
   }
   create(): void {
+    this.error.set('');
     this.editingId.set(null);
     this.videoMediaId.set(null);
     this.editor.set(this.emptyEditor());
     this.editorOpen.set(true);
   }
   edit(item: CatalogItem): void {
+    this.error.set('');
     this.editingId.set(item.id);
     this.videoMediaId.set(item.videoMediaId ?? null);
     this.editor.set({
@@ -145,6 +147,7 @@ export class CatalogComponent implements OnInit {
     this.editorOpen.set(false);
   }
   save(): void {
+    this.error.set('');
     const editingId = this.editingId();
     const common = {
       nameEn: this.editor().nameEn,
@@ -230,7 +233,23 @@ export class CatalogComponent implements OnInit {
       error: (e) => this.error.set(apiErrorMessage(e)),
     });
   }
+  /** The image is stored at once but belongs to the entry only after Save. */
+  uploadImage(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.uploading.set(true);
+    this.error.set('');
+    this.data.uploadImage(file).pipe(finalize(() => { this.uploading.set(false); input.value = ''; })).subscribe({
+      next: (media) => this.setImage(media.id),
+      error: (e) => this.error.set(apiErrorMessage(e)),
+    });
+  }
+  setImage(mediaId: string): void {
+    this.editor.update((editor) => ({ ...editor, mediaId }));
+  }
   removeVideo(id: string): void {
+    this.error.set('');
     this.uploading.set(true);
     this.data.removeVideo(id).pipe(finalize(() => this.uploading.set(false))).subscribe({
       next: () => { this.videoMediaId.set(null); this.load(); },

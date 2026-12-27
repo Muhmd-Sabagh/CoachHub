@@ -17,7 +17,7 @@ import { CalendarEntry, CalendarService, monthGrid } from './calendar.service';
     @if (!training() && loaded()) { <p class="muted" role="status">{{ 'calendar.noTrainingDays' | translate }}</p> }
     @else if (loaded() && !hasWorkouts()) { <p class="muted" role="status">{{ 'calendar.noWorkouts' | translate }}</p> }
     <section class="card workbench">
-      <app-calendar-month [month]="month()" [entries]="entries()" (monthChange)="go($event)" (select)="open($event)" />
+      <app-calendar-month [month]="month()" [entries]="entries()" [showsClient]="false" (monthChange)="go($event)" (select)="open($event)" />
     </section>
   `,
 })

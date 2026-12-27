@@ -20,7 +20,12 @@ import { ReferenceDataComponent } from './features/settings/reference-data.compo
 import { PaginationComponent } from './shared/components/pagination/pagination.component';
 import { SearchFilterComponent } from './shared/components/search-filter/search-filter.component';
 import { StatusBadgeComponent } from './shared/components/status-badge/status-badge.component';
+import { MoneyInputDirective } from './shared/directives/money-input.directive';
 import { MediaVideoComponent } from './shared/components/media-video/media-video.component';
+import { DialogDirective } from './shared/directives/dialog.directive';
+import { SearchSelectComponent } from './shared/components/search-select/search-select.component';
+import { MediaImageComponent } from './shared/components/media-image/media-image.component';
+import { MediaLinkComponent } from './shared/components/media-link/media-link.component';
 import { I18N_PIPES } from './shared/pipes/translate.pipe';
 import { NotificationBellComponent } from './features/notifications/notification-bell.component';
 @NgModule({
@@ -38,7 +43,7 @@ import { NotificationBellComponent } from './features/notifications/notification
     SearchFilterComponent,
     StatusBadgeComponent,
   ],
-  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, MediaVideoComponent, ...I18N_PIPES],
+  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, SearchSelectComponent, ...I18N_PIPES],
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(withInterceptors([languageInterceptor, authInterceptor])),

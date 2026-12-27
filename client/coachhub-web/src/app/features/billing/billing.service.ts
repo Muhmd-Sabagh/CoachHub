@@ -14,7 +14,7 @@ export interface InvoiceInput { clientId: string; subscriptionId: string | null;
 export interface PaymentInput { paymentAccountId: string | null; amount: number; reference: string | null; }
 
 /** A voided or refunded invoice is closed: nothing is owed on it, whatever its balance says. */
-export const isOpen = (invoice: Invoice): boolean => invoice.status !== 'Voided' && invoice.status !== 'Refunded';
+export const isOpen = (invoice: Pick<Invoice, 'status'>): boolean => invoice.status !== 'Voided' && invoice.status !== 'Refunded';
 
 /** Mirrors `Invoice.ApplyPayment`: a voided or refunded invoice takes no payments. */
 export const canPay = (invoice: Invoice): boolean => invoice.balance > 0 && (invoice.status === 'Issued' || invoice.status === 'PartiallyPaid');

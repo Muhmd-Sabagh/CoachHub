@@ -215,7 +215,7 @@ import {
           <ul class="plain-list">
             @for (w of recent(); track w.id) {
               <li class="line">
-                <span><span translate="no">{{ w | localName }}</span> <small class="muted">{{ 'training.recentLine' | translate: { date: (w.date | localDate: 'EEE d MMM'), sets: w.completedSets, volume: (w.volumeKg | localNumber: '1.0-0') } }}</small></span>
+                <span><span translate="no">{{ w | localName }}</span>&ngsp;<small class="muted">{{ 'training.recentLine' | translate: { date: (w.date | localDate: 'EEE d MMM'), sets: w.completedSets, volume: (w.volumeKg | localNumber: '1.0-0') } }}</small></span>
                 <button class="link-button" type="button" (click)="open(w.id)">{{ 'training.open' | translate }}</button>
               </li>
             }

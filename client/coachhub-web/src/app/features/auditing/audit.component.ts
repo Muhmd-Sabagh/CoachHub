@@ -1,9 +1,12 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { emptyPage, PagedResult } from '../../shared/models/paged-result';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { allPages } from '../../shared/utilities/all-pages';
+import { localDateTimeToIso } from '../../shared/utilities/local-date-time';
+import { Client, ClientsService } from '../clients/clients.service';
 import { AuditRecord, AuditService } from './audit.service';
 
 @Component({
@@ -27,9 +30,14 @@ export class AuditComponent implements OnInit {
 
   private applied = this.filters();
 
-  constructor(private readonly data: AuditService) {}
+  readonly clients = signal<Client[]>([]);
+  private readonly clientNames = computed(() => new Map(this.clients().map(client => [client.id, client.name])));
+
+  constructor(private readonly data: AuditService, private readonly clientsApi: ClientsService) {}
 
   ngOnInit(): void {
+    allPages(pageNumber => this.clientsApi.list({ pageNumber, pageSize: 100, sortBy: 'name' }))
+      .subscribe({ next: clients => this.clients.set(clients), error: e => this.error.set(apiErrorMessage(e)) });
     this.load(1);
   }
 
@@ -80,6 +88,9 @@ export class AuditComponent implements OnInit {
     return record.actorDisplayName || '—';
   }
 
+  /** Null for a client who was deleted or moved to another coach; the trail keeps their entries. */
+  clientName(id: string): string | null { return this.clientNames().get(id) ?? null; }
+
   toggle(record: AuditRecord): void {
     this.expanded.set(this.expanded() === record.id ? null : record.id);
   }
@@ -96,11 +107,11 @@ export class AuditComponent implements OnInit {
     return {
       searchTerm: this.search().trim() || undefined,
       entityType: this.entityType() || undefined,
-      clientId: this.clientId().trim() || undefined,
+      clientId: this.clientId() || undefined,
       operation: this.operation() || undefined,
       actorKind: this.actorKind() || undefined,
-      occurredFrom: this.occurredFrom() || undefined,
-      occurredTo: this.occurredTo() || undefined,
+      occurredFrom: localDateTimeToIso(this.occurredFrom()) ?? undefined,
+      occurredTo: localDateTimeToIso(this.occurredTo()) ?? undefined,
     };
   }
 }

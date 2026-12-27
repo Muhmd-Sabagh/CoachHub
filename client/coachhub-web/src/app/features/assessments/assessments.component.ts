@@ -69,6 +69,7 @@ export class AssessmentsComponent implements OnInit {
       });
   }
   createForm() {
+    this.error.set('');
     this.data.create(this.newForm()).subscribe({
       next: (x) => {
         this.builder.set(x);
@@ -79,6 +80,7 @@ export class AssessmentsComponent implements OnInit {
     });
   }
   openForm(f: FormSummary) {
+    this.error.set('');
     this.data
       .preview(f.id)
       .subscribe({
@@ -89,17 +91,20 @@ export class AssessmentsComponent implements OnInit {
   archive(f: FormSummary) {
     this.data
       .update(f.id, { name: f.name, isArchived: !f.isArchived })
-      .subscribe(() => this.loadForms());
+      .subscribe({ next: () => this.loadForms(), error: (e) => this.error.set(apiErrorMessage(e)) });
   }
   publish() {
+    this.error.set('');
     const builder = this.builder();
-    if (builder) this.data.publish(builder.definitionId).subscribe((x) => this.builder.set(x));
+    if (builder) this.data.publish(builder.definitionId).subscribe({ next: (x) => this.builder.set(x), error: (e) => this.error.set(apiErrorMessage(e)) });
   }
   createDraft() {
+    this.error.set('');
     const builder = this.builder();
-    if (builder) this.data.draft(builder.definitionId).subscribe((x) => this.builder.set(x));
+    if (builder) this.data.draft(builder.definitionId).subscribe({ next: (x) => this.builder.set(x), error: (e) => this.error.set(apiErrorMessage(e)) });
   }
   addSection() {
+    this.error.set('');
     const builder = this.builder();
     if (builder)
       this.data
@@ -107,15 +112,17 @@ export class AssessmentsComponent implements OnInit {
           ...this.section(),
           order: builder.sections.length,
         })
-        .subscribe(() => this.refresh());
+        .subscribe({ next: () => this.refresh(), error: (e) => this.error.set(apiErrorMessage(e)) });
   }
   addQuestion() {
+    this.error.set('');
     this.editingQuestionId.set(null);
     this.question.set(this.emptyQuestion());
     this.question().order = this.builder()?.questions.length ?? 0;
     this.questionOpen.set(true);
   }
   editQuestion(q: Question) {
+    this.error.set('');
     this.editingQuestionId.set(q.id);
     this.question.set({
       sectionId: q.sectionId ?? '',
@@ -129,6 +136,7 @@ export class AssessmentsComponent implements OnInit {
     this.questionOpen.set(true);
   }
   saveQuestion() {
+    this.error.set('');
     const editingQuestionId = this.editingQuestionId();
     const builder = this.builder();
     if (!builder) return;
@@ -146,11 +154,13 @@ export class AssessmentsComponent implements OnInit {
     });
   }
   removeQuestion(q: Question) {
+    this.error.set('');
     const builder = this.builder();
     if (builder && confirm(this.i18n.translate('assess.confirmDelete')))
-      this.data.deleteQuestion(builder.definitionId, q.id).subscribe(() => this.refresh());
+      this.data.deleteQuestion(builder.definitionId, q.id).subscribe({ next: () => this.refresh(), error: (e) => this.error.set(apiErrorMessage(e)) });
   }
   move(q: Question, delta: number) {
+    this.error.set('');
     const builder = this.builder();
     if (!builder) return;
     const items = [...builder.questions].sort((a, b) => a.order - b.order);
@@ -163,13 +173,13 @@ export class AssessmentsComponent implements OnInit {
         builder.definitionId,
         items.map((x) => x.id),
       )
-      .subscribe(() => this.refresh());
+      .subscribe({ next: () => this.refresh(), error: (e) => this.error.set(apiErrorMessage(e)) });
   }
   addOption() {
     this.question().options.push({ value: '', label: '', order: this.question().options.length });
   }
   reviewSubmission(s: SubmissionSummary) {
-    this.data.getSubmission(s.id).subscribe((x) => this.review.open(x));
+    this.data.getSubmission(s.id).subscribe({ next: (x) => this.review.open(x), error: (e) => this.error.set(apiErrorMessage(e)) });
   }
   readonly questionTypes = ['ShortText', 'LongText', 'Number', 'Date', 'Boolean', 'SingleChoice', 'MultipleChoice', 'MediaUpload'];
   displayValue(json: string): string {
@@ -186,7 +196,7 @@ export class AssessmentsComponent implements OnInit {
   }
   private refresh() {
     const builder = this.builder();
-    if (builder) this.data.preview(builder.definitionId).subscribe((x) => this.builder.set(x));
+    if (builder) this.data.preview(builder.definitionId).subscribe({ next: (x) => this.builder.set(x), error: (e) => this.error.set(apiErrorMessage(e)) });
   }
   private emptyQuestion() {
     return {

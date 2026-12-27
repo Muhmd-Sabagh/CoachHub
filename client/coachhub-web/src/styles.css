@@ -101,6 +101,7 @@ a {
   color: var(--gray-500);
 }
 .brand-mark {
+  flex-shrink: 0;
   width: 42px;
   height: 42px;
   border-radius: 12px;
@@ -189,6 +190,9 @@ a {
   letter-spacing: -0.025em;
   margin: 6px 0 10px;
 }
+.auth-card > .form-error {
+  margin-bottom: 16px;
+}
 .auth-card > .muted {
   line-height: 1.6;
   margin-bottom: 32px;
@@ -230,6 +234,14 @@ input[type='radio'] {
   vertical-align: middle;
   box-shadow: none;
   accent-color: var(--brand);
+}
+.success-message {
+  color: var(--success);
+  background: #ecfdf3;
+  border: 1px solid #a6f4c5;
+  padding: 11px 13px;
+  border-radius: 8px;
+  font-size: 14px;
 }
 .form-error {
   color: var(--error);
@@ -534,9 +546,21 @@ input[type='radio'] {
   line-height: 1.55;
   margin: 0;
 }
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 14px;
+}
 .section-heading h2 {
   font-size: 20px;
-  margin-bottom: 14px;
+  margin: 0;
+}
+.section-heading > span {
+  color: var(--gray-500);
+  font-size: 14px;
 }
 .quick-actions {
   display: grid;
@@ -662,12 +686,6 @@ input[type='radio'] {
   .quick-actions {
     grid-template-columns: 1fr;
   }
-  .dashboard-hero {
-    min-height: 290px;
-  }
-  .hero-accent {
-    opacity: 0.55;
-  }
   .search-filter {
     align-items: stretch;
     flex-direction: column;
@@ -760,6 +778,11 @@ input[type='radio'] {
   color: #f2f4f7;
 }
 .dark .page-heading h1,
+.dark .success-message {
+  color: #6ce9a6;
+  background: #053321;
+  border-color: #085d3a;
+}
 .dark .section-heading h2,
 .dark .empty-state h2 {
   color: #f2f4f7;
@@ -831,8 +854,20 @@ input[type='radio'] {
   box-shadow: var(--shadow-xs);
 }
 .workbench {
-  padding: 0;
+  padding: 20px;
   overflow: hidden;
+}
+/* A list card opens with its filter bar, and its table runs to the card's edges. */
+.workbench:has(> .toolbar:first-child:not(.section-heading)) {
+  padding: 0;
+}
+.workbench:has(> .toolbar:first-child:not(.section-heading)) > .form-error {
+  margin: 16px 20px;
+}
+/* Cards of one page keep their distance, also when each is its own component. */
+.dashboard-hero + *,
+section.workbench + section.workbench {
+  margin-top: 24px;
 }
 .toolbar {
   display: flex;
@@ -907,6 +942,7 @@ td small {
   color: var(--gray-500);
 }
 .link-button {
+  text-align: start;
   border: 0;
   background: transparent;
   color: var(--brand);
@@ -1237,6 +1273,9 @@ textarea:focus {
   padding: 4px;
   white-space: nowrap;
 }
+.set-table input {
+  padding-inline: 8px;
+}
 .set-table input[type='number'] {
   width: 64px;
 }
@@ -1527,10 +1566,33 @@ textarea:focus {
 
 /* P10A smoke-test fixes: hero actions wrap below the heading on phones; long metric values wrap in their tile. */
 .dashboard-hero { flex-wrap: wrap; gap: 16px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .dashboard-hero > .button, .dashboard-hero > .hero-actions { position: relative; z-index: 1; }
 .report-metrics strong { overflow-wrap: anywhere; }
 @media (max-width: 760px) { .report-metrics strong { font-size: 24px; } }
+.report-metrics + * { margin-top: 24px; }
+.field-error { color: var(--error); }
+/* On a phone the page's header leaves the first screen to its content. */
+@media (max-width: 760px) {
+  .dashboard-hero { min-height: 0; padding: 20px; }
+  .dashboard-hero h1 { font-size: 26px; margin: 4px 0 6px; }
+  .dashboard-hero p:last-child { font-size: 15px; line-height: 1.5; }
+  .dashboard-hero + *, section.workbench + section.workbench { margin-top: 16px; }
+  .hero-accent { display: none; }
+}
 
 /* P18: short tables on the client's phone screens fit the width instead of scrolling (tables default to 760px). */
 .compact-table { min-width: 0; }
 .compact-table th, .compact-table td { overflow-wrap: anywhere; }
+/* Narrow cell padding, so words fit before they have to break. */
+@media (max-width: 760px) { .compact-table th, .compact-table td { padding-inline: 6px; } }
+/* On a phone each row becomes a block, its first cell a title and the others "label: value" lines (data-label). */
+@media (max-width: 760px) {
+  .stacked-table, .stacked-table tbody, .stacked-table tr, .stacked-table td { display: block; }
+  .stacked-table thead { display: none; }
+  .stacked-table tr { padding-block: 10px; border-bottom: 1px solid var(--border); }
+  .stacked-table tr:last-child { border-bottom: 0; }
+  .stacked-table td { padding: 3px 0; border: 0; }
+  .stacked-table td[data-label] { display: flex; justify-content: space-between; gap: 12px; }
+  .stacked-table td[data-label]::before { content: attr(data-label); color: var(--muted); }
+}

@@ -1,31 +1,8 @@
 <section class="dashboard-hero"><div><p class="eyebrow">{{ 'ops.eyebrow' | translate }}</p><h1>{{ 'ops.title' | translate }}</h1><p>{{ 'ops.intro' | translate }}</p></div><div class="hero-accent" aria-hidden="true"><span>OP</span></div></section>
-@if (error()) { <p class="form-error">{{ error() }}</p> } @if (message()) { <p class="success-message">{{ message() }}</p> }
+@if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
 <app-billing />
 <section class="report-columns">
-@if (isAdmin) {
-  <article class="card workbench"><div class="section-heading"><h2>{{ 'ops.provision' | translate }}</h2><span>{{ 'ops.users' | translate: { count: accounts().length } }}</span></div><form class="form-grid" (ngSubmit)="createAccount()">
-    <label><span>{{ 'ops.email' | translate }}</span><input type="email" name="ae" [(ngModel)]="account().email" required /></label>
-    <label><span>{{ 'ops.displayName' | translate }}</span><input name="an" [(ngModel)]="account().displayName" required /></label>
-    <label><span>{{ 'ops.role' | translate }}</span><select name="ar" [(ngModel)]="account().role"><option value="Client">{{ 'Client' | enumLabel: 'role' }}</option><option value="Administrator">{{ 'Administrator' | enumLabel: 'role' }}</option></select></label>
-    <label><span>{{ 'ops.clientId' | translate }}</span><input name="ac" [(ngModel)]="account().clientId" [required]="account().role === 'Client'" /></label>
-    <label><span>{{ 'ops.userName' | translate }}</span><input name="au" [(ngModel)]="account().userName" [placeholder]="'ops.userNameHint' | translate" /></label>
-    <label><span>{{ 'ops.password' | translate }}</span><input type="password" name="ap" [(ngModel)]="account().password" /></label>
-    <button class="button button-primary">{{ 'ops.createAccount' | translate }}</button></form></article>
-}
-  <article class="card workbench"><div class="section-heading"><h2>{{ 'ops.reminder' | translate }}</h2><button class="button button-secondary" (click)="dispatch()">{{ 'ops.processDue' | translate }}</button></div><form class="form-grid" (ngSubmit)="schedule()">
-    <label><span>{{ 'ops.channel' | translate }}</span><select name="nc" [(ngModel)]="notification().channel"><option value="Email">{{ 'ops.channel.Email' | translate }}</option><option value="WhatsApp">{{ 'ops.channel.WhatsApp' | translate }}</option></select></label>
-    <label><span>{{ 'ops.recipient' | translate }}</span><input name="nr" [(ngModel)]="notification().recipient" required /></label>
-    <label><span>{{ 'ops.subject' | translate }}</span><input name="ns" [(ngModel)]="notification().subject" required /></label>
-    <label><span>{{ 'ops.message' | translate }}</span><textarea name="nb" [(ngModel)]="notification().body" required></textarea></label>
-    <label><span>{{ 'ops.schedule' | translate }}</span><input type="datetime-local" name="nt" [(ngModel)]="notification().scheduledAt" /></label>
-    <button class="button button-primary">{{ 'ops.schedule' | translate }}</button></form></article>
+  @if (isAdmin) { <app-account-form [clients]="clients()" [accounts]="accounts()" (changed)="loadAccounts()" /> }
+  <app-reminder-form [clients]="clients()" />
 </section>
-<section class="card workbench"><div class="section-heading"><h2>{{ 'ops.delivered' | translate }}</h2><span>{{ 'ops.immutable' | translate }}</span></div><form class="filter-row" (ngSubmit)="deliver()">
-  <label><span>{{ 'ops.clientId' | translate }}</span><input name="dc" [(ngModel)]="delivery().clientId" required /></label>
-  <label><span>{{ 'ops.type' | translate }}</span><select name="dt" [(ngModel)]="delivery().planType"><option value="Diet">{{ 'Diet' | enumLabel: 'planType' }}</option><option value="Workout">{{ 'Workout' | enumLabel: 'planType' }}</option></select></label>
-  <label><span>{{ 'ops.planId' | translate }}</span><input name="dp" [(ngModel)]="delivery().planId" required /></label>
-  <label><span>{{ 'ops.version' | translate }}</span><input name="dv" type="number" min="1" [(ngModel)]="delivery().versionNumber" /></label>
-  @if (delivery().planType === 'Diet') {<label><span>{{ 'ops.variantId' | translate }}</span><input name="dvar" [(ngModel)]="delivery().variantId" required /></label>}
-  <label><span>{{ 'ops.channel' | translate }}</span><select name="dh" [(ngModel)]="delivery().channel"><option value="Download">{{ 'ops.channel.Download' | translate }}</option><option value="Email">{{ 'ops.channel.Email' | translate }}</option><option value="WhatsApp">{{ 'ops.channel.WhatsApp' | translate }}</option></select></label>
-  <label><span>{{ 'ops.recipient' | translate }}</span><input name="dr" [(ngModel)]="delivery().recipient" /></label>
-  <button class="button button-primary">{{ 'ops.recordDelivery' | translate }}</button></form></section>
+<app-plan-delivery [clients]="clients()" />

@@ -243,6 +243,12 @@ Treat these as planned rework, not conventions to preserve.
 - **Change detection (P10A, P18A):** the app is zoneless and every component is OnPush (Angular 22's default). Keep asynchronous state in signals: a value set in an HTTP callback, timer or subscription must be a signal, and a record changed there must be replaced (`update(x => ({ ...x, … }))`), never mutated. Plain fields are fine only for values changed by the user's own events (form models). Never declare `ChangeDetectionStrategy.Eager`; P18A moved the last such screens to signals and removed the refresh interceptor.
 - **Browser smoke test (P10A, P18):** `scripts/smoke` (Playwright, outside the app build) signs in as every role at phone and desktop widths, in English and Arabic (RTL), and flags screens stuck on "Loading", horizontal scrolling, client tables that scroll sideways on a phone, accessibility gaps (unlabelled controls, unnamed buttons, images without alt, wrong `lang`/`dir`), console errors and API failures. Run it after UI changes; see its README.
 - **Phone tables (P18):** tables default to 760 px and scroll inside `.table-scroll`; short tables on client screens use `.compact-table`. Checkboxes and radios keep their own size; use logical properties (`margin-inline-*`) so RTL works.
+- **Shared form and dialog pieces** — see `docs/product/phases/FRONTEND_FIXES.md`.
+  - Never ask people to type an ID. Use a select, or `app-search-select` for long lists, and load the whole list with `allPages`: one page holds 100 rows.
+  - Every `.modal-card` has `role="dialog"`, which attaches `DialogDirective` (focus, Tab, Escape). Show a dialog's errors inside the dialog, and clear them when it opens.
+  - Money inputs carry `appMoney`, which refuses more than two decimals.
+  - Open a protected file with `app-media-link`, or fetch it and call `openFile`; never use a plain link: `/media` needs the token.
+  - Send a `datetime-local` value through `localDateTimeToIso`. Tables of three or more short columns on client phones use `.stacked-table`.
 - The access token lives in `sessionStorage`; the refresh token is an HttpOnly cookie that scripts never see. `AuthService` refreshes silently (interceptor, guards, app initializer). The API is the authorization boundary; route guards are UX only.
 
 ## Workflow

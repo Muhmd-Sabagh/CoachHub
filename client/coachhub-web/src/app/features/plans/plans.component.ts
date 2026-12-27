@@ -5,6 +5,8 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { emptyPage, PagedResult } from '../../shared/models/paged-result';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { allPages } from '../../shared/utilities/all-pages';
+import { openFile } from '../../shared/utilities/open-file';
 import { CatalogItem } from '../catalog/catalog.models';
 import {
   PrescribedSet,
@@ -61,6 +63,9 @@ export class PlansComponent implements OnInit, OnDestroy {
   readonly clients = signal<Client[]>([]);
   readonly foods = signal<CatalogItem[]>([]);
   readonly exercises = signal<CatalogItem[]>([]);
+  /** The plan whose client is being chosen, and the choice. */
+  readonly assigning = signal<SavedPlan | null>(null);
+  readonly assigneeId = signal('');
   readonly pdfUrl = signal<SafeResourceUrl | null>(null);
   private pdfObjectUrl: string | null = null;
   readonly mealTypes = mealTypes;
@@ -97,13 +102,16 @@ export class PlansComponent implements OnInit, OnDestroy {
   }
   ngOnInit() {
     forkJoin({
-      clients: this.clientData.list({ pageSize: 100, isActive: true }),
-      foods: this.catalogs.list('foods', { pageSize: 100, isActive: true }),
-      exercises: this.catalogs.list('exercises', { pageSize: 100, isActive: true }),
-    }).subscribe((x) => {
-      this.clients.set(x.clients.items);
-      this.foods.set(x.foods.items);
-      this.exercises.set(x.exercises.items);
+      clients: allPages((pageNumber) => this.clientData.list({ pageNumber, pageSize: 100, isActive: true, sortBy: 'name' })),
+      foods: allPages((pageNumber) => this.catalogs.list('foods', { pageNumber, pageSize: 100, isActive: true })),
+      exercises: allPages((pageNumber) => this.catalogs.list('exercises', { pageNumber, pageSize: 100, isActive: true })),
+    }).subscribe({
+      next: (x) => {
+        this.clients.set(x.clients);
+        this.foods.set(x.foods);
+        this.exercises.set(x.exercises);
+      },
+      error: (e) => this.error.set(apiErrorMessage(e)),
     });
     this.load();
   }
@@ -133,6 +141,7 @@ export class PlansComponent implements OnInit, OnDestroy {
     return !!this.version()?.isReadOnly;
   }
   create(type: PlanType) {
+    this.error.set('');
     this.editorType.set(type);
     this.editingId.set(null);
     this.version.set(null);
@@ -142,6 +151,7 @@ export class PlansComponent implements OnInit, OnDestroy {
     this.editorOpen.set(true);
   }
   edit(p: SavedPlan) {
+    this.error.set('');
     this.editorType.set(p.planType);
     this.historyOpen.set(false);
     this.data.get(p.planType, p.id).subscribe({
@@ -247,12 +257,26 @@ export class PlansComponent implements OnInit, OnDestroy {
           nameAr: p.nameAr ?? null,
           clientId: p.clientId ?? null,
         })
-        .subscribe(() => this.load());
+        .subscribe({ next: () => this.load(), error: (e) => this.error.set(apiErrorMessage(e)) });
+  }
+  startAssign(p: SavedPlan) {
+    this.error.set('');
+    this.assigneeId.set(p.clientId ?? '');
+    this.assigning.set(p);
   }
   assign(p: SavedPlan) {
-    const clientId = prompt(this.i18n.translate('plans.assignPrompt'), p.clientId ?? '');
-    if (clientId !== null)
-      this.data.assign(p.planType, p.id, clientId || null).subscribe(() => this.load());
+    this.saving.set(true);
+    this.error.set('');
+    this.data
+      .assign(p.planType, p.id, this.assigneeId() || null)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.assigning.set(null);
+          this.load();
+        },
+        error: (e) => this.error.set(apiErrorMessage(e)),
+      });
   }
   remove(p: SavedPlan) {
     if (confirm(this.i18n.translate('common.confirmDelete', { name: p.nameEn })))
@@ -264,19 +288,19 @@ export class PlansComponent implements OnInit, OnDestroy {
     this.openPdf(p.planType, p.id, language);
   }
   private openPdf(type: PlanType, planId: string, language: string, version?: number) {
-    this.data.pdf(type, planId, 'preview', language, version).subscribe((blob) => {
-      if (this.pdfObjectUrl) URL.revokeObjectURL(this.pdfObjectUrl);
-      this.pdfObjectUrl = URL.createObjectURL(blob);
-      this.pdfUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.pdfObjectUrl));
+    this.data.pdf(type, planId, 'preview', language, version).subscribe({
+      next: (blob) => {
+        if (this.pdfObjectUrl) URL.revokeObjectURL(this.pdfObjectUrl);
+        this.pdfObjectUrl = URL.createObjectURL(blob);
+        this.pdfUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.pdfObjectUrl));
+      },
+      error: (e) => this.error.set(apiErrorMessage(e)),
     });
   }
   download(p: SavedPlan, language = 'English') {
-    this.data.pdf(p.planType, p.id, 'download', language).subscribe((blob) => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${p.nameEn}.pdf`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+    this.data.pdf(p.planType, p.id, 'download', language).subscribe({
+      next: (blob) => openFile(blob, `${p.nameEn}.pdf`),
+      error: (e) => this.error.set(apiErrorMessage(e)),
     });
   }
   closePdf() {
@@ -387,10 +411,11 @@ export class PlansComponent implements OnInit, OnDestroy {
       next: (x) => {
         this.editor().targets = {
           ...(this.editor().targets ?? {}),
-          calories: x.goalCalories,
-          protein: x.protein,
-          carbohydrates: x.carbohydrates,
-          fat: x.fat,
+          // Whole numbers, as a coach would write them; the calculated ones carry decimals.
+          calories: Math.round(x.goalCalories),
+          protein: Math.round(x.protein),
+          carbohydrates: Math.round(x.carbohydrates),
+          fat: Math.round(x.fat),
         };
         this.targetsMessage.set(this.i18n.translate('plans.fromProfile', { tdee: x.maintenanceCalories, percent: x.adjustmentPercent }));
       },

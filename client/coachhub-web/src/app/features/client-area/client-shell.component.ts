@@ -25,7 +25,7 @@ import { AccessBannerComponent } from './access-banner.component';
         <app-notification-bell />
         <a class="icon-link" routerLink="/app/account" [attr.aria-label]="'client.nav.account' | translate">☺</a>
         <button class="language-button" type="button" (click)="i18n.toggle()" [attr.aria-label]="'client.nav.language' | translate">{{ i18n.language() === 'en' ? 'ع' : 'EN' }}</button>
-        <button class="link-button" type="button" (click)="auth.logout()">{{ 'client.nav.signOut' | translate }}</button>
+        <button class="link-button sign-out" type="button" (click)="auth.logout()" [attr.aria-label]="'client.nav.signOut' | translate"><span class="text">{{ 'client.nav.signOut' | translate }}</span><span class="icon flip-rtl" aria-hidden="true">↪</span></button>
       </header>
       <main class="client-content"><app-access-banner /><router-outlet /></main>
       <nav class="client-tabbar" [attr.aria-label]="'client.nav.label' | translate">
@@ -42,6 +42,12 @@ import { AccessBannerComponent } from './access-banner.component';
     .client-shell { min-height: 100dvh; display: flex; flex-direction: column; background: var(--gray-50); }
     .client-topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 10px;
       padding: 10px 16px; background: white; border-bottom: 1px solid var(--gray-200); }
+    .sign-out .icon { display: none; }
+    @media (max-width: 480px) {
+      .sign-out { min-width: 40px; min-height: 40px; font-size: 1.2rem; }
+      .sign-out .text { display: none; }
+      .sign-out .icon { display: inline-block; }
+    }
     .topbar-spacer { flex: 1; }
     .icon-link { display: grid; place-items: center; min-width: 40px; min-height: 40px; font-size: 1.2rem; color: inherit; }
     .client-content { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 16px 16px 96px; }

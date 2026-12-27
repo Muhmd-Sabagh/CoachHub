@@ -68,7 +68,7 @@
             <td class="actions">
               <button class="link-button" (click)="edit(p)">{{ 'common.edit' | translate }}</button
               ><button class="link-button" (click)="copy(p)">{{ 'plans.copy' | translate }}</button
-              ><button class="link-button" (click)="assign(p)">{{ 'plans.assign' | translate }}</button
+              ><button class="link-button" (click)="startAssign(p)">{{ 'plans.assign' | translate }}</button
               ><button class="link-button" (click)="preview(p, 'English')">{{ 'plans.previewEn' | translate }}</button
               ><button class="link-button" (click)="preview(p, 'Arabic')">{{ 'plans.previewAr' | translate }}</button
               ><button class="link-button" (click)="download(p, i18n.language() === 'ar' ? 'Arabic' : 'English')">{{ 'plans.download' | translate }}</button
@@ -93,7 +93,7 @@
 </section>
 @if (editorOpen() && editor()) {
   <div class="modal-backdrop">
-    <section class="modal-card plan-editor" role="dialog" aria-modal="true" [attr.aria-label]="editorKey() | translate">
+    <section class="modal-card plan-editor" role="dialog" [escapeCloses]="false" aria-modal="true" [attr.aria-label]="editorKey() | translate">
       <header>
         <div>
           <p class="eyebrow">
@@ -117,7 +117,7 @@
         </p>
       }
       @if (error()) {
-        <p class="form-error">{{ error() }}</p>
+        <p class="form-error" role="alert">{{ error() }}</p>
       }
       @if (historyOpen()) {
         <section class="nested-card version-history" [attr.aria-label]="'plans.history' | translate">
@@ -265,12 +265,7 @@
                             }
                           </select>
                         }
-                        <select [name]="'food' + vi + '-' + mi + '-' + fi" [(ngModel)]="f.foodItemId" (ngModelChange)="foodChanged(f)" required [attr.aria-label]="'plans.food' | translate">
-                          <option value="">{{ 'plans.selectFood' | translate }}</option>
-                          @for (x of foods(); track x.id) {
-                            <option [value]="x.id" translate="no">{{ x | localName }}{{ x.isCustom ? ('plans.custom' | translate) : '' }}</option>
-                          }</select
-                        ><input type="number" min="0.01" step="any" [name]="'qty' + vi + '-' + mi + '-' + fi" [(ngModel)]="f.quantity" [attr.aria-label]="'plans.quantity' | translate" /><select
+                        <app-search-select [name]="'food' + vi + '-' + mi + '-' + fi" [items]="foods()" [(ngModel)]="f.foodItemId" (ngModelChange)="foodChanged(f)" required [label]="'plans.food' | translate" [placeholder]="'plans.selectFood' | translate" /><input type="number" min="0.01" step="any" [name]="'qty' + vi + '-' + mi + '-' + fi" [(ngModel)]="f.quantity" [attr.aria-label]="'plans.quantity' | translate" /><select
                           [name]="'unit' + vi + '-' + mi + '-' + fi" [(ngModel)]="f.foodUnitId" [attr.aria-label]="'plans.unit' | translate">
                           <option [ngValue]="null">{{ baseUnit(f.foodItemId) }}</option>
                           @for (u of food(f.foodItemId)?.units ?? []; track u.id) {
@@ -310,12 +305,7 @@
                     </div>
                     @for (o of g.options; track o.id; let oi = $index) {
                       <div class="nested-row replacement-row">
-                        <select [name]="'replacementfood' + vi + '-' + gi + '-' + oi" [(ngModel)]="o.replacementFoodItemId" (ngModelChange)="o.replacementMealId = null" [attr.aria-label]="'plans.replacementFood' | translate">
-                          <option [ngValue]="null">{{ 'plans.replacementFood' | translate }}</option>
-                          @for (x of foods(); track x.id) {
-                            <option [value]="x.id" translate="no">{{ x | localName }}</option>
-                          }</select
-                        ><select [name]="'replacementmeal' + vi + '-' + gi + '-' + oi" [(ngModel)]="o.replacementMealId" (ngModelChange)="o.replacementFoodItemId = null" [attr.aria-label]="'plans.orWholeMeal' | translate">
+                        <app-search-select [name]="'replacementfood' + vi + '-' + gi + '-' + oi" [items]="foods()" [emptyValue]="null" [(ngModel)]="o.replacementFoodItemId" (ngModelChange)="o.replacementMealId = null" [label]="'plans.replacementFood' | translate" [placeholder]="'plans.replacementFood' | translate" /><select [name]="'replacementmeal' + vi + '-' + gi + '-' + oi" [(ngModel)]="o.replacementMealId" (ngModelChange)="o.replacementFoodItemId = null" [attr.aria-label]="'plans.orWholeMeal' | translate">
                           <option [ngValue]="null">{{ 'plans.orWholeMeal' | translate }}</option>
                           @for (m of v.meals; track m.id) {
                             <option [value]="m.id" translate="no">{{ m.nameEn }}</option>
@@ -370,12 +360,7 @@
                       @if (groupLabel(d, e.id); as label) {
                         <span class="group-label" translate="no">{{ label }}</span>
                       }
-                      <select [name]="'exercise' + di + '-' + ei" [(ngModel)]="e.exerciseId" required [attr.aria-label]="'plans.exercise' | translate">
-                        <option value="">{{ 'plans.selectExercise' | translate }}</option>
-                        @for (x of exercises(); track x.id) {
-                          <option [value]="x.id" translate="no">{{ x | localName }}{{ x.isCustom ? ('plans.custom' | translate) : '' }}</option>
-                        }</select
-                      ><select [name]="'block' + di + '-' + ei" [(ngModel)]="e.block" [attr.aria-label]="'plans.block' | translate">
+                      <app-search-select [name]="'exercise' + di + '-' + ei" [items]="exercises()" [(ngModel)]="e.exerciseId" required [label]="'plans.exercise' | translate" [placeholder]="'plans.selectExercise' | translate" /><select [name]="'block' + di + '-' + ei" [(ngModel)]="e.block" [attr.aria-label]="'plans.block' | translate">
                         @for (b of workoutBlocks; track b) {
                           <option [value]="b">{{ b | enumLabel: 'workoutBlock' }}</option>
                         }</select
@@ -514,6 +499,28 @@
         <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="closePdf()">×</button>
       </header>
       <iframe [src]="pdfUrl()" [title]="'plans.pdfFrame' | translate"></iframe>
+    </section>
+  </div>
+}
+
+@if (assigning(); as p) {
+  <div class="modal-backdrop">
+    <section class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="'plans.assignClient' | translate">
+      <header>
+        <div><h2>{{ 'plans.assignClient' | translate }}</h2><p class="muted" translate="no">{{ p | localName }}</p></div>
+        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="assigning.set(null)">×</button>
+      </header>
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+      <form class="form-grid" (ngSubmit)="assign(p)">
+        <label class="span-2"><span>{{ 'plans.client' | translate }}</span><select name="assignee" [ngModel]="assigneeId()" (ngModelChange)="assigneeId.set($event)">
+          <option value="">{{ 'plans.unassigned' | translate }}</option>
+          @for (c of clients(); track c.id) { <option [value]="c.id" translate="no">{{ c.name }}{{ c.email ? ' · ' + c.email : '' }}</option> }
+        </select></label>
+        <footer class="modal-actions span-2">
+          <button class="button button-secondary" type="button" (click)="assigning.set(null)">{{ 'common.cancel' | translate }}</button>
+          <button class="button button-primary" [disabled]="saving()">{{ 'plans.assign' | translate }}</button>
+        </footer>
+      </form>
     </section>
   </div>
 }

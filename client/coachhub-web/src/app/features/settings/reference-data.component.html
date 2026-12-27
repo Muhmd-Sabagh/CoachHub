@@ -88,6 +88,7 @@
         </div>
         <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="closeEditor()">×</button>
       </header>
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <form (ngSubmit)="save()" class="form-grid">
         @if (resource().kind === 'currency') {
           <label><span>{{ 'ref.code' | translate }}</span><input name="code" [(ngModel)]="editor().code" required dir="ltr" /></label
