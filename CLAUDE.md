@@ -92,7 +92,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
   - Migrations live in `Persistence/Migrations`.
 - **API**
   - Thin controllers with policy authorization.
-  - Routes are versioned: `[Route(ApiRoutes.V1 + "/resource")]` (`src/CoachHub.API/Common/Routing/ApiRoutes.cs`). `ApiRouteVersioningTests` fails any route outside `api/v1/`. Only `/health` is unversioned.
+  - Routes are versioned: `[Route(ApiRoutes.V1 + "/resource")]` (`src/CoachHub.API/Common/Routing/ApiRoutes.cs`). `ApiRouteVersioningTests` fails any route outside `api/v1/`. Only `/health` and `/health/ready` are unversioned.
   - Every async call accepts and forwards `CancellationToken`.
 - **DI is explicit.** Register services in `src/CoachHub.Application/DependencyInjection.cs` and repositories/adapters in `src/CoachHub.Infrastructure/DependencyInjection.cs`.
 - **Lists** use `PagedRequest`/`PagedResult<T>` with server-side filtering, sorting and paging. Search is explicit, not as-you-type.
@@ -120,6 +120,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 - **Client access (D5):**
   - Do not add anonymous endpoints.
   - The only approved anonymous surface is authentication: login, session refresh, password reset, and the login page's branding (`/branding/public` and `/branding/assets/{id}`, which serves brand images only).
+  - `/health` and `/health/ready` are platform probes, not part of the API contract; they answer a status word only.
   - The code-based public forms are retired (P5), and so are client codes and the Google Forms / Excel import (P18A). Clients submit at `/api/v1/me/forms` (ClientOnly); the client always comes from the token. The client area's home is `/api/v1/me/home`.
   - Client logins come from invitations: a 7-day set-password link through the password-reset page. Deactivating a client disables the login and ends its sessions.
 - **Audit (D2)** — implemented in P3; see `docs/product/phases/P03_AUDIT.md`.
@@ -166,10 +167,12 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
   - Every client controller declares its `[ClientFeature]`. The `ClientOnly` policy carries `SubscriptionAccessRequirement`: reads need Full or Read-only access, writes need Full, from `PlatformSettings.AccessFor` (defaults in `SubscriptionAccessDefaults`). New client endpoints must declare a feature unless they must never be restricted (account, notifications, access summary).
   - Access rules restrict; they never delete or hide data permanently. `/media/{id}` applies the rule of the feature that holds a client's file (P22).
   - Suspensions may carry a `ResumesOn` date; the Administrator's `OverdueSuspensionDays` rule (off by default) suspends subscriptions with overdue invoices. Both are applied by the hourly `SubscriptionScheduleWorker` (P22).
-- **Billing concurrency** — `Invoice` carries a `rowversion` that guards its payments and refunds too, and invoice numbers are unique per coach. Anything that changes an invoice, or numbers a new one, runs inside `IBillingRepository.RetryOnConflictAsync` and loads what it changes inside the operation.
+- **Billing concurrency** — `Invoice` carries a `rowversion` that guards its payments and refunds too, and invoice numbers are unique per coach. Anything that changes an invoice, or numbers a new one, runs inside `IBillingRepository.RetryOnConflictAsync` and loads what it changes inside the operation. Amounts have at most two decimals (`Domain/Common/Money.cs`).
 - **Reports and data export (§44, §51)** — implemented in P17; see `docs/product/phases/P17_REPORTS_EXPORT.md`.
   - Reports are the progress dashboard (`ProgressDashboardService`) for a Monday–Sunday week or a calendar month (`ReportPeriods`) plus the period's check-ins, never private notes; PDF through `IReportPdfRenderer` (QuestPDF, `PdfFonts`) with the coach's brand.
   - CSV goes through `Csv` (UTF-8 BOM, RFC 4180 quoting, formula-injection guard). Exports run under the tenant filters and are recorded in the audit trail (`DataExport`). Platform exports are AdminOnly.
+- **PDFs** carry the coach's brand (`PdfBrand`, colours through `PdfColors`) and lay Arabic pages out right to left (`PdfLayout`); write signed numbers and ranges through `PdfLayout.Figure`.
+- **Concurrent saves:** a taken unique value, a stale row or a deadlock answers 409 (`DatabaseConflicts`), never 500. A foreign key that refuses a save is still a 500, so check references and deletes in the service first.
 - **Calculations** belong in Application or Domain as pure, unit-tested code. That covers BMR/TDEE, macro modes, volume, e1RM and adherence. Formulas that must be swappable sit behind a strategy (for example, e1RM uses Epley by default). Coefficients come from coach or platform settings, not constants.
 - **Mobile first:** client-facing Angular screens must work at phone width first.
 - **Media and videos (P20)** — see `docs/product/phases/P20_COMPLETION.md`.
@@ -215,6 +218,8 @@ Treat these as planned rework, not conventions to preserve.
 - Tracked `appsettings.json` keeps an empty JWT `SigningKey`, `BootstrapAdmin.Enabled=false` and `Media.Provider=S3`. `Verify-Release.ps1` fails otherwise.
 - FileSystem media is allowed only in Development and Testing.
 - Media is served only through authorized endpoints; there is no static file middleware.
+- Link-signing keys: Data Protection keys (invitation and reset tokens) are stored in SQL through `KeyProtection` (Infrastructure/Security) under a fixed application name, optionally encrypted with a certificate. Never change the name, and never let the keys reach the audit trail.
+- Start-up checks: `DeploymentSettings` stops the API outside Development and Testing when the password-reset address is missing, not HTTPS, local or the placeholder, and logs an error without SMTP.
 - Hosting (P18): every API response is `Cache-Control: no-store` unless the endpoint sets its own (only public brand images). Forwarded headers are trusted only from `ReverseProxy` known proxies/networks (`Common/Hosting/ReverseProxy.cs`); per-address rate limits depend on it. Version 1 runs as one API instance (SignalR has no backplane; the notification workers are not coordinated).
 - Never commit secrets or connection strings.
 - Runtime (P23): ASP.NET Core 10.0.13 or later (CVE-2026-70159). `RuntimeRequirement` stops the API outside Development and Testing on an older runtime, and `Verify-Release.ps1` checks the machine. The Angular packages are pinned to one exact version; update them together, to releases at least two weeks old.
@@ -225,6 +230,7 @@ Treat these as planned rework, not conventions to preserve.
 - Integration tests come in two flavours:
   - `CoachHubApiFactory`: `WebApplicationFactory` with EF InMemory and bootstrap admin `admin@coachhub.test`. Fast, but it does not prove SQL Server behaviour such as filtered indexes, raw migration SQL, cascades or global query filters.
   - `CoachHubSqlApiFactory` / `SqlServerTestDatabase` (`tests/CoachHub.IntegrationTests/Persistence`): a migrated, uniquely named SQL Server database per fixture, dropped afterwards. It uses `COACHHUB_TEST_SQL` when set (CI sets it to a service container), otherwise the local SQL Server. **Tenant-isolation, query-filter and constraint tests must use this.**
+- Data steps in a migration use `migrationBuilder.DeferredSql`, not `Sql`: the deployment script compiles each step in one batch, so plain SQL that touches a new column fails (`DeploymentScriptTests`).
 - `SqlServerMigrationTests` fails when the EF model has changes with no migration. Always add a migration with model changes.
 - Every behavior change ships with tests. When adding entities, update `tests/CoachHub.IntegrationTests/Persistence/CoachHubDbContextTests.cs`.
 - Angular: service specs next to services (`*.service.spec.ts`).

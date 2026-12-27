@@ -10,6 +10,7 @@ using CoachHub.Application.Progress;
 using CoachHub.Domain.Progress;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CoachHub.API.Me;
 
@@ -25,17 +26,17 @@ public sealed class MyProgressController(ProgressService progress, ProgressDashb
 {
     /// <summary>Body, nutrition, training and lifestyle for the range (at most 366 days).</summary>
     [HttpGet("dashboard")]
-    public Task<ProgressDashboardResponse> Dashboard([FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token) =>
+    public Task<ProgressDashboardResponse> Dashboard([FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token) =>
         dashboard.DashboardAsync(ClientId(), from, to, token);
 
     /// <summary>Adherence per area and overall (§30) for the range.</summary>
     [HttpGet("adherence")]
-    public Task<AdherenceResponse> Adherence([FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token) =>
+    public Task<AdherenceResponse> Adherence([FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token) =>
         adherence.ScoreAsync(ClientId(), from, to, token);
 
     /// <summary>Weight, body fat and measurements: history summaries, and entries within the range.</summary>
     [HttpGet("body")]
-    public Task<BodyProgressResponse> Body([FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token) =>
+    public Task<BodyProgressResponse> Body([FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token) =>
         progress.BodyAsync(ClientId(), from, to, token);
 
     [HttpPut("weight/{date}")]
@@ -76,7 +77,7 @@ public sealed class MyProgressController(ProgressService progress, ProgressDashb
 
     /// <summary>Sleep, steps and water for each day of the range, with targets and weekly figures.</summary>
     [HttpGet("lifestyle")]
-    public Task<LifestyleResponse> Lifestyle([FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token) =>
+    public Task<LifestyleResponse> Lifestyle([FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token) =>
         progress.LifestyleAsync(ClientId(), from, to, token);
 
     [HttpPut("sleep/{date}")]

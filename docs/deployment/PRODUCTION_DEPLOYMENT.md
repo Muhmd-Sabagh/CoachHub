@@ -45,11 +45,21 @@ Use the platform secret store and ASP.NET Core double-underscore configuration k
 | Bootstrap enabled | `Authentication__BootstrapAdmin__Enabled` | `false` after the first controlled bootstrap |
 | Bootstrap credentials | matching bootstrap keys | Supply only during a supervised first start, then remove and rotate |
 | Media provider settings | provider-specific secret keys | Private buckets/containers only; no public anonymous object access |
-| Password reset URL | `Authentication__Experience__PasswordResetUrl` | Trusted HTTPS Angular reset route. Client invitations (D5) use it too, so it must be the production origin |
+| Link-signing key certificate | `DataProtection__CertificatePath`, `DataProtection__CertificatePassword` | Path and password of a PKCS #12 file with its private key. Recommended; see "Link-signing keys" below |
+| Password reset URL | `Authentication__Experience__PasswordResetUrl` | Trusted HTTPS Angular reset route. Client invitations (D5) and links in notification emails use it too, so it must be the production origin. Start-up fails while it is missing, not HTTPS, local, or still the shipped placeholder |
 | Platform domain | `Branding__PlatformDomain` | The platform's own domain (e.g. `coachhub.example`); a host `coacha.coachhub.example` then shows coach A's brand before sign-in. Optional; custom domains work without it |
 | Trusted proxies | `ReverseProxy__KnownProxies__0`, `ReverseProxy__KnownNetworks__0`, `ReverseProxy__ForwardLimit` | The addresses or CIDR ranges of the load balancer/gateway in front of the API, and the number of proxy hops (default 1). See below |
-| SMTP | `Communications__FromEmail`, host/user/password keys | Required only when email delivery is enabled |
+| SMTP | `Communications__FromEmail`, host/user/password keys | **Required.** Client invitations and password resets are emails, so without SMTP no client can get in and nobody can reset a password. The API starts without it but logs an error |
 | WhatsApp | phone-number ID/access-token keys | Required only when WhatsApp delivery is enabled |
+
+## Link-signing keys
+
+Invitation links (7 days) and password-reset links (1 day) are signed with ASP.NET Core Data Protection keys. The API keeps them in the `DataProtectionKeys` table, so links keep working after a redeploy, a new server or a restart. The application identity needs read and insert access to that table.
+
+- **Encryption.** Without a certificate the keys are readable in the database and in **every backup of it**, and the API logs a warning at start-up. Someone who holds such a copy could forge a reset link. Set the certificate to encrypt new keys; a certificate that can't be read stops start-up.
+- **Set the certificate before the first start.** Keys that were already stored unencrypted stay that way until they are deleted.
+- **Keep the certificate safe and unchanged.** Losing or replacing it makes the stored keys unreadable: the API creates a new key, and every invitation or reset link still pending stops working. Invite those clients again.
+- **Restores.** A restored backup keeps its links working only with the same certificate.
 
 ## Reverse proxy, TLS and WebSockets
 
@@ -68,7 +78,9 @@ Use the platform secret store and ASP.NET Core double-underscore configuration k
 - Allow the application identity only the database and media operations it needs. Do not grant schema-owner or storage-account-owner rights at runtime.
 - Keep SQL backups and private media backups encrypted. Test restore procedures and deletion propagation.
 - Do not expose `.coachhub-media`, data exports, migration artifacts, test results, smoke-test output, or source directories through the web server.
-- Restrict `/health` at the load balancer or private network. Its payload is deliberately minimal and contains no dependency or version details.
+- Restrict `/health` and `/health/ready` to the load balancer or private network. Their payloads are deliberately minimal and contain no dependency or version details.
+  - `/health` (liveness) only says that the process answers. Use it to decide on a restart.
+  - `/health/ready` (readiness) answers `200` when the database responds within 5 seconds and has every migration this build needs, otherwise `503`; the log says why. Use it to decide whether to send traffic, and as the first check after a deployment. It allows 120 requests a minute per address. The application identity needs read access to `__EFMigrationsHistory`.
 - Grant application identities append/read access to `AuditEntries`, but no routine update/delete permission. Approve retention, archive, legal-hold, and database-administrator access before go-live.
 - Every API response is `Cache-Control: no-store` unless the endpoint opts in (only the public brand images, one hour). Don't let a CDN or proxy cache `/api` otherwise.
 
@@ -86,6 +98,9 @@ Use the platform secret store and ASP.NET Core double-underscore configuration k
 2. Run `./scripts/Verify-Release.ps1` against the exact commit being promoted and retain `artifacts/test-results` with the release record.
 3. Build immutable API and Angular artifacts from that commit; do not rebuild between environments.
 4. Back up the database, verify the backup, and run EF Core migrations (`dotnet ef migrations script --idempotent`, reviewed) using a controlled migration identity. Migrations are never applied at start-up.
+   - Apply the script with `sqlcmd -I -b -i <script>`. `-I` turns on quoted identifiers, which the filtered indexes need; without it the script fails on an empty database. `-b` stops at the first error.
+   - The script can be run again: applied migrations are skipped. `DeploymentScriptTests` runs it twice on an empty database and on one with data.
+   - Afterwards `/health/ready` must answer `200`.
 5. Deploy to staging with production-equivalent identity, database permissions, proxy headers, WebSockets and private media settings.
    - **Legacy catalog (first deployment only).** Import foods and exercises as an Administrator: `./scripts/migration/Import-LegacyCatalog.ps1 -ApiBaseUrl https://<staging host> -MediaRoot <legacy media folder>` with `COACHHUB_ACCESS_TOKEN` set to an Administrator's access token. Expect 91 foods and 156 exercises with zero `Invalid` rows. Run it a second time: every row must report `AlreadyImported`. Keep the receipt (`artifacts/migration/legacy-catalog-receipt.json`) with the release record.
 6. Run the browser smoke test (`scripts/smoke`, see its README) against staging with a throwaway administrator. It must report no stuck screens, no horizontal scrolling, no console errors, no API 5xx and no accessibility findings, in English and Arabic at phone and desktop widths. The only expected findings are Coach B's 404s on Coach A's client.

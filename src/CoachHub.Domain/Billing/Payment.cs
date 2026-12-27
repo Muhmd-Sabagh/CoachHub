@@ -18,7 +18,7 @@ public sealed class Payment : Entity, ITenantOwned
     public static Payment Create(Guid coachId, Guid invoiceId, Guid? accountId, decimal amount, string? reference, DateTimeOffset at)
     {
         if (invoiceId == Guid.Empty) throw new ArgumentException("Invoice is required.", nameof(invoiceId));
-        if (amount <= 0 || amount > 1_000_000m) throw new ArgumentOutOfRangeException(nameof(amount));
+        Money.Required(amount, nameof(amount));
         reference = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim();
         if (reference?.Length > 200) throw new ArgumentOutOfRangeException(nameof(reference));
         return new() { CoachId = TenantKey.Required(coachId), InvoiceId = invoiceId, PaymentAccountId = accountId, Amount = amount,
@@ -27,8 +27,9 @@ public sealed class Payment : Entity, ITenantOwned
 
     public Refund RecordRefund(decimal amount, string reason, DateTimeOffset at)
     {
+        Money.Required(amount, nameof(amount));
         var refunded = _refunds.Sum(x => x.Amount);
-        if (amount <= 0 || refunded + amount > Amount) throw new ArgumentOutOfRangeException(nameof(amount));
+        if (refunded + amount > Amount) throw new ArgumentOutOfRangeException(nameof(amount), "The refund is more than what is left of the payment.");
         var refund = Refund.Create(CoachId, Id, amount, reason, at);
         _refunds.Add(refund);
         Status = refunded + amount == Amount ? PaymentStatus.Refunded : PaymentStatus.PartiallyRefunded;

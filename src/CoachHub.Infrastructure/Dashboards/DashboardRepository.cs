@@ -117,8 +117,8 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
                 await coaches.CountAsync(x => x.CreatedAt >= start && x.CreatedAt < end, cancellationToken),
                 await clients.CountAsync(x => x.JoinDate >= from && x.JoinDate <= to, cancellationToken)),
             new ExpiredSubscriptions(
-                await clients.CountAsync(x => x.IsActive && x.Subscriptions.Any() &&
-                    !x.Subscriptions.Any(s => s.StartDate <= today && s.EndDate > today), cancellationToken),
+                // The client list's own rule: a client whose next subscription has not started yet is Pending, not Expired.
+                await ClientRepository.WithSubscriptionStatus(clients.Where(x => x.IsActive), SubscriptionStatus.Expired, today).CountAsync(cancellationToken),
                 await dbContext.Set<Subscription>().CountAsync(x => x.EndDate >= from && x.EndDate <= to && x.EndDate <= today, cancellationToken)),
             daily,
             usage);

@@ -33,9 +33,9 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                 defaultValue: new Guid("00000000-0000-0000-0000-000000000000"));
 
             // Existing rows start their own lineage (P22); earlier versions are not linked after the fact.
-            migrationBuilder.Sql("UPDATE [DietPlanVariants] SET [LineageId] = [Id];");
-            migrationBuilder.Sql("UPDATE [DietPlanMeals] SET [LineageId] = [Id];");
-            migrationBuilder.Sql("UPDATE [DietPlanMealOptions] SET [LineageId] = [Id];");
+            migrationBuilder.DeferredSql("UPDATE [DietPlanVariants] SET [LineageId] = [Id];");
+            migrationBuilder.DeferredSql("UPDATE [DietPlanMeals] SET [LineageId] = [Id];");
+            migrationBuilder.DeferredSql("UPDATE [DietPlanMealOptions] SET [LineageId] = [Id];");
         }
 
         /// <inheritdoc />

@@ -14,6 +14,10 @@ public static class UiCulture
     /// <summary>The language of the current request: Arabic when the UI culture is Arabic, else English.</summary>
     public static string Current => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == Arabic ? Arabic : English;
 
+    /// <summary>A bilingual name as the current request reads it: the Arabic one in Arabic when there is one.</summary>
+    public static string Name(string english, string? arabic) =>
+        Current == Arabic && !string.IsNullOrWhiteSpace(arabic) ? arabic : english;
+
     /// <summary>
     /// The culture that formats dates and numbers inside a message. Arabic keeps the Gregorian calendar (the neutral
     /// "ar" culture defaults to the Hijri calendar) and .NET always writes Western digits (owner decision 2026-10-22).

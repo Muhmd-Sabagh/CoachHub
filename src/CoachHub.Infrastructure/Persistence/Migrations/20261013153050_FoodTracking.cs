@@ -283,7 +283,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
 
             // The old schema has no calculated quantities or meal options: calculated alternatives are removed, and
             // the foods of every option of a meal become plain foods of that meal.
-            migrationBuilder.Sql(
+            migrationBuilder.DeferredSql(
                 "DELETE FROM [DietReplacementOptions] WHERE [ReplacementFoodItemId] IS NOT NULL AND [Quantity] IS NULL;");
 
             migrationBuilder.DropColumn(

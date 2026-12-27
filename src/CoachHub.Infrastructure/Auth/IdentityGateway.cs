@@ -35,16 +35,33 @@ public sealed class IdentityGateway(UserManager<User> userManager, CoachHubDbCon
             return null;
         }
 
-        await userManager.ResetAccessFailedCountAsync(user);
+        var current = await RecordSignInAsync(user);
+        return current is null ? null : await ToAuthenticatedUserAsync(current, coachId);
+    }
 
-        user.LastLoginAt = DateTimeOffset.UtcNow;
-        var updateResult = await userManager.UpdateAsync(user);
-        if (!updateResult.Succeeded)
+    /// <summary>
+    /// Clears the failed attempts and stores the time. Someone may sign in on two devices at once: the second save finds
+    /// a newer account row, so it reads the account again. The bookkeeping never refuses a correct password, but a
+    /// password or access change in the meantime does (null).
+    /// </summary>
+    private async Task<User?> RecordSignInAsync(User user)
+    {
+        const int attempts = 5;
+        var securityStamp = user.SecurityStamp;
+        for (var attempt = 1; ; attempt++)
         {
-            throw new InvalidOperationException("The authenticated user's login timestamp could not be updated.");
-        }
+            user.AccessFailedCount = 0;
+            user.LastLoginAt = DateTimeOffset.UtcNow;
+            var saved = await userManager.UpdateAsync(user);
+            if (saved.Succeeded) return user;
 
-        return await ToAuthenticatedUserAsync(user, coachId);
+            // Drop the refused change, or the next save on this context would fail on it again.
+            db.ChangeTracker.Clear();
+            var current = await userManager.FindByIdAsync(user.Id.ToString());
+            if (current is null || !current.IsActive || current.SecurityStamp != securityStamp) return null;
+            if (attempt == attempts) return current;
+            user = current;
+        }
     }
 
     public async Task<AuthenticatedUser?> FindActiveAsync(Guid userId, CancellationToken cancellationToken)

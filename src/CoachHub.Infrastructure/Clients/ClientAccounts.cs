@@ -2,6 +2,7 @@ using CoachHub.Application.Auth;
 using CoachHub.Application.Auth.Sessions;
 using CoachHub.Application.Clients;
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Localization;
 using CoachHub.Application.Communications;
 using CoachHub.Domain.Auth;
 using CoachHub.Domain.Clients;
@@ -59,7 +60,7 @@ public sealed class ClientAccounts(
         var user = await FindAsync(client.Id, cancellationToken);
         if (user is null)
         {
-            if (await users.FindByEmailAsync(client.Email) is not null || await users.FindByNameAsync(client.Email) is not null)
+            if (await IsTakenAsync(client.Email, null))
                 throw new ConflictException("Another account already uses this email address.");
             user = new User
             {
@@ -82,11 +83,13 @@ public sealed class ClientAccounts(
 
         var token = await users.GenerateUserTokenAsync(user, InvitationTokenProviderOptions.ProviderName, InvitationTokenProviderOptions.Purpose);
         var link = $"{resetUrl}?email={Uri.EscapeDataString(user.Email!)}&token={Uri.EscapeDataString(token)}&invite=1";
+        // The client chose no language yet, so the invitation follows the coach's.
+        var language = user.PreferredLanguage ?? UiCulture.Current;
         // Account mail in the coach's workspace: sent under the coach's brand, never blocked by
         // the notification switches.
         await notifications.ScheduleAccountMessageAsync(client.CoachId, new(client.Id, NotificationChannel.Email, user.Email!,
-            "Your account is ready",
-            $"Hello {client.Name},\n\nYour coach invited you. Choose your password with this link (valid for 7 days):\n{link}", null),
+            Messages.Text("notice.invitation.title", language),
+            Messages.Text("notice.invitation.body", language, client.Name, link), null),
             cancellationToken);
         return Map(user);
     }
@@ -100,6 +103,7 @@ public sealed class ClientAccounts(
         user.IsActive = client.IsActive;
         if (client.Email is { } email && !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
         {
+            if (await IsTakenAsync(email, user.Id)) throw new ConflictException("Another account already uses this email address.");
             // The sign-in name follows the email when it was the email.
             if (string.Equals(user.UserName, user.Email, StringComparison.OrdinalIgnoreCase)) user.UserName = email;
             user.Email = email;
@@ -108,6 +112,11 @@ public sealed class ClientAccounts(
         if (wasActive && !user.IsActive)
             await sessions.RevokeAllAsync(user.Id, null, SessionEndReason.AccountDisabled, cancellationToken);
     }
+
+    /// <summary>Signing in accepts an email or a user name, so neither may match another account's.</summary>
+    private async Task<bool> IsTakenAsync(string email, Guid? exceptUserId) =>
+        await users.FindByEmailAsync(email) is { } byEmail && byEmail.Id != exceptUserId ||
+        await users.FindByNameAsync(email) is { } byName && byName.Id != exceptUserId;
 
     private Task<User?> FindAsync(Guid clientId, CancellationToken cancellationToken) =>
         users.Users.SingleOrDefaultAsync(user => user.ClientId == clientId, cancellationToken);

@@ -1,6 +1,7 @@
 using CoachHub.Application.Auth;
 using CoachHub.Application.Auth.Sessions;
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Localization;
 using CoachHub.Application.Communications;
 using CoachHub.Domain.Auth;
 using CoachHub.Domain.Clients;
@@ -79,8 +80,9 @@ public sealed class AccountService(UserManager<User> users, RoleManager<Role> ro
         if (string.IsNullOrWhiteSpace(resetUrl)) throw new InvalidOperationException("Password reset URL is not configured.");
         var code = await users.GeneratePasswordResetTokenAsync(user);
         var url = $"{resetUrl}?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(code)}";
+        var language = user.PreferredLanguage ?? UiCulture.Current;
         await notifications.SchedulePlatformAsync(new(user.ClientId, NotificationChannel.Email, user.Email,
-            "Password reset", $"Use this one-time link to reset your password: {url}", null), token);
+            Messages.Text("notice.passwordReset.title", language), Messages.Text("notice.passwordReset.body", language, url), null), token);
     }
 
     public async Task ResetPasswordAsync(PasswordResetInput input, CancellationToken token)

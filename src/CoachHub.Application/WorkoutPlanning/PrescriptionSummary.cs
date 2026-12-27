@@ -23,18 +23,18 @@ public sealed record PrescriptionSummary(string Sets, string Reps, string Load, 
         var shown = working.Length > 0 ? working : ordered;
         return new(
             string.Join(" + ", count),
-            Join(shown.Select(RepsOf)),
-            Join(shown.Select(x => x.LoadKg is { } load ? Number(load) : null), " kg"),
+            Join(shown.Select(x => RepsOf(x, arabic))),
+            Join(shown.Select(x => x.LoadKg is { } load ? Number(load) : null), arabic ? " كجم" : " kg"),
             Join(shown.Select(EffortOf)),
             Join(shown.Select(x => x.Tempo?.ToString())),
-            Join(shown.Select(x => x.RestSeconds is { } rest ? Seconds(rest) : null)));
+            Join(shown.Select(x => x.RestSeconds is { } rest ? Seconds(rest, arabic) : null)));
     }
 
-    private static string? RepsOf(PrescribedSetResponse set) => set switch
+    private static string? RepsOf(PrescribedSetResponse set, bool arabic) => set switch
     {
         { RepsMin: { } min, RepsMax: { } max } when max != min => $"{min}–{max}",
         { RepsMin: { } exact } => exact.ToString(CultureInfo.InvariantCulture),
-        { DurationSeconds: { } duration } => Seconds(duration),
+        { DurationSeconds: { } duration } => Seconds(duration, arabic),
         _ => null
     };
 
@@ -55,8 +55,8 @@ public sealed record PrescriptionSummary(string Sets, string Reps, string Load, 
         return (distinct.Length == 1 ? distinct[0]! : string.Join("/", items.Select(x => x ?? "–"))) + suffix;
     }
 
-    private static string Seconds(int seconds) =>
-        seconds >= 120 && seconds % 60 == 0 ? $"{seconds / 60} min" : $"{seconds} s";
+    private static string Seconds(int seconds, bool arabic) =>
+        seconds >= 120 && seconds % 60 == 0 ? $"{seconds / 60} {(arabic ? "د" : "min")}" : $"{seconds} {(arabic ? "ث" : "s")}";
 
     private static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 }

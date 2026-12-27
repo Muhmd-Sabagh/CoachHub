@@ -168,6 +168,38 @@ public sealed partial class OnboardingAndProfileTests(CoachHubSqlApiFactory fact
         Assert.Null(mail.CoachId);
     }
 
+    [Fact]
+    public async Task Account_emails_are_written_in_the_reader_s_language()
+    {
+        // An invited client has no language yet: the invitation follows the coach's interface.
+        var coach = await factory.CreateCoachClientAsync();
+        coach.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ar");
+        var email = $"arabic.{Guid.NewGuid():N}@example.test";
+        (await coach.PostAsJsonAsync("/api/v1/clients", new ClientCreateInput("سارة", null, email, null, Invite: true))).EnsureSuccessStatusCode();
+        Assert.NotEmpty((await InvitationAsync(email)).Token);
+        var invitation = await MailAsync(email);
+        Assert.Equal("حسابك جاهز", invitation.Subject);
+        Assert.StartsWith("مرحبًا سارة،", invitation.Body);
+
+        // A saved language wins over the browser's; without one, the reset follows the page it was asked from.
+        var saved = await factory.CreateSignedInAccountAsync(AuthRoles.Administrator);
+        (await saved.Http.PutAsJsonAsync("/api/v1/me/profile", new UpdateMyProfileInput("Admin", null, "ar"))).EnsureSuccessStatusCode();
+        var unsaved = await factory.CreateSignedInAccountAsync(AuthRoles.Administrator);
+        using var anonymous = factory.CreateClient();
+        anonymous.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
+        await anonymous.PostAsJsonAsync("/api/v1/auth/password-reset/request", new PasswordResetRequest(saved.Email));
+        await anonymous.PostAsJsonAsync("/api/v1/auth/password-reset/request", new PasswordResetRequest(unsaved.Email));
+        Assert.Equal("إعادة تعيين كلمة المرور", (await MailAsync(saved.Email)).Subject);
+        Assert.Equal("Password reset", (await MailAsync(unsaved.Email)).Subject);
+    }
+
+    private async Task<Notification> MailAsync(string recipient)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<CoachHubDbContext>().Set<Notification>().AsNoTracking()
+            .SingleAsync(item => item.Recipient == recipient);
+    }
+
     private static ClientProfileInput Profile(DateOnly? dateOfBirth, Guid[] equipmentIds, Guid[] preferredFoodIds) => new(
         dateOfBirth, Sex.Male, 180m, 85m, 20m, FitnessGoal.BuildMuscle, ActivityLevel.VeryActive, 5, 9000,
         TrainingLocation.Gym, "Heavy compound lifts", equipmentIds, "High protein", preferredFoodIds, null, [], "Mushrooms",

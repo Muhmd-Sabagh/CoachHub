@@ -8,6 +8,7 @@ Prepared in P18 for the multi-coach release (P0–P17, P10A) and updated in P23 
 
 - [ ] Legacy SQL credential rotated; old credential rejected; access-log review attached.
 - [ ] JWT, bootstrap, SQL, media, SMTP, and WhatsApp secrets exist only in the platform secret store.
+- [ ] *Owner* decision, link-signing keys: encrypted with a certificate (recommended), or stored unencrypted in the database and all its backups and accepted here: ______. Certificate owner, storage and expiry: ______.
 - [ ] First Administrator created through a supervised bootstrap; bootstrap then disabled and its password removed/rotated.
 - [ ] Audit retention period approved: ______. Archive location: ______. Legal-hold owner: ______.
 - [ ] Routine app identity cannot update/delete `AuditEntries`, refunds, renewal transactions, or delivered-plan snapshots outside application rules.
@@ -26,13 +27,15 @@ Prepared in P18 for the multi-coach release (P0–P17, P10A) and updated in P23 
 - [ ] `ReverseProxy` known proxies/networks set; sign-in throttling verified per client address through the proxy.
 - [ ] WebSockets pass through to `/api/v1/realtime`; query-string logging disabled or redacted on that path.
 - [ ] DNS and TLS for the platform domain, coach subdomains and custom domains; each brand verified on its login page.
-- [ ] SMTP sender/domain controls and WhatsApp Cloud API credentials/templates verified if those channels are enabled.
+- [ ] SMTP configured (required for invitations and password resets), with sender/domain controls verified; an invitation and a reset email received in English and Arabic, and their links open the production site.
+- [ ] WhatsApp Cloud API credentials/templates verified if that channel is enabled.
+- [ ] The load balancer sends traffic by `/health/ready`; both health paths are closed to the internet.
 
 ## Migration and staging
 
 - [ ] Legacy catalog import (foods and exercises only): counts and zero validation errors recorded; second pass all-idempotent.
 - [ ] Exact release commit passed `scripts/Verify-Release.ps1`; results attached.
-- [ ] Migrations applied from a reviewed idempotent script by the migration identity; backup taken first.
+- [ ] Migrations applied from a reviewed idempotent script by the migration identity with `sqlcmd -I -b`; backup taken first; `/health/ready` answers `200`.
 - [ ] Browser smoke test (`scripts/smoke`) on staging in English and Arabic, phone and desktop: no findings other than the expected tenant-isolation 404s; output attached.
 - [ ] Manual staging pass (runbook step 7) completed as Administrator, Coach A, Coach B and Client: plans and versions (including a mid-day new version), tracking, check-ins, tests, live chat and files, calendar, billing and revenue, subscription access and scheduling, reports and PDFs (EN/AR), CSV exports, transfer; the client and coach passes repeated in Arabic with metric units.
 - [ ] Overdue-invoice suspension decided: off, or on after ______ days.

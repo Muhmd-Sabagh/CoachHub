@@ -322,7 +322,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                 principalColumn: "Id");
             // Free-text prescriptions become typed sets (D3) where they parse: "3" sets of "8-12" reps, rest "90"
             // or "90s", tempo "3010" or "3-0-1-0". The original text is kept in the exercise notes.
-            migrationBuilder.Sql("""
+            migrationBuilder.DeferredSql("""
                 WITH [Numbers] AS (SELECT [n] FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),(16),(17),(18),(19)) AS [v]([n]))
                 INSERT INTO [WorkoutPrescribedSets] ([Id], [RevisionId], [WorkoutExerciseId], [Order], [Type], [RepsMin], [RepsMax],
                     [LoadKg], [Rir], [Rpe], [TempoEccentric], [TempoBottomPause], [TempoConcentric], [TempoTopPause],
@@ -416,7 +416,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                 nullable: true);
 
             // The previous columns come back with the first set's prescription as text.
-            migrationBuilder.Sql("""
+            migrationBuilder.DeferredSql("""
                 UPDATE [e]
                 SET [Sets] = CAST([c].[Count] AS nvarchar(50)),
                     [Repetitions] = CASE WHEN [f].[RepsMax] IS NOT NULL THEN CONCAT([f].[RepsMin], N'-', [f].[RepsMax]) ELSE CAST([f].[RepsMin] AS nvarchar(50)) END,

@@ -29,7 +29,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
             // Version tables; every existing plan becomes version 1.
             CreateRevisionTable(migrationBuilder, "DietPlanRevisions", "DietPlans");
             CreateRevisionTable(migrationBuilder, "WorkoutPlanRevisions", "WorkoutPlans");
-            migrationBuilder.Sql("""
+            migrationBuilder.DeferredSql("""
                 INSERT INTO [DietPlanRevisions] ([Id], [PlanId], [VersionNumber], [Status], [CreatedAt], [UpdatedAt])
                 SELECT NEWID(), [Id], 1, N'Active', [CreatedAt], [CreatedAt] FROM [DietPlans];
                 INSERT INTO [WorkoutPlanRevisions] ([Id], [PlanId], [VersionNumber], [Status], [CreatedAt], [UpdatedAt])
@@ -41,7 +41,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
             migrationBuilder.RenameTable(name: "DietPlanVersions", newName: "DietPlanVariants");
             migrationBuilder.RenameColumn(name: "DietPlanId", table: "DietPlanVariants", newName: "RevisionId");
             migrationBuilder.AddPrimaryKey(name: "PK_DietPlanVariants", table: "DietPlanVariants", column: "Id");
-            migrationBuilder.Sql("""
+            migrationBuilder.DeferredSql("""
                 UPDATE v SET [RevisionId] = r.[Id]
                 FROM [DietPlanVariants] v JOIN [DietPlanRevisions] r ON r.[PlanId] = v.[RevisionId];
                 """);
@@ -55,7 +55,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
             AddRevisionColumn(migrationBuilder, "DietReplacementOptions");
             migrationBuilder.RenameColumn(name: "DietPlanId", table: "DietPlanNotes", newName: "RevisionId");
             migrationBuilder.RenameIndex(name: "IX_DietPlanNotes_DietPlanId_Order", table: "DietPlanNotes", newName: "IX_DietPlanNotes_RevisionId_Order");
-            migrationBuilder.Sql("""
+            migrationBuilder.DeferredSql("""
                 UPDATE m SET [RevisionId] = v.[RevisionId]
                 FROM [DietPlanMeals] m JOIN [DietPlanVariants] v ON v.[Id] = m.[DietPlanVariantId];
                 UPDATE g SET [RevisionId] = v.[RevisionId]
@@ -74,7 +74,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
             migrationBuilder.RenameColumn(name: "WorkoutPlanId", table: "WorkoutPlanNotes", newName: "RevisionId");
             migrationBuilder.RenameIndex(name: "IX_WorkoutPlanNotes_WorkoutPlanId_Order", table: "WorkoutPlanNotes", newName: "IX_WorkoutPlanNotes_RevisionId_Order");
             AddRevisionColumn(migrationBuilder, "WorkoutExercises");
-            migrationBuilder.Sql("""
+            migrationBuilder.DeferredSql("""
                 UPDATE d SET [RevisionId] = r.[Id]
                 FROM [WorkoutDays] d JOIN [WorkoutPlanRevisions] r ON r.[PlanId] = d.[RevisionId];
                 UPDATE n SET [RevisionId] = r.[Id]
@@ -87,7 +87,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
             migrationBuilder.AddColumn<Guid>(name: "RevisionId", table: "DeliveredPlans", type: "uniqueidentifier", nullable: true);
             migrationBuilder.AddColumn<int>(name: "RevisionNumber", table: "DeliveredPlans", type: "int", nullable: true);
             migrationBuilder.AddColumn<Guid>(name: "VariantId", table: "DeliveredPlans", type: "uniqueidentifier", nullable: true);
-            migrationBuilder.Sql("""
+            migrationBuilder.DeferredSql("""
                 UPDATE p SET [VariantId] = CASE WHEN p.[PlanType] = N'Diet' THEN p.[VersionId] END,
                     [RevisionId] = COALESCE(d.[Id], w.[Id]),
                     [RevisionNumber] = CASE WHEN COALESCE(d.[Id], w.[Id]) IS NOT NULL THEN 1 END
@@ -134,7 +134,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                 migrationBuilder.DropIndex(name: $"IX_{table}_RevisionId", table: table);
 
             // Archived history has no place in the old model.
-            migrationBuilder.Sql("""
+            migrationBuilder.DeferredSql("""
                 DELETE FROM [DietReplacementOptions] WHERE [RevisionId] IN (SELECT [Id] FROM [DietPlanRevisions] WHERE [Status] = N'Archived');
                 DELETE FROM [DietReplacementGroups] WHERE [RevisionId] IN (SELECT [Id] FROM [DietPlanRevisions] WHERE [Status] = N'Archived');
                 DELETE FROM [DietPlanMealFoods] WHERE [RevisionId] IN (SELECT [Id] FROM [DietPlanRevisions] WHERE [Status] = N'Archived');
@@ -152,7 +152,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
 
             migrationBuilder.AddColumn<Guid>(name: "VersionId", table: "DeliveredPlans", type: "uniqueidentifier", nullable: false,
                 defaultValue: new Guid("00000000-0000-0000-0000-000000000000"));
-            migrationBuilder.Sql("UPDATE [DeliveredPlans] SET [VersionId] = COALESCE([VariantId], [PlanId]);");
+            migrationBuilder.DeferredSql("UPDATE [DeliveredPlans] SET [VersionId] = COALESCE([VariantId], [PlanId]);");
             migrationBuilder.DropColumn(name: "RevisionId", table: "DeliveredPlans");
             migrationBuilder.DropColumn(name: "RevisionNumber", table: "DeliveredPlans");
             migrationBuilder.DropColumn(name: "VariantId", table: "DeliveredPlans");

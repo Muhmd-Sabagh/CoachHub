@@ -99,7 +99,7 @@ public static class CsvHeaders
         ["Value"] = "القيمة",
         ["Wake time"] = "وقت الاستيقاظ",
         ["Weight (kg)"] = "الوزن (كجم)",
-        ["Workout"] = "التمرين",
-        ["Workout status"] = "حالة التمرين",
+        ["Workout"] = "جلسة التمرين",
+        ["Workout status"] = "حالة جلسة التمرين",
     };
 }

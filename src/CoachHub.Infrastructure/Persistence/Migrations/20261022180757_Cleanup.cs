@@ -146,7 +146,7 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                 filter: "[ImportFingerprint] IS NOT NULL");
 
             // Restored rows need distinct codes before the unique index returns, and a valid workflow status.
-            migrationBuilder.Sql(
+            migrationBuilder.DeferredSql(
                 "UPDATE [Clients] SET [ClientCode] = UPPER(LEFT(REPLACE(CONVERT(nvarchar(36), [Id]), '-', ''), 12)), " +
                 "[DietStatus] = N'NotStarted', [WorkoutStatus] = N'NotStarted';");
 

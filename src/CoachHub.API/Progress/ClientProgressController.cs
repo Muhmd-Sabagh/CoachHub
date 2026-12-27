@@ -5,6 +5,7 @@ using CoachHub.Application.Progress;
 using CoachHub.Domain.Progress;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CoachHub.API.Progress;
 
@@ -18,20 +19,20 @@ namespace CoachHub.API.Progress;
 public sealed class ClientProgressController(ProgressService progress, ProgressDashboardService dashboard, AdherenceService adherence) : ControllerBase
 {
     [HttpGet("dashboard")]
-    public Task<ProgressDashboardResponse> Dashboard(Guid clientId, [FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token) =>
+    public Task<ProgressDashboardResponse> Dashboard(Guid clientId, [FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token) =>
         dashboard.DashboardAsync(clientId, from, to, token);
 
     /// <summary>Adherence per area and overall (§30), weighted by the coach's adherence weights.</summary>
     [HttpGet("adherence")]
-    public Task<AdherenceResponse> Adherence(Guid clientId, [FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token) =>
+    public Task<AdherenceResponse> Adherence(Guid clientId, [FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token) =>
         adherence.ScoreAsync(clientId, from, to, token);
 
     [HttpGet("body")]
-    public Task<BodyProgressResponse> Body(Guid clientId, [FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token) =>
+    public Task<BodyProgressResponse> Body(Guid clientId, [FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token) =>
         progress.BodyAsync(clientId, from, to, token);
 
     [HttpGet("lifestyle")]
-    public Task<LifestyleResponse> Lifestyle(Guid clientId, [FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken token) =>
+    public Task<LifestyleResponse> Lifestyle(Guid clientId, [FromQuery, BindRequired] DateOnly from, [FromQuery, BindRequired] DateOnly to, CancellationToken token) =>
         progress.LifestyleAsync(clientId, from, to, token);
 
     [HttpGet("photos")]

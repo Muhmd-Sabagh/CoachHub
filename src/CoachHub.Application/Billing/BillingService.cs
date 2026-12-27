@@ -11,9 +11,17 @@ public sealed class BillingService(
     IBillingRepository repository,
     IClientRepository clients,
     IReferenceRepository<PaymentAccount> paymentAccounts,
+    IReferenceRepository<Currency> currencies,
     TimeProvider timeProvider)
 {
-    public async Task<IReadOnlyList<InvoiceResponse>> ListAsync(Guid? clientId, CancellationToken token) => (await repository.ListAsync(clientId, token)).Select(Map).ToArray();
+    public async Task<IReadOnlyList<InvoiceResponse>> ListAsync(Guid? clientId, CancellationToken token) 
+    {
+        var invoices = await repository.ListAsync(clientId, token);
+        // Clients can't read the currency list, so each invoice names its currency.
+        var codes = new Dictionary<Guid, string>();
+        foreach (var id in invoices.Select(x => x.CurrencyId).Distinct()) codes[id] = await CurrencyCodeAsync(id, token);
+        return invoices.Select(x => Map(x, codes[x.CurrencyId])).ToArray();
+    }
     public Task<InvoiceResponse> CreateAsync(InvoiceInput input, CancellationToken token) =>
         repository.RetryOnConflictAsync(() => CreateOnceAsync(input, token), token);
     public Task<InvoiceResponse> PayAsync(Guid invoiceId, PaymentInput input, CancellationToken token) =>
@@ -33,12 +41,14 @@ public sealed class BillingService(
                 throw new NotFoundException("Subscription", subscriptionId);
             CoachOwnership.EnsureSameCoach(client.CoachId, subscription.CoachId, "subscriptionId", "The subscription was sold by another coach.");
         }
+        if (await currencies.FindAsync(input.CurrencyId, token) is null)
+            throw new ValidationException(new Dictionary<string, string[]> { ["currencyId"] = ["The selected currency does not exist."] });
         var now = timeProvider.GetUtcNow();
         var sequence = await repository.NextInvoiceSequenceAsync(client.CoachId, now.Year, token);
         // P23: invalid input answers 400, not 500.
         var invoice = DomainValidation.Run(() => Invoice.Create(client.CoachId, input.ClientId, input.SubscriptionId,
             $"INV-{now.Year}-{sequence:000000}", input.CurrencyId, input.Total, now, input.DueAt), "invoice");
-        await repository.AddInvoiceAsync(invoice, token); return Map(invoice);
+        await repository.AddInvoiceAsync(invoice, token); return await MapAsync(invoice, token);
     }
     private async Task<InvoiceResponse> PayOnceAsync(Guid invoiceId, PaymentInput input, CancellationToken token)
     {
@@ -48,7 +58,7 @@ public sealed class BillingService(
             throw new ValidationException(new Dictionary<string, string[]> { ["paymentAccountId"] = ["The selected payment account does not exist for this coach."] });
         var payment = Domain(() => Payment.Create(invoice.CoachId, invoiceId, input.PaymentAccountId, input.Amount, input.Reference, timeProvider.GetUtcNow()), "amount");
         Domain(() => invoice.ApplyPayment(input.Amount), "amount");
-        await repository.AddPaymentAsync(payment, token); return Map(invoice);
+        await repository.AddPaymentAsync(payment, token); return await MapAsync(invoice, token);
     }
     private async Task<InvoiceResponse> RefundOnceAsync(Guid paymentId, RefundInput input, CancellationToken token)
     {
@@ -56,13 +66,13 @@ public sealed class BillingService(
         var invoice = await RequiredInvoice(payment.InvoiceId, token);
         Domain(() => payment.RecordRefund(input.Amount, input.Reason, timeProvider.GetUtcNow()), "amount");
         Domain(() => invoice.ApplyRefund(input.Amount), "amount");
-        await repository.SaveAsync(token); return Map(invoice);
+        await repository.SaveAsync(token); return await MapAsync(invoice, token);
     }
     private async Task<InvoiceResponse> VoidOnceAsync(Guid id, CancellationToken token)
     {
         var invoice = await RequiredInvoice(id, token);
         Domain(invoice.Void, "invoice");
-        await repository.SaveAsync(token); return Map(invoice);
+        await repository.SaveAsync(token); return await MapAsync(invoice, token);
     }
     /// <summary>Domain rules as answers (P23): a bad argument is 400 for its field, a state that forbids the change 409.</summary>
     private static T Domain<T>(Func<T> action, string field)
@@ -74,5 +84,7 @@ public sealed class BillingService(
     private static void Domain(Action action, string field) => Domain(() => { action(); return true; }, field);
 
     private async Task<Invoice> RequiredInvoice(Guid id, CancellationToken token) => await repository.FindInvoiceAsync(id, token) ?? throw new NotFoundException("Invoice", id);
-    private static InvoiceResponse Map(Invoice x) => new(x.Id, x.ClientId, x.SubscriptionId, x.Number, x.CurrencyId, x.Total, x.Paid, x.Total - x.Paid, x.Status, x.IssuedAt, x.DueAt, x.Payments.Select(p => new PaymentResponse(p.Id, p.PaymentAccountId, p.Amount, p.Status, p.Reference, p.RecordedAt, p.Refunds.Select(r => new RefundResponse(r.Id, r.Amount, r.Reason, r.RecordedAt)).ToArray())).ToArray());
+    private async Task<string> CurrencyCodeAsync(Guid currencyId, CancellationToken token) => (await currencies.FindAsync(currencyId, token))?.Code ?? string.Empty;
+    private async Task<InvoiceResponse> MapAsync(Invoice invoice, CancellationToken token) => Map(invoice, await CurrencyCodeAsync(invoice.CurrencyId, token));
+    private static InvoiceResponse Map(Invoice x, string currencyCode) => new(x.Id, x.ClientId, x.SubscriptionId, x.Number, x.CurrencyId, currencyCode, x.Total, x.Paid, x.Total - x.Paid, x.Status, x.IssuedAt, x.DueAt, x.Payments.Select(p => new PaymentResponse(p.Id, p.PaymentAccountId, p.Amount, p.Status, p.Reference, p.RecordedAt, p.Refunds.Select(r => new RefundResponse(r.Id, r.Amount, r.Reason, r.RecordedAt)).ToArray())).ToArray());
 }

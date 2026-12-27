@@ -95,7 +95,7 @@ public sealed record InboxQuery
     public int PageSize { get; init; } = 20;
     public bool UnreadOnly { get; init; }
 
-    public InboxQuery Normalize() => this with { PageNumber = Math.Max(1, PageNumber), PageSize = Math.Clamp(PageSize, 1, 50) };
+    public InboxQuery Normalize() => this with { PageNumber = Math.Clamp(PageNumber, 1, PagedRequest.MaximumPageNumber), PageSize = Math.Clamp(PageSize, 1, 50) };
 }
 
 public sealed record InboxItem(

@@ -254,9 +254,15 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
     public async Task<bool> HasProtectedHistoryAsync(Client client, CancellationToken cancellationToken) =>
         await dbContext.Set<Invoice>().IgnoreQueryFilters()
             .AnyAsync(invoice => invoice.ClientId == client.Id, cancellationToken) ||
+        // Deliveries are append-only: they record what the client received.
+        await dbContext.Set<DeliveredPlan>().IgnoreQueryFilters()
+            .AnyAsync(delivery => delivery.ClientId == client.Id, cancellationToken) ||
         await dbContext.Set<Subscription>().IgnoreQueryFilters()
             .AnyAsync(subscription => subscription.ClientId == client.Id &&
                 (subscription.CoachId != client.CoachId || subscription.Renewals.Any()), cancellationToken);
+
+    public Task<bool> HasInvoicesAsync(Guid subscriptionId, CancellationToken cancellationToken) =>
+        dbContext.Set<Invoice>().AnyAsync(invoice => invoice.SubscriptionId == subscriptionId, cancellationToken);
 
     public async Task TransferAsync(Client client, Guid toCoachId, CancellationToken cancellationToken)
     {

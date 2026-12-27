@@ -24,6 +24,19 @@ public sealed partial class CsvHeadersTests
         Assert.True(missing.Length == 0, "Columns without an Arabic name: " + string.Join(", ", missing));
     }
 
+    /// <summary>Two columns of one file never share a name: a spreadsheet's reader could not tell them apart.</summary>
+    [Fact]
+    public void The_columns_of_a_file_have_different_Arabic_names()
+    {
+        var source = File.ReadAllText(Path.Combine(Root(), "src", "CoachHub.Application", "Exports", "ExportService.cs"));
+        using var arabic = new UiCultureScope("ar");
+        foreach (Match file in HeaderLists().Matches(source))
+        {
+            var names = Quoted().Matches(file.Groups[1].Value).Select(x => CsvHeaders.Localize(x.Groups[1].Value)).ToArray();
+            Assert.Equal(names.Distinct(), names);
+        }
+    }
+
     [Fact]
     public void English_keeps_the_names_and_Arabic_translates_them()
     {

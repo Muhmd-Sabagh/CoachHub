@@ -7,7 +7,7 @@ public sealed record PaymentInput(Guid? PaymentAccountId, decimal Amount, string
 public sealed record RefundInput(decimal Amount, string Reason);
 public sealed record RefundResponse(Guid Id, decimal Amount, string Reason, DateTimeOffset RecordedAt);
 public sealed record PaymentResponse(Guid Id, Guid? PaymentAccountId, decimal Amount, PaymentStatus Status, string? Reference, DateTimeOffset RecordedAt, IReadOnlyList<RefundResponse> Refunds);
-public sealed record InvoiceResponse(Guid Id, Guid ClientId, Guid? SubscriptionId, string Number, Guid CurrencyId, decimal Total, decimal Paid, decimal Balance, InvoiceStatus Status, DateTimeOffset IssuedAt, DateTimeOffset? DueAt, IReadOnlyList<PaymentResponse> Payments);
+public sealed record InvoiceResponse(Guid Id, Guid ClientId, Guid? SubscriptionId, string Number, Guid CurrencyId, string CurrencyCode, decimal Total, decimal Paid, decimal Balance, InvoiceStatus Status, DateTimeOffset IssuedAt, DateTimeOffset? DueAt, IReadOnlyList<PaymentResponse> Payments);
 
 public interface IBillingRepository
 {
