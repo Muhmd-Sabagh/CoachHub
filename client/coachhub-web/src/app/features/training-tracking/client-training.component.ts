@@ -67,7 +67,7 @@ import {
           <thead><tr><th>{{ 'coachTraining.muscleGroup' | translate }}</th><th>{{ 'coachTraining.sets' | translate }}</th><th>{{ 'coachTraining.share' | translate }}</th><th>{{ 'coachTraining.volumeKg' | translate }}</th></tr></thead>
           <tbody>
             @for (m of a.summary.muscles; track m.muscleGroupId ?? 'none') {
-              <tr><td translate="no">{{ m | localName }}</td><td>{{ m.sets }}</td><td>{{ m.sharePercent }}%</td><td>{{ m.volumeKg | localNumber: '1.0-0' }}</td></tr>
+              <tr><td translate="no"><bdi>{{ m | localName }}</bdi></td><td>{{ m.sets }}</td><td>{{ m.sharePercent }}%</td><td>{{ m.volumeKg | localNumber: '1.0-0' }}</td></tr>
             } @empty { <tr><td colspan="4" class="muted">{{ 'coachTraining.noTraining' | translate }}</td></tr> }
           </tbody>
         </table></div>
@@ -99,7 +99,7 @@ import {
 
     @if (history(); as h) {
       <section class="card workbench">
-        <div class="section-heading"><h2 translate="no">{{ h | localName }}</h2><button class="link-button" type="button" (click)="history.set(null)">{{ 'common.close' | translate }}</button></div>
+        <div class="section-heading"><h2 translate="no"><bdi>{{ h | localName }}</bdi></h2><button class="link-button" type="button" (click)="history.set(null)">{{ 'common.close' | translate }}</button></div>
         <h3>{{ 'coachTraining.prHistory' | translate }}</h3>
         <ul class="plain-list">
           @for (r of h.records; track r.id) {
@@ -126,7 +126,7 @@ import {
           <thead><tr><th>{{ 'coachTraining.exercise' | translate }}</th><th>{{ 'coachTraining.record' | translate }}</th><th>{{ 'coachTraining.best' | translate }}</th><th>{{ 'coachTraining.set' | translate }}</th><th>{{ 'coachTraining.day' | translate }}</th></tr></thead>
           <tbody>
             @for (x of r.current; track x.id) {
-              <tr><td><button class="link-button" type="button" (click)="openHistory(x.exerciseId)" translate="no">{{ exerciseName(x) }}</button></td>
+              <tr><td><button class="link-button" type="button" (click)="openHistory(x.exerciseId)" translate="no"><bdi>{{ exerciseName(x) }}</bdi></button></td>
                 <td>{{ x.type | enumLabel: 'personalRecordType' }}</td><td>{{ x.value | localNumber: '1.0-2' }}{{ x.type === 'Reps' ? '' : ' ' + ('unit.kg' | translate) }}</td>
                 <td>{{ x.weightKg !== null && x.reps !== null ? ('coachTraining.weightReps' | translate: { weight: (x.weightKg | localNumber: '1.0-2'), reps: x.reps }) : '–' }}</td><td>{{ x.achievedOn | localDate: 'd MMM y' }}</td></tr>
             } @empty { <tr><td colspan="5" class="muted">{{ 'coachTraining.noRecords' | translate }}</td></tr> }
@@ -140,7 +140,7 @@ import {
       <ul class="session-list">
         @for (w of sessions(); track w.id) {
           <li>
-            <div><strong translate="no">{{ w | localName }}</strong>
+            <div><strong translate="no"><bdi>{{ w | localName }}</bdi></strong>
               <small class="muted">{{ 'coachTraining.sessionLine' | translate: { date: (w.date | localDate: 'EEE d MMM y'), status: (w.status | enumLabel: 'workoutSessionStatus'), sets: w.completedSets, volume: (w.volumeKg | localNumber: '1.0-0') } }}@if (w.versionNumber) {{{ 'coachTraining.planVersion' | translate: { version: w.versionNumber } }}}</small></div>
             <button class="link-button" type="button" (click)="openSession(w.id)">{{ (session()?.id === w.id ? 'common.close' : 'common.open') | translate }}</button>
           </li>

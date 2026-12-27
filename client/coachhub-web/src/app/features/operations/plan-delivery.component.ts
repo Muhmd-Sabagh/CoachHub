@@ -54,7 +54,7 @@ interface Variant { id: string; nameEn: string; nameAr?: string | null; }
         <div class="table-scroll"><table>
           <thead><tr><th>{{ 'ops.sentOn' | translate }}</th><th>{{ 'ops.plan' | translate }}</th><th>{{ 'ops.version' | translate }}</th><th>{{ 'ops.channel' | translate }}</th></tr></thead>
           <tbody>@for (d of history(); track d.id) {
-            <tr><td>{{ d.deliveredAt | localDate: 'd MMM y, HH:mm' }}</td><td><strong translate="no">{{ d.planName }}</strong><small>{{ d.planType | enumLabel: 'planType' }}</small></td>
+            <tr><td>{{ d.deliveredAt | localDate: 'd MMM y, HH:mm' }}</td><td><strong translate="no"><bdi>{{ d.planName }}</bdi></strong><small>{{ d.planType | enumLabel: 'planType' }}</small></td>
               <td>{{ d.versionNumber ?? '—' }}</td><td>{{ channelKey(d.channel) | translate }}</td></tr>
           }</tbody>
         </table></div>

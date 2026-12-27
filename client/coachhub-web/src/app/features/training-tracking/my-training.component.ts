@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { MyAccessService, canWrite } from '../client-area/access-banner.component';
 import { MediaVideoComponent } from '../../shared/components/media-video/media-video.component';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
@@ -29,8 +30,8 @@ import {
       <section class="dashboard-hero">
         <div>
           <button class="link-button" type="button" (click)="close()">{{ 'training.back' | translate }}</button>
-          <h1 translate="no">{{ s | localName }}</h1>
-          <p>{{ 'training.sessionLine' | translate: { date: (s.date | localDate: 'EEE d MMM'), sets: s.completedSets, volume: (s.volumeKg | localNumber: '1.0-0') } }}
+          <h1 translate="no"><bdi>{{ s | localName }}</bdi></h1>
+          <p>{{ 'training.sessionLine' | translate: { date: (s.date | localDate: 'EEE d MMM'), sets: ('training.sets' | translate: { count: s.completedSets }), volume: (s.volumeKg | localNumber: '1.0-0') } }}
             @if (s.status === 'Completed') { · <strong>{{ 'training.completed' | translate }}</strong> }</p>
         </div>
       </section>
@@ -47,7 +48,7 @@ import {
           <div class="exercise-top">
             <div>
               @if (e.groupLabel) { <span class="group-badge" translate="no">{{ e.groupLabel }}</span> }
-              <strong translate="no">{{ exerciseName(e) }}</strong>
+              <strong translate="no"><bdi>{{ exerciseName(e) }}</bdi></strong>
               @if (e.block !== 'Main') { <small class="badge">{{ (e.block === 'WarmUp' ? 'training.warmUp' : 'training.coolDown') | translate }}</small> }
               @if (e.planned.length) { <small class="muted block">{{ summary(e.planned) }}</small> }
               @if (e.plannedNotes) { <small class="muted block" translate="no">{{ e.plannedNotes }}</small> }
@@ -64,7 +65,7 @@ import {
               @if (history(); as h) {
                 @for (entry of h.entries.slice(0, 5); track entry.workoutSessionId) {
                   <div class="history-row"><span>{{ entry.date | localDate: 'd MMM' }}</span>
-                    <small class="muted">{{ 'training.historyLine' | translate: { sets: entry.sets, weight: entry.topWeightKg ?? '–', reps: entry.topWeightReps ?? '–', volume: (entry.volumeKg | localNumber: '1.0-0') } }}</small></div>
+                    <small class="muted">{{ 'training.historyLine' | translate: { sets: ('training.sets' | translate: { count: entry.sets }), weight: entry.topWeightKg ?? '–', reps: entry.topWeightReps ?? '–', volume: (entry.volumeKg | localNumber: '1.0-0') } }}</small></div>
                 } @empty { <p class="muted">{{ 'training.noHistory' | translate }}</p> }
               } @else { <p class="muted">{{ 'common.loading' | translate }}</p> }
             </div>
@@ -129,7 +130,7 @@ import {
         </form>
         <ul class="plain-list">
           @for (x of results(); track x.id) {
-            <li class="line"><span translate="no">{{ x | localName }}</span><button class="link-button" type="button" [disabled]="busy()" (click)="addExercise(s, x)">{{ 'training.add' | translate }}</button></li>
+            <li class="line"><span translate="no"><bdi>{{ x | localName }}</bdi></span><button class="link-button" type="button" [disabled]="busy()" (click)="addExercise(s, x)">{{ 'training.add' | translate }}</button></li>
           }
         </ul>
       </section>
@@ -161,7 +162,7 @@ import {
           <h1>{{ 'training.today' | translate }}</h1>
           @if (day(); as d) {
             @if (d.plan; as plan) { <p>{{ 'training.planLine' | translate: { name: (plan | localName), version: plan.versionNumber, done: d.week.completedSessions, planned: d.week.plannedSessions } }}</p> }
-            @else { <p>{{ 'training.noPlan' | translate }}</p> }
+            @else { <p>{{ (allowed() ? 'training.noPlan' : 'training.noPlanReadOnly') | translate }}</p> }
           }
         </div>
       </section>
@@ -170,7 +171,7 @@ import {
       @if (day(); as d) {
         @if (d.inProgress; as w) {
           <section class="card workbench resume">
-            <div><strong translate="no">{{ w | localName }}</strong><small class="muted block">{{ 'training.inProgress' | translate: { count: w.completedSets } }}</small></div>
+            <div><strong translate="no"><bdi>{{ w | localName }}</bdi></strong><small class="muted block">{{ 'training.inProgress' | translate: { count: w.completedSets } }}</small></div>
             <button class="button button-primary" type="button" (click)="open(w.id)">{{ 'training.resume' | translate }}</button>
           </section>
         }
@@ -179,21 +180,23 @@ import {
           @for (day of plan.days; track day.id) {
             <article class="card workbench day-card" [class.next]="day.id === plan.suggestedDayId">
               <div>
-                <strong translate="no">{{ day | localName }}</strong>
+                <strong translate="no"><bdi>{{ day | localName }}</bdi></strong>
                 @if (day.id === plan.suggestedDayId) { <small class="badge next-badge">{{ 'training.next' | translate }}</small> }
                 @if (day.doneThisWeek) { <small class="done-mark">{{ 'training.done' | translate }}</small> }
-                <small class="muted block">@if (day.subtitle) {<span translate="no">{{ day.subtitle }}</span> · }{{ 'training.dayLine' | translate: { exercises: day.exerciseCount, sets: day.setCount } }}</small>
+                <small class="muted block">@if (day.subtitle) {<span translate="no"><bdi>{{ day.subtitle }}</bdi></span> · }{{ 'training.dayLine' | translate: { exercises: ('training.exercises' | translate: { count: day.exerciseCount }), sets: ('training.sets' | translate: { count: day.setCount }) } }}</small>
               </div>
-              <button class="button" type="button" [class.button-primary]="day.id === plan.suggestedDayId" [class.button-secondary]="day.id !== plan.suggestedDayId"
-                [disabled]="busy() || !!d.inProgress" (click)="start(day.id)">{{ 'training.start' | translate }}</button>
+              @if (allowed()) {
+                <button class="button" type="button" [class.button-primary]="day.id === plan.suggestedDayId" [class.button-secondary]="day.id !== plan.suggestedDayId"
+                  [disabled]="busy() || !!d.inProgress" (click)="start(day.id)">{{ 'training.start' | translate }}</button>
+              }
             </article>
           }
           @if (!plan.suggestedDayId) { <p class="muted">{{ 'training.rotationDone' | translate }}</p> }
         }
-        <section class="card workbench free">
+        @if (allowed()) { <section class="card workbench free">
           <label><span>{{ 'training.freeWorkout' | translate }}</span><input [(ngModel)]="freeName" name="freeName" maxlength="100" [placeholder]="'training.freePlaceholder' | translate" /></label>
           <button class="button button-secondary" type="button" [disabled]="busy() || !!d.inProgress" (click)="start(null)">{{ 'training.start' | translate }}</button>
-        </section>
+        </section> }
       }
 
       @if (records(); as r) {
@@ -215,7 +218,7 @@ import {
           <ul class="plain-list">
             @for (w of recent(); track w.id) {
               <li class="line">
-                <span><span translate="no">{{ w | localName }}</span>&ngsp;<small class="muted">{{ 'training.recentLine' | translate: { date: (w.date | localDate: 'EEE d MMM'), sets: w.completedSets, volume: (w.volumeKg | localNumber: '1.0-0') } }}</small></span>
+                <span><span translate="no"><bdi>{{ w | localName }}</bdi></span>&ngsp;<small class="muted">{{ 'training.recentLine' | translate: { date: (w.date | localDate: 'EEE d MMM'), sets: ('training.sets' | translate: { count: w.completedSets }), volume: (w.volumeKg | localNumber: '1.0-0') } }}</small></span>
                 <button class="link-button" type="button" (click)="open(w.id)">{{ 'training.open' | translate }}</button>
               </li>
             }
@@ -268,6 +271,8 @@ import {
   `],
 })
 export class MyTrainingComponent implements OnInit, OnDestroy {
+  /** Whether the subscription lets the client log workouts (§57); the server enforces the same. */
+  readonly allowed = signal(true);
   readonly today = isoDate(new Date());
   readonly clock = clock;
   readonly day = signal<TrainingDay | null>(null);
@@ -293,7 +298,7 @@ export class MyTrainingComponent implements OnInit, OnDestroy {
   freeName = '';
   term = '';
 
-  constructor(private readonly api: TrainingTrackingService, private readonly i18n: I18nService) {}
+  constructor(private readonly api: TrainingTrackingService, private readonly access: MyAccessService, private readonly i18n: I18nService) {}
 
   setText(set: LoggedSet): string { return setText(set, this.i18n); }
   recordText(record: PersonalRecord): string { return recordText(record, this.i18n); }
@@ -303,6 +308,7 @@ export class MyTrainingComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.access.get().subscribe({ next: x => this.allowed.set(canWrite(x, 'Training')), error: () => undefined });
     this.loadHome();
   }
 

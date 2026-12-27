@@ -20,6 +20,11 @@ export class MyAccessService {
   get() { return this.http.get<MyAccess>(`${environment.apiBaseUrl}/me/access`); }
 }
 
+/** Whether the client may change anything in this part of the client area; reading may still be allowed. */
+export function canWrite(access: MyAccess, feature: ClientFeature): boolean {
+  return access.features.every(x => x.feature !== feature || x.access === 'Full');
+}
+
 /** "Read-only: Nutrition, Chat", in the interface language; null when everything is open. */
 export function restrictionText(access: MyAccess, i18n: I18nService): string | null {
   const separator = i18n.language() === 'ar' ? '، ' : ', ';

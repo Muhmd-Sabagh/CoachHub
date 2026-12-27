@@ -1,7 +1,8 @@
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { finalize, forkJoin } from 'rxjs';
-import { I18nService } from '../../core/i18n/i18n.service';
+import { I18nService, Named } from '../../core/i18n/i18n.service';
+import { emptyParts, missingChoice } from './plan-checks';
 import { TranslationKey } from '../../core/i18n/translations';
 import { emptyPage, PagedResult } from '../../shared/models/paged-result';
 import { apiErrorMessage } from '../../shared/services/api-error';
@@ -63,6 +64,7 @@ export class PlansComponent implements OnInit, OnDestroy {
   readonly clients = signal<Client[]>([]);
   readonly foods = signal<CatalogItem[]>([]);
   readonly exercises = signal<CatalogItem[]>([]);
+  readonly copying = signal<SavedPlan | null>(null);
   /** The plan whose client is being chosen, and the choice. */
   readonly assigning = signal<SavedPlan | null>(null);
   readonly assigneeId = signal('');
@@ -174,6 +176,14 @@ export class PlansComponent implements OnInit, OnDestroy {
       this.error.set(this.i18n.translate('plans.tempoError'));
       return;
     }
+    const name = (item: Named) => this.i18n.name(item);
+    const missing = missingChoice(this.editor(), name);
+    if (missing) {
+      this.error.set(this.i18n.translate(missing.key, { place: missing.place, row: missing.row }));
+      return;
+    }
+    const empty = this.editor().status === 'Active' ? emptyParts(this.editor(), name) : [];
+    if (empty.length && !confirm(this.i18n.translate('plans.confirmEmpty', { parts: empty.map((x) => `• ${x}`).join('\n') }))) return;
     this.saving.set(true);
     this.error.set('');
     this.normalizeOrders();
@@ -247,17 +257,6 @@ export class PlansComponent implements OnInit, OnDestroy {
     this.editor.set(toEditorInput(plan));
     this.version.set(plan.revision ?? null);
     this.currentVersionNumber.set(plan.currentVersionNumber ?? null);
-  }
-  copy(p: SavedPlan) {
-    const name = prompt(this.i18n.translate('plans.copyName'), this.i18n.translate('plans.copySuffix', { name: p.nameEn }));
-    if (name)
-      this.data
-        .copy(p.planType, p.id, {
-          nameEn: name,
-          nameAr: p.nameAr ?? null,
-          clientId: p.clientId ?? null,
-        })
-        .subscribe({ next: () => this.load(), error: (e) => this.error.set(apiErrorMessage(e)) });
   }
   startAssign(p: SavedPlan) {
     this.error.set('');
@@ -515,6 +514,18 @@ export class PlansComponent implements OnInit, OnDestroy {
   hasInvalidTempo(): boolean {
     return this.editorType() === 'Workout' && (this.editor()?.days ?? []).some((d: any) =>
       d.exercises.some((e: any) => (e.sets ?? []).some((s: PrescribedSet & { tempoInvalid?: boolean }) => s.tempoInvalid)));
+  }
+  /** A variant or day with content is confirmed first; a plan keeps at least one. */
+  removeVariant(index: number) {
+    const variants = this.editor().variants;
+    if (variants.length > 1 && this.confirmRemoval(variants[index].nameEn, variants[index].meals.some((m: any) => m.foodItems.length))) this.removeFrom(variants, index);
+  }
+  removeDay(index: number) {
+    const days = this.editor().days;
+    if (days.length > 1 && this.confirmRemoval(days[index].nameEn, days[index].exercises.length > 0)) this.removeFrom(days, index);
+  }
+  private confirmRemoval(name: string, hasContent: boolean): boolean {
+    return !hasContent || confirm(this.i18n.translate('plans.confirmRemove', { name }));
   }
   removeFrom(items: any[], index: number) {
     items.splice(index, 1);

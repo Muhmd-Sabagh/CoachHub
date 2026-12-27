@@ -8,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { languageInterceptor } from './core/i18n/language.interceptor';
 import { AuthService } from './core/auth/auth.service';
+import { provideMissingPageFileReload } from './core/navigation/missing-page-file';
 import { BrandingService } from './core/branding/branding.service';
 import { ShellComponent } from './core/layout/shell.component';
 import { AssessmentsComponent } from './features/assessments/assessments.component';
@@ -26,6 +27,7 @@ import { DialogDirective } from './shared/directives/dialog.directive';
 import { SearchSelectComponent } from './shared/components/search-select/search-select.component';
 import { MediaImageComponent } from './shared/components/media-image/media-image.component';
 import { MediaLinkComponent } from './shared/components/media-link/media-link.component';
+import { PlanCopyComponent } from './features/plans/plan-copy.component';
 import { I18N_PIPES } from './shared/pipes/translate.pipe';
 import { NotificationBellComponent } from './features/notifications/notification-bell.component';
 @NgModule({
@@ -43,9 +45,10 @@ import { NotificationBellComponent } from './features/notifications/notification
     SearchFilterComponent,
     StatusBadgeComponent,
   ],
-  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, SearchSelectComponent, ...I18N_PIPES],
+  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, PlanCopyComponent, SearchSelectComponent, ...I18N_PIPES],
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideMissingPageFileReload(),
     provideHttpClient(withInterceptors([languageInterceptor, authInterceptor])),
     // A new tab, or a reload after the access token expired, signs in again from the refresh cookie.
     // Then the brand: the user's coach once signed in, otherwise the host's (D1, §63).

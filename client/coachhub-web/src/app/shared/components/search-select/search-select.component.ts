@@ -2,6 +2,7 @@ import { Component, ElementRef, Input, computed, forwardRef, input, signal } fro
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { I18nService, Named } from '../../../core/i18n/i18n.service';
 import { I18N_PIPES } from '../../pipes/translate.pipe';
+import { searchText } from '../../utilities/search-text';
 
 export interface SearchItem extends Named { id: string; isCustom?: boolean; }
 
@@ -19,7 +20,7 @@ let nextId = 0;
   imports: [...I18N_PIPES],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => SearchSelectComponent), multi: true }],
   template: `
-    <input type="text" role="combobox" autocomplete="off" aria-autocomplete="list" translate="no" [attr.aria-label]="label" [placeholder]="placeholder"
+    <input type="text" role="combobox" autocomplete="off" aria-autocomplete="list" translate="no" [attr.dir]="(open() ? query() : selectedName()) ? 'auto' : null" [attr.aria-label]="label" [placeholder]="placeholder"
       [attr.aria-expanded]="open()" [attr.aria-controls]="listId" [attr.aria-activedescendant]="open() && matches().length ? listId + '-' + active() : null"
       [value]="open() ? query() : selectedName()" [disabled]="disabled()"
       (focus)="$any($event.target).select()" (click)="show()" (input)="type($any($event.target).value)" (keydown)="key($event)" (blur)="leave()" />
@@ -27,7 +28,7 @@ let nextId = 0;
       <ul role="listbox" [id]="listId" [attr.aria-label]="label">
         @for (item of matches(); track item.id; let i = $index) {
           <li role="option" [id]="listId + '-' + i" [class.active]="i === active()" [attr.aria-selected]="item.id === value()"
-            (mousedown)="$event.preventDefault()" (click)="choose(item)"><span translate="no">{{ item | localName }}</span>@if (item.isCustom) {{{ 'plans.custom' | translate }}}</li>
+            (mousedown)="$event.preventDefault()" (click)="choose(item)"><span translate="no"><bdi>{{ item | localName }}</bdi></span>@if (item.isCustom) {{{ 'plans.custom' | translate }}}</li>
         } @empty { <li class="muted">{{ 'searchSelect.none' | translate }}</li> }
         @if (found().length > matches().length) { <li class="muted">{{ 'searchSelect.more' | translate: { count: found().length - matches().length } }}</li> }
       </ul>
@@ -59,10 +60,10 @@ export class SearchSelectComponent implements ControlValueAccessor {
   readonly disabled = signal(false);
   readonly selectedName = computed(() => this.i18n.name(this.items().find(x => x.id === this.value())));
   readonly found = computed(() => {
-    const words = this.query().trim().toLocaleLowerCase().split(/\s+/);
+    const words = searchText(this.query().trim()).split(/\s+/);
     // Until something is typed over the current choice, the whole list shows.
     if (this.query() === this.selectedName()) return this.items();
-    return this.items().filter(x => { const names = `${x.nameEn} ${x.nameAr ?? ''}`.toLocaleLowerCase(); return words.every(word => names.includes(word)); });
+    return this.items().filter(x => { const names = searchText(`${x.nameEn} ${x.nameAr ?? ''}`); return words.every(word => names.includes(word)); });
   });
   readonly matches = computed(() => this.found().slice(0, LIMIT));
   private changed: (value: string | null) => void = () => undefined;

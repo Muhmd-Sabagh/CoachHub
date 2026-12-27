@@ -21,7 +21,7 @@
     <tbody>
       @for (item of invoices(); track item.id) {
         <tr>
-          <td><strong translate="no">{{ item.number }}</strong><small>{{ item.issuedAt | localDate: 'd MMM y' }}</small></td>
+          <td><strong translate="no">{{ item.number }}</strong><small>{{ item.issuedAt | localDate: 'd MMM y' }}</small>@if (item.billedPeriod !== null) { <small class="block muted">{{ periodName(item.billedPeriod) }}</small> }</td>
           <td>@if (clientName(item.clientId); as name) { <span translate="no">{{ name }}</span> } @else if (clients().length) { <span class="muted">{{ 'billing.formerClient' | translate }}</span> }</td>
           <td><span class="status-badge" [class.success]="item.status === 'Paid'" [class.neutral]="item.status !== 'Paid'">{{ item.status | enumLabel: 'invoiceStatus' }}</span></td>
           <td>{{ item.dueAt ? (item.dueAt | localDate: 'd MMM y') : '—' }}</td>
@@ -70,6 +70,11 @@
         <option value="">{{ 'common.none' | translate }}</option>
         @for (s of subscriptions(); track s.id) { <option [value]="s.id" translate="no">{{ packageName(s.packageId) }} · {{ 'common.range' | translate: { from: (s.startDate | localDate: 'd MMM y'), to: (s.endDate | localDate: 'd MMM y') } }}</option> }
       </select></label>
+      @if (periods().length) {
+        <label class="span-2"><span>{{ 'billing.period' | translate }}</span><select name="period" [ngModel]="d.billedPeriod" (ngModelChange)="choosePeriod($event)">
+          @for (x of periods(); track x.number) { <option [ngValue]="x.number">{{ periodName(x.number) }} · {{ 'common.range' | translate: { from: (x.from | localDate: 'd MMM y'), to: (x.to | localDate: 'd MMM y') } }}@if (x.refunded) {{{ 'billing.refundedPeriod' | translate }}}</option> }
+        </select></label>
+      } @else if (d.subscriptionId) { <p class="span-2 muted" role="status">{{ 'billing.allInvoiced' | translate }}</p> }
       <label><span>{{ 'billing.currency' | translate }}</span><select name="currency" [(ngModel)]="d.currencyId" required>
         <option value="">{{ 'common.select' | translate }}</option>
         @for (x of choices(currencies(), d.currencyId); track x.id) { <option [value]="x.id" translate="no">{{ x.code }} {{ x.name }}</option> }
@@ -79,7 +84,7 @@
       <label><span>{{ 'billing.dueOptional' | translate }}</span><input type="date" name="due" [min]="today" [(ngModel)]="d.dueOn" /></label>
       <footer class="modal-actions span-2">
         <button class="button button-secondary" type="button" (click)="close()">{{ 'common.cancel' | translate }}</button>
-        <button class="button button-primary" [disabled]="busy() || form.invalid">{{ 'billing.issue' | translate }}</button>
+        <button class="button button-primary" [disabled]="busy() || form.invalid || (!!d.subscriptionId && !periods().length)">{{ 'billing.issue' | translate }}</button>
       </footer>
     </form>
   </section></div>

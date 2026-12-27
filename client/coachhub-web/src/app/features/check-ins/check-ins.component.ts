@@ -38,7 +38,7 @@ type View = 'AwaitingReview' | 'Pending' | 'Overdue' | 'All';
       <section class="card workbench">
         <h2>{{ 'checkIns.schedule' | translate }}</h2>
         @if (schedule(); as s) {
-          <p><strong translate="no">{{ s.formName }}</strong> · {{ cadence(s) }} ·
+          <p><strong translate="no"><bdi>{{ s.formName }}</bdi></strong> · {{ cadence(s) }} ·
             {{ 'checkIns.nextDue' | translate: { date: s.nextDueOn ? (s.nextDueOn | localDate: 'EEE d MMM') : '–' } }}
             @if (s.state) { <span class="badge" [class.alert]="s.state === 'Overdue'">{{ s.state | enumLabel: 'checkInDueState' }}</span> }</p>
         } @else { <p class="muted">{{ 'checkIns.notScheduled' | translate }}</p> }
@@ -141,13 +141,13 @@ type View = 'AwaitingReview' | 'Pending' | 'Overdue' | 'All';
           · {{ 'checkIns.submissions' | translate: { count: d.submissions.length } }}</p>
         <div class="table-scroll"><table>
           <thead><tr><th>{{ 'checkIns.question' | translate }}</th><th>{{ 'checkIns.answer' | translate }}</th></tr></thead>
-          <tbody>@for (a of d.answers; track a.id) { <tr><td translate="no">{{ a.questionText }}</td><td [attr.translate]="a.mediaId ? null : 'no'">@if (a.mediaId) { <app-media-link [mediaId]="a.mediaId">{{ answer(a) }}</app-media-link> } @else { {{ answer(a) }} }</td></tr> }</tbody>
+          <tbody>@for (a of d.answers; track a.id) { <tr><td translate="no"><bdi>{{ a.questionText }}</bdi></td><td [attr.translate]="a.mediaId ? null : 'no'">@if (a.mediaId) { <app-media-link [mediaId]="a.mediaId">{{ answer(a) }}</app-media-link> } @else { <bdi>{{ answer(a) }}</bdi> }</td></tr> }</tbody>
         </table></div>
         <h3>{{ 'checkIns.repliesTitle' | translate }}</h3>
         <ul class="plain-list">
           @for (r of d.replies; track r.id) {
             <li><span class="muted">{{ r.createdAt | localDate: 'd MMM, HH:mm' }} ·
-              @if (r.authorName) { <span translate="no">{{ r.authorName }}</span> } @else { {{ 'checkIns.coach' | translate }} }:</span>&ngsp;<span translate="no">{{ r.text }}</span></li>
+              @if (r.authorName) { <span translate="no">{{ r.authorName }}</span> } @else { {{ 'checkIns.coach' | translate }} }:</span>&ngsp;<bdi translate="no">{{ r.text }}</bdi></li>
           }
           @empty { <li class="muted">{{ 'checkIns.noReplies' | translate }}</li> }
         </ul>
@@ -196,7 +196,7 @@ export class CheckInsComponent implements OnInit, OnChanges {
   readonly error = signal('');
   draft: { formDefinitionId: string; intervalWeeks: number; dueWeekday: Weekday; startsOn: string | null } =
     { formDefinitionId: '', intervalWeeks: 1, dueWeekday: 'Sunday', startsOn: null };
-  filters: CheckInFilters = {};
+  filters: CheckInFilters = { formDefinitionId: '' };
   message = '';
   notes = '';
   private page = 1;
@@ -247,7 +247,7 @@ export class CheckInsComponent implements OnInit, OnChanges {
   }
 
   clearFilters(): void {
-    this.filters = {};
+    this.filters = { formDefinitionId: '' };
     this.search();
   }
 

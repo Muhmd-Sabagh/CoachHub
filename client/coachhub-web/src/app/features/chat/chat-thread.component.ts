@@ -38,7 +38,7 @@ import {
       @if (!archivedId) {
         <form class="composer" (ngSubmit)="send()">
           @if (pending().length) {
-            <div class="pending">@for (f of pending(); track f.name) { <span class="chip"><span translate="no">{{ f.name }}</span>&ngsp;<button type="button" class="link-button" (click)="removeFile(f)" [attr.aria-label]="'chat.remove' | translate: { name: f.name }">×</button></span> }</div>
+            <div class="pending">@for (f of pending(); track f.name) { <span class="chip"><span translate="no"><bdi>{{ f.name }}</bdi></span>&ngsp;<button type="button" class="link-button" (click)="removeFile(f)" [attr.aria-label]="'chat.remove' | translate: { name: f.name }">×</button></span> }</div>
           }
           <label class="file-button" [attr.aria-label]="'chat.attach' | translate">📎<input type="file" multiple [accept]="accept" (change)="pick($event)" /></label>
           <textarea [(ngModel)]="text" name="text" rows="2" maxlength="4000" [placeholder]="'chat.placeholder' | translate" [attr.aria-label]="'chat.message' | translate"

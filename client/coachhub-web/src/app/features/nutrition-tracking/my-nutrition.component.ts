@@ -5,6 +5,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { MyAccessService, canWrite } from '../client-area/access-banner.component';
 import { MealType, mealTypes } from '../plans/nutrition-math';
 import {
   DiaryFood, FoodAlternative, FoodLogEntry, NutritionDay, NutritionTrackingService, PlannedFood, PlannedMeal,
@@ -29,7 +30,7 @@ import {
           <button class="icon-button" type="button" (click)="go(1)" [disabled]="date() >= today" [attr.aria-label]="'nutrition.nextDay' | translate"><span class="flip-rtl">›</span></button>
         </div>
         @if (day()?.plan; as plan) { <p>{{ 'nutrition.planVersion' | translate: { name: (plan | localName), version: plan.versionNumber } }}</p> }
-        @else if (day()) { <p>{{ 'nutrition.noPlan' | translate }}</p> }
+        @else if (day()) { <p>{{ (writable ? 'nutrition.noPlan' : 'nutrition.noPlanReadOnly') | translate }}</p> }
       </div>
     </section>
     @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
@@ -75,23 +76,27 @@ import {
         @for (meal of plan.meals; track meal.id) {
           <article class="card workbench meal-card">
             <div class="meal-top">
-              <div><strong translate="no">{{ meal | localName }}</strong><small class="muted"> · {{ 'nutrition.kcal' | translate: { value: (meal.totals.calories | localNumber: '1.0-0') } }}</small></div>
+              <div><strong translate="no"><bdi>{{ meal | localName }}</bdi></strong><small class="muted"> · {{ 'nutrition.kcal' | translate: { value: (meal.totals.calories | localNumber: '1.0-0') } }}</small></div>
               @if (meal.isLogged) { <span class="logged">{{ 'nutrition.mealLogged' | translate }}</span> }
-              @else if (writable) { <button class="button button-secondary" type="button" [disabled]="busy()" (click)="logMeal(meal)">{{ 'nutrition.logMeal' | translate }}</button> }
+              @else if (writable) { <button class="button button-secondary" type="button" [disabled]="busy()" (click)="logMeal(meal)">{{ (partlyLogged(d, meal) ? 'nutrition.logRest' : 'nutrition.logMeal') | translate }}</button> }
             </div>
             @if (meal.options.length) {
               <div class="option-chips" role="radiogroup" [attr.aria-label]="'nutrition.mealOptions' | translate: { meal: (meal | localName) }">
                 @for (o of meal.options; track o.id) {
                   <button type="button" role="radio" [attr.aria-checked]="o.id === meal.chosenOptionId" [class.active]="o.id === meal.chosenOptionId"
-                    [disabled]="!writable || busy()" (click)="chooseOption(meal, o.id)"><span translate="no">{{ o | localName }}</span> · {{ o.totals.calories | localNumber: '1.0-0' }}</button>
+                    [disabled]="!writable || busy()" (click)="chooseOption(meal, o.id)"><span translate="no"><bdi>{{ o | localName }}</bdi></span> · {{ o.totals.calories | localNumber: '1.0-0' }}</button>
                 }
               </div>
+              @if (otherOptionLogged(d, meal)) { <p class="muted option-note">{{ 'nutrition.otherOptionLogged' | translate }}</p> }
             }
             <ul class="food-list">
               @for (food of meal.foods; track food.id) {
                 <li>
                   <div class="food-line">
-                    <span translate="no">{{ food | localName }}</span>
+                    <span><span translate="no"><bdi>{{ food | localName }}</bdi></span>
+                      @if (loggedAs(d, food); as entry) {
+                        <small class="logged eaten">@if (entry.source === 'Swap') { {{ 'nutrition.ateInstead' | translate }} <span translate="no"><bdi>{{ entry | localName }}</bdi></span> } @else { {{ 'nutrition.mealLogged' | translate }} }</small>
+                      }</span>
                     <small class="muted">{{ food.quantity | localNumber: '1.0-2' }} <span translate="no">{{ food | localUnitLabel }}</span> · {{ 'nutrition.kcal' | translate: { value: (food.totals.calories | localNumber: '1.0-0') } }}</small>
                     @if (food.alternativeCount > 0 && writable) {
                       <button class="link-button" type="button" (click)="toggleAlternatives(meal, food)">{{ (openFood() === food.id ? 'nutrition.close' : 'nutrition.changeFood') | translate }}</button>
@@ -101,7 +106,7 @@ import {
                     <ul class="alternatives" [attr.aria-label]="'nutrition.alternatives' | translate">
                       @for (a of alternatives(); track a.optionId) {
                         <li>
-                          <span translate="no">{{ a | localName }}</span>
+                          <span translate="no"><bdi>{{ a | localName }}</bdi></span>
                           <input type="number" min="0.01" step="any" [(ngModel)]="a.quantity" [name]="'alt' + a.optionId" [attr.aria-label]="'nutrition.quantity' | translate" />
                           <small class="muted"><span translate="no">{{ a | localUnitLabel }}</span>@if (a.isCalculated) {{{ 'nutrition.matched' | translate }}}</small>
                           <button class="button button-primary" type="button" [disabled]="busy() || !a.quantity" (click)="logSwap(meal, food, a)">{{ 'nutrition.ateThis' | translate }}</button>
@@ -125,7 +130,7 @@ import {
               <ul class="food-list">
                 @for (e of entries; track e.id) {
                   <li class="food-line">
-                    <span><span translate="no">{{ e | localName }}</span> @if (e.source !== 'Planned') { <small class="badge">{{ e.source | enumLabel: 'foodLogSource' }}</small> }</span>
+                    <span><span translate="no"><bdi>{{ e | localName }}</bdi></span> @if (e.source !== 'Planned') { <small class="badge">{{ e.source | enumLabel: 'foodLogSource' }}</small> }</span>
                     @if (editing() === e.id) {
                       <input type="number" min="0.01" step="any" [(ngModel)]="editQuantity" name="editQuantity" [attr.aria-label]="'nutrition.quantity' | translate" />
                       <button class="link-button" type="button" (click)="saveEdit(e)">{{ 'nutrition.save' | translate }}</button>
@@ -158,12 +163,12 @@ import {
             </form>
             <ul class="food-list">
               @for (f of results(); track f.id) {
-                <li class="food-line"><span translate="no">{{ f | localName }}</span><button class="link-button" type="button" (click)="pick(f)">{{ 'nutrition.choose' | translate }}</button></li>
+                <li class="food-line"><span translate="no"><bdi>{{ f | localName }}</bdi></span><button class="link-button" type="button" (click)="pick(f)">{{ 'nutrition.choose' | translate }}</button></li>
               }
             </ul>
             @if (picked(); as f) {
               <div class="pick-row">
-                <strong translate="no">{{ f | localName }}</strong>
+                <strong translate="no"><bdi>{{ f | localName }}</bdi></strong>
                 <input type="number" min="0.01" step="any" [(ngModel)]="quantity" name="quantity" [attr.aria-label]="'nutrition.quantity' | translate" />
                 <select [(ngModel)]="unitId" name="unit" [attr.aria-label]="'nutrition.unit' | translate">
                   <option [ngValue]="null">{{ baseUnit(f) }}</option>
@@ -205,6 +210,8 @@ import {
     .meal-card, .diary-slot, .add-food { margin-bottom: 12px; display: grid; gap: 8px; }
     .meal-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .logged { color: var(--success); font-weight: 600; white-space: nowrap; }
+    .eaten { display: block; white-space: normal; }
+    .option-note { margin: 0; font-size: 0.85rem; }
     .option-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .option-chips button { min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--gray-300); background: transparent; color: inherit; }
     .option-chips button.active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
@@ -234,6 +241,7 @@ export class MyNutritionComponent implements OnInit {
   readonly today = isoDate(new Date());
   readonly bar = progress;
   readonly date = signal(this.today);
+  readonly allowed = signal(true);
   readonly day = signal<NutritionDay | null>(null);
   readonly loading = signal(false);
   readonly busy = signal(false);
@@ -251,7 +259,7 @@ export class MyNutritionComponent implements OnInit {
   readonly unitId = signal<string | null>(null);
   readonly customFood = signal({ nameEn: '', calories: 0, protein: 0, carbohydrates: 0, fat: 0 });
 
-  constructor(private readonly api: NutritionTrackingService, private readonly i18n: I18nService) {}
+  constructor(private readonly api: NutritionTrackingService, private readonly access: MyAccessService, private readonly i18n: I18nService) {}
 
   /** A food's base unit ("g", "ml") in the interface language. */
   baseUnit(food: DiaryFood): string {
@@ -259,13 +267,14 @@ export class MyNutritionComponent implements OnInit {
     return key ? this.i18n.translate(key) : food.baseUnitLabel;
   }
 
-  /** The diary takes today and earlier days; the server enforces the same. */
+  /** The diary takes today and earlier days, when the subscription allows writing; the server enforces the same. */
   get writable(): boolean {
-    return this.date() <= this.today;
+    return this.allowed() && this.date() <= this.today;
   }
 
   ngOnInit(): void {
     this.load();
+    this.access.get().subscribe({ next: x => this.allowed.set(canWrite(x, 'Nutrition')), error: () => undefined });
   }
 
   go(days: number): void {
@@ -278,6 +287,20 @@ export class MyNutritionComponent implements OnInit {
 
   entriesFor(day: NutritionDay, slot: MealType): FoodLogEntry[] {
     return day.entries.filter(x => x.slot === slot);
+  }
+
+  /** What the client ate for a planned food, as planned or swapped; undefined while it isn't logged. */
+  loggedAs(day: NutritionDay, food: PlannedFood): FoodLogEntry | undefined {
+    return day.entries.find(x => x.plannedMealFoodItemId === food.id);
+  }
+
+  partlyLogged(day: NutritionDay, meal: PlannedMeal): boolean {
+    return meal.foods.some(x => this.loggedAs(day, x));
+  }
+
+  /** The diary still holds another option of the meal; logging the chosen one replaces it. */
+  otherOptionLogged(day: NutritionDay, meal: PlannedMeal): boolean {
+    return !meal.isLogged && !this.partlyLogged(day, meal) && day.entries.some(x => x.plannedMealId === meal.id);
   }
 
   chooseVariant(variantId: string): void {

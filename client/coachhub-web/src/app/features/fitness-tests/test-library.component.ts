@@ -83,7 +83,7 @@ const blank = (): TestDefinitionInput => ({
           <tbody>
             @for (t of tests(); track t.id) {
               <tr [class.inactive]="!t.isActive">
-                <td><strong translate="no">{{ t.nameEn }}</strong>@if (t.nameAr) { <small class="muted block" dir="rtl" translate="no">{{ t.nameAr }}</small> }
+                <td><strong translate="no"><bdi>{{ t.nameEn }}</bdi></strong>@if (t.nameAr) { <small class="muted block" dir="rtl" translate="no">{{ t.nameAr }}</small> }
                   @if (t.videoMediaId) { <small class="block">{{ 'catalog.hasVideo' | translate }}</small> }
                   @if (t.youTubeUrl) { <a class="block" [href]="t.youTubeUrl" target="_blank" rel="noopener">{{ 'catalog.youTubeLink' | translate }}</a> }</td>
                 <td>{{ t.kind | enumLabel: 'testKind' }}</td>

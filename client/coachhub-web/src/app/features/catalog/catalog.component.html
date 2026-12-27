@@ -76,7 +76,7 @@
         @for (item of page().items; track item.id) {
           <tr>
             <td>
-              <strong translate="no">{{ item.nameEn }}</strong
+              <strong translate="no"><bdi>{{ item.nameEn }}</bdi></strong
               ><small
                 ><span translate="no">{{ item.nameAr || '—' }}</span>@if (item.isCustom) {{{ 'catalog.custom' | translate }}}
               </small>
@@ -264,7 +264,7 @@
                       [checked]="editor().secondaryMuscleGroupIds.has(m.id)"
                       (change)="toggle(editor().secondaryMuscleGroupIds, m.id)"
                     />
-                    <span translate="no">{{ localName(m) }}</span></label
+                    <span translate="no"><bdi>{{ localName(m) }}</bdi></span></label
                   >
                 }
               }
@@ -280,7 +280,7 @@
                     [checked]="editor().equipmentIds.has(e.id)"
                     (change)="toggle(editor().equipmentIds, e.id)"
                   />
-                  <span translate="no">{{ localName(e) }}</span></label
+                  <span translate="no"><bdi>{{ localName(e) }}</bdi></span></label
                 >
               } @empty {
                 <small class="muted">{{ 'catalog.noEquipment' | translate }}</small>

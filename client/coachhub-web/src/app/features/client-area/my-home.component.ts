@@ -33,7 +33,7 @@ import { MyHome, MyHomeService } from './my-home.service';
         <article class="card workbench">
           <div class="section-heading"><h2>{{ 'client.home.deliveredPlans' | translate }}</h2></div>
           <div class="table-scroll"><table class="compact-table stacked-table"><thead><tr><th>{{ 'client.home.plan' | translate }}</th><th>{{ 'client.home.type' | translate }}</th><th>{{ 'client.home.language' | translate }}</th><th>{{ 'client.home.delivered' | translate }}</th></tr></thead><tbody>
-            @for (item of h.deliveredPlans; track item.id) { <tr><td><strong translate="no">{{ item.planName }}</strong></td><td [attr.data-label]="'client.home.type' | translate">{{ item.planType | enumLabel: 'planType' }}</td><td [attr.data-label]="'client.home.language' | translate">{{ (item.language === 'ar' ? 'Arabic' : 'English') | enumLabel: 'planLanguage' }}</td><td [attr.data-label]="'client.home.delivered' | translate">{{ item.deliveredAt | localDate: 'd MMM y' }}</td></tr> }
+            @for (item of h.deliveredPlans; track item.id) { <tr><td><strong translate="no"><bdi>{{ item.planName }}</bdi></strong></td><td [attr.data-label]="'client.home.type' | translate">{{ item.planType | enumLabel: 'planType' }}</td><td [attr.data-label]="'client.home.language' | translate">{{ (item.language === 'ar' ? 'Arabic' : 'English') | enumLabel: 'planLanguage' }}</td><td [attr.data-label]="'client.home.delivered' | translate">{{ item.deliveredAt | localDate: 'd MMM y' }}</td></tr> }
             @empty { <tr><td colspan="4" class="table-message">{{ 'client.home.noPlans' | translate }}</td></tr> }
           </tbody></table></div>
         </article>

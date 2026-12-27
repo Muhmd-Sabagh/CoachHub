@@ -12,9 +12,9 @@ import { allPages } from '../../shared/utilities/all-pages';
 import { Client, ClientsService, Subscription } from '../clients/clients.service';
 import { Coach, CoachesService } from '../coaches/coaches.service';
 import { ReferenceDataService, ReferenceKey, ReferenceRecord } from '../settings/reference-data.service';
-import { BillingService, Invoice, Payment, canPay, canVoid, isOpen, refundable } from './billing.service';
+import { BillingService, Invoice, Payment, canPay, canVoid, isOpen, refundable, SubscriptionPeriod, billablePeriods } from './billing.service';
 
-interface InvoiceDraft { clientId: string; subscriptionId: string; currencyId: string; total: number | null; dueOn: string; }
+interface InvoiceDraft { clientId: string; subscriptionId: string; currencyId: string; total: number | null; dueOn: string; billedPeriod: number | null; }
 interface PaymentDraft { invoice: Invoice; paymentAccountId: string; amount: number | null; reference: string; }
 interface RefundDraft { invoice: Invoice; payment: Payment; max: number; amount: number | null; reason: string; }
 
@@ -37,6 +37,8 @@ export class BillingComponent implements OnInit {
   readonly coaches = signal<Coach[]>([]);
   /** The chosen client's subscriptions, for the invoice form. */
   readonly subscriptions = signal<Subscription[]>([]);
+  /** The chosen subscription's periods that can be invoiced. */
+  readonly periods = signal<SubscriptionPeriod[]>([]);
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -112,33 +114,39 @@ export class BillingComponent implements OnInit {
 
   startInvoice(): void {
     this.formError.set('');
-    this.subscriptions.set([]);
-    this.invoiceDraft.set({ clientId: '', subscriptionId: '', currencyId: '', total: null, dueOn: '' });
+    this.subscriptions.set([]); this.periods.set([]);
+    this.invoiceDraft.set({ clientId: '', subscriptionId: '', currencyId: '', total: null, dueOn: '', billedPeriod: null });
     if (this.filterClientId && this.clientName(this.filterClientId)) this.chooseClient(this.filterClientId);
   }
   chooseClient(clientId: string): void {
-    this.invoiceDraft.update(draft => draft && { ...draft, clientId, subscriptionId: '' });
-    this.subscriptions.set([]);
+    this.invoiceDraft.update(draft => draft && { ...draft, clientId, subscriptionId: '', billedPeriod: null });
+    this.subscriptions.set([]); this.periods.set([]);
     if (!clientId) return;
     this.clientsApi.get(clientId).subscribe({
       next: detail => { if (this.invoiceDraft()?.clientId === clientId) this.subscriptions.set(detail.subscriptions); },
       error: e => this.formError.set(apiErrorMessage(e)),
     });
   }
-  /** Fills in what the subscription costs now: its latest renewal, else the original sale. */
+  /** Offers the periods to invoice and starts with the first, which is what the API bills by default. */
   chooseSubscription(subscriptionId: string): void {
     const subscription = this.subscriptions().find(x => x.id === subscriptionId);
-    const latest = subscription?.renewals.reduce<{ sequenceNumber: number; price: number; currencyId: string } | null>(
-      (last, renewal) => (!last || renewal.sequenceNumber > last.sequenceNumber ? renewal : last), null) ?? subscription;
-    this.invoiceDraft.update(draft => draft && {
-      ...draft, subscriptionId, currencyId: latest?.currencyId ?? draft.currencyId, total: latest?.price ?? draft.total,
-    });
+    this.periods.set(subscription ? billablePeriods(subscription) : []);
+    this.invoiceDraft.update(draft => draft && { ...draft, subscriptionId, billedPeriod: null });
+    if (this.periods().length) this.choosePeriod(this.periods()[0].number);
+  }
+  /** Fills in the price and currency agreed for that period. */
+  choosePeriod(number: number): void {
+    const period = this.periods().find(x => x.number === number);
+    if (period) this.invoiceDraft.update(draft => draft && { ...draft, billedPeriod: number, currencyId: period.currencyId, total: period.price });
+  }
+  periodName(number: number): string {
+    return number === 0 ? this.i18n.translate('billing.originalSale') : this.i18n.translate('billing.renewal', { number });
   }
   issue(draft: InvoiceDraft): void {
     if (draft.total === null) return;
     this.run(this.billing.issue({
       clientId: draft.clientId, subscriptionId: draft.subscriptionId || null, currencyId: draft.currencyId, total: draft.total,
-      dueAt: draft.dueOn ? endOfDay(draft.dueOn) : null,
+      dueAt: draft.dueOn ? endOfDay(draft.dueOn) : null, billedPeriod: draft.billedPeriod,
     }), 'billing.issued');
   }
 

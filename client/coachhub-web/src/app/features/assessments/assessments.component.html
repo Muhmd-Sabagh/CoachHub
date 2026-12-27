@@ -35,7 +35,7 @@
         <tbody>
           @for (f of forms().items; track f.id) {
             <tr>
-              <td><strong translate="no">{{ f.name }}</strong></td>
+              <td><strong translate="no"><bdi>{{ f.name }}</bdi></strong></td>
               <td>{{ f.formType | enumLabel: 'assessmentFormType' }}</td>
               <td><app-status-badge [label]="f.isArchived ? 'assess.archived' : 'common.active'" [success]="!f.isArchived" /></td>
               <td class="actions">
@@ -64,7 +64,7 @@
           @for (s of submissions().items; track s.id) {
             <tr>
               <td><strong translate="no">{{ s.clientName }}</strong></td>
-              <td><span translate="no">{{ s.formName }}</span><small>{{ s.formType | enumLabel: 'assessmentFormType' }} · {{ s.source | enumLabel: 'submissionSource' }}</small></td>
+              <td><span translate="no"><bdi>{{ s.formName }}</bdi></span><small>{{ s.formType | enumLabel: 'assessmentFormType' }} · {{ s.source | enumLabel: 'submissionSource' }}</small></td>
               <td>{{ s.submittedAt | localDate: 'd MMM y, HH:mm' }}</td>
               <td>{{ s.answerCount }}</td>
               <td><button class="link-button" (click)="reviewSubmission(s)">{{ 'assess.review' | translate }}</button></td>
@@ -131,7 +131,7 @@
           <article>
             <span class="drag-handle" aria-hidden="true">⋮⋮</span>
             <div>
-              <strong translate="no">{{ q.text }}</strong
+              <strong translate="no"><bdi>{{ q.text }}</bdi></strong
               ><small>{{ q.questionType | enumLabel: 'questionType' }} · {{ (q.isRequired ? 'assess.required' : 'assess.optional') | translate }}@if (q.metric) {{{ 'assess.records' | translate: { metric: (q.metric | enumLabel: 'questionMetric') } }}}</small>
             </div>
             @if (b.status === 'Draft') {
@@ -224,7 +224,7 @@
       <div class="answer-list">
         @for (a of d.answers; track a.id) {
           <article>
-            <span translate="no">{{ a.questionText }}</span><strong [attr.translate]="isBoolean(a.valueJson) ? null : 'no'">{{ displayValue(a.valueJson) }}</strong>
+            <span translate="no"><bdi>{{ a.questionText }}</bdi></span>@if (!a.mediaId) { <strong [attr.translate]="isBoolean(a.valueJson) ? null : 'no'"><bdi>{{ displayValue(a.valueJson) }}</bdi></strong> }
             @if (a.externalMediaUrl) {
               <a [href]="a.externalMediaUrl" target="_blank" rel="noopener">{{ 'assess.openMedia' | translate }}</a>
             }
