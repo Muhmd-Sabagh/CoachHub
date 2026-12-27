@@ -5,10 +5,10 @@ import { environment } from '../../../environments/environment';
 import { PagedResult } from '../../shared/models/paged-result';
 
 export type NotificationEvent =
-  | 'NewWorkout' | 'NewDiet' | 'NewProgram' | 'ProgramUpdated' | 'CheckInRequired' | 'CheckInReviewed' | 'NewMessage' | 'SubscriptionExpired';
+  | 'NewWorkout' | 'NewDiet' | 'NewProgram' | 'ProgramUpdated' | 'CheckInRequired' | 'CheckInReviewed' | 'NewMessage' | 'SubscriptionEndingSoon' | 'SubscriptionExpired';
 
 export const notificationEvents: NotificationEvent[] = [
-  'NewWorkout', 'NewDiet', 'NewProgram', 'ProgramUpdated', 'CheckInRequired', 'CheckInReviewed', 'NewMessage', 'SubscriptionExpired',
+  'NewWorkout', 'NewDiet', 'NewProgram', 'ProgramUpdated', 'CheckInRequired', 'CheckInReviewed', 'NewMessage', 'SubscriptionEndingSoon', 'SubscriptionExpired',
 ];
 
 export interface InboxItem {

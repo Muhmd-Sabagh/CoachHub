@@ -1,6 +1,6 @@
 # P24 — Coach trial features
 
-**Roadmap:** [ROADMAP.md](../ROADMAP.md) § P24 · **Status:** Planned; approved by the owner on 2026-12-26 for the first release.
+**Roadmap:** [ROADMAP.md](../ROADMAP.md) § P24 · **Status:** Delivered; approved by the owner on 2026-12-26 for the first release. The screens are described in [P24_FRONTEND.md](P24_FRONTEND.md).
 **Covers:** §28, §38, §39, §42, §46, §47.
 
 A one-week trial as a gym coach found six things missing. The owner chose to add all six before launch. The defaults and rules below are the team lead's; the owner can change any of them.

@@ -202,7 +202,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 
 The codebase implements phases 0–21 of the legacy migration, reworked by product phases P0–P18. Known gaps against REQUIREMENTS.md:
 
-- product phases P0–P18, P10A, P18A (cleanup), P19 (localisation; the client area in Arabic) P20 (photo privacy, check-in search, uploaded videos, tests in the dashboard and reports, metric units), P21 (every staff screen, server message, PDF label and CSV header in Arabic) and P22 (tracking correctness and subscription operations) are delivered. P23's repository work is done (dependencies, runtime requirement, re-review, query plans, runbook; `docs/product/phases/P23_RELEASE_READINESS.md`). What remains is staging and the owner's production sign-off (`docs/deployment/PRODUCTION_SIGNOFF.md`).
+- product phases P0–P18, P10A, P18A (cleanup), P19 (localisation; the client area in Arabic) P20 (photo privacy, check-in search, uploaded videos, tests in the dashboard and reports, metric units), P21 (every staff screen, server message, PDF label and CSV header in Arabic) and P22 (tracking correctness and subscription operations) are delivered. P23's repository work is done (dependencies, runtime requirement, re-review, query plans, runbook; `docs/product/phases/P23_RELEASE_READINESS.md`). P24 (the coach trial's six features, `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`) is delivered too. What remains is staging and the owner's production sign-off (`docs/deployment/PRODUCTION_SIGNOFF.md`).
 - Scale-out (more than one API instance) is backlog: SignalR has no backplane.
 
 Treat these as planned rework, not conventions to preserve.

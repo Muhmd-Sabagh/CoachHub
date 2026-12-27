@@ -68,7 +68,7 @@ export const enumValues = {
     'WeightKg', 'BodyFatPercent', 'WaistCm', 'ChestCm', 'ArmCm', 'ThighCm', 'HipCm', 'NeckCm', 'CalfCm', 'Steps', 'SleepHours', 'WaterMl',
     'FrontPhoto', 'SidePhoto', 'BackPhoto',
   ],
-  notificationEvent: ['NewWorkout', 'NewDiet', 'NewProgram', 'ProgramUpdated', 'CheckInRequired', 'CheckInReviewed', 'NewMessage', 'SubscriptionExpired'],
+  notificationEvent: ['NewWorkout', 'NewDiet', 'NewProgram', 'ProgramUpdated', 'CheckInRequired', 'CheckInReviewed', 'NewMessage', 'SubscriptionEndingSoon', 'SubscriptionExpired'],
 } as const;
 
 export type EnumName = keyof typeof enumValues;

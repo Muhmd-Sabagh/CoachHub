@@ -26,6 +26,8 @@
           <option value="">{{ 'common.all' | translate }}</option>
           @for (s of clientStatuses; track s) { <option [value]="s">{{ s | enumLabel: 'clientStatus' }}</option> }
         </select></label
+      ><label class="checkbox-row"><input type="checkbox" name="endsSoon" [(ngModel)]="endsSoon" />{{ 'clients.endsSoon' | translate }}</label
+      ><label class="checkbox-row"><input type="checkbox" name="quiet" [(ngModel)]="quiet" />{{ 'clients.quiet' | translate }}</label
       ><button class="button button-primary">{{ 'common.search' | translate }}</button
       ><button class="button button-secondary" type="button" (click)="reset()">{{ 'common.reset' | translate }}</button>
     </form>
@@ -42,13 +44,14 @@
           <th>{{ 'common.client' | translate }}</th>
           <th>{{ 'common.status' | translate }}</th>
           <th>{{ 'clients.subscription' | translate }}</th>
+          <th>{{ 'clients.lastActivity' | translate }}</th>
           <th class="actions">{{ 'common.actions' | translate }}</th>
         </tr>
       </thead>
       <tbody>
         @if (loading()) {
           <tr>
-            <td colspan="4" class="table-message">{{ 'common.loading' | translate }}</td>
+            <td colspan="5" class="table-message">{{ 'common.loading' | translate }}</td>
           </tr>
         }
         @for (c of page().items; track c.id) {
@@ -61,7 +64,12 @@
               <app-status-badge [value]="c.status" enumName="clientStatus" />
             </td>
             <td>
-              <app-status-badge [value]="c.subscriptionStatus" enumName="subscriptionStatus" /><small>{{ 'clients.records' | translate: { count: c.subscriptionCount } }}</small>
+              <app-status-badge [value]="c.subscriptionStatus" enumName="subscriptionStatus" /><small>@if (c.subscriptionEndsOn) { {{ 'clients.endsOn' | translate: { date: (c.subscriptionEndsOn | localDate: 'd MMM y') } }} } @else { {{ 'clients.records' | translate: { count: c.subscriptionCount } }} }</small>
+              @if (c.endsSoon) { <app-status-badge label="clients.endsSoon" /> }
+            </td>
+            <td>
+              {{ c.lastActivityOn ? (c.lastActivityOn | localDate: 'd MMM y') : ('clients.noActivity' | translate) }}
+              @if (c.isQuiet) { <app-status-badge class="block" label="clients.quiet" /> }
             </td>
             <td class="actions">
               <button class="link-button" (click)="openDetail(c)">{{ 'common.open' | translate }}</button
@@ -72,7 +80,7 @@
         }
         @if (!loading() && !page().items.length) {
           <tr>
-            <td colspan="4" class="table-message">{{ 'clients.none' | translate }}</td>
+            <td colspan="5" class="table-message">{{ 'clients.none' | translate }}</td>
           </tr>
         }
       </tbody>
@@ -235,7 +243,7 @@
       <form class="form-grid" (ngSubmit)="saveSubscription()">
         <label
           ><span>{{ 'clients.packageRequired' | translate }}</span
-          ><select name="package" [(ngModel)]="subscription().packageId" required>
+          ><select name="package" [ngModel]="subscription().packageId" (ngModelChange)="choosePackage($event)" required>
             <option value="">{{ 'common.select' | translate }}</option>
             @for (x of packages(); track x.id) {
               <option [value]="x.id" translate="no">{{ refName(x) }}</option>

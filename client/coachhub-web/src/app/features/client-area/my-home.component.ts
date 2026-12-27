@@ -6,13 +6,15 @@ import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { isOpen } from '../billing/billing.service';
 import { MyHome, MyHomeService } from './my-home.service';
+import { MyTodayComponent } from './my-today.component';
 
-/** The client area's home page: subscription, delivered plans and invoices. */
+/** The client area's home page: today, subscription, delivered plans and invoices. */
 @Component({
   selector: 'app-my-home',
   standalone: true,
-  imports: [RouterLink, ...I18N_PIPES],
+  imports: [RouterLink, MyTodayComponent, ...I18N_PIPES],
   template: `
+    <app-my-today />
     <section class="dashboard-hero">
       <div>
         <p class="eyebrow" translate="no">{{ branding.brand().brandName }}</p>
@@ -25,7 +27,8 @@ import { MyHome, MyHomeService } from './my-home.service';
     @if (error()) { <p class="form-error">{{ error() }}</p> }
     @if (home(); as h) {
       <section class="report-metrics">
-        <article><span>{{ 'client.home.subscription' | translate }}</span><strong>{{ h.client.client.subscriptionStatus | enumLabel: 'subscriptionStatus' }}</strong><small>{{ 'common.records' | translate: { count: h.client.subscriptions.length } }}</small></article>
+        <article><span>{{ 'client.home.subscription' | translate }}</span><strong>{{ h.client.client.subscriptionStatus | enumLabel: 'subscriptionStatus' }}</strong>
+          @if (h.client.client.subscriptionEndsOn; as end) { <small [class.near]="h.client.client.endsSoon">{{ (h.client.client.endsSoon ? 'client.home.endsSoon' : 'client.home.endsOn') | translate: { date: (end | localDate: 'd MMM y') } }}</small> }</article>
         <article><span>{{ 'client.home.deliveredPlans' | translate }}</span><strong>{{ h.deliveredPlans.length | localNumber }}</strong></article>
         <article><span>{{ 'client.home.openInvoices' | translate }}</span><strong>{{ openInvoices() | localNumber }}</strong></article>
       </section>
@@ -47,6 +50,7 @@ import { MyHome, MyHomeService } from './my-home.service';
       </section>
     }
   `,
+  styles: [`.near { color: var(--error); font-weight: 600; }`],
 })
 export class MyHomeComponent implements OnInit {
   readonly home = signal<MyHome | null>(null);

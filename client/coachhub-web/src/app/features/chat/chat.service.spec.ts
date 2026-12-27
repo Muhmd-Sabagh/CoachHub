@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ClientFilesService, fileKind } from '../client-files/client-files.service';
-import { ChatService, fileSize } from './chat.service';
+import { ChatService } from './chat.service';
 
 describe('ChatService (§41: coach ↔ client chat) and ClientFilesService (§43)', () => {
   let chat: ChatService;
@@ -56,9 +56,6 @@ describe('ChatService (§41: coach ↔ client chat) and ClientFilesService (§43
   });
 
   it('describes files', () => {
-    expect(fileSize(512)).toBe('512 B');
-    expect(fileSize(2048)).toBe('2 KB');
-    expect(fileSize(5 * 1024 * 1024)).toBe('5.0 MB');
     expect(fileKind('video/mp4')).toBe('Video');
     expect(fileKind('application/pdf')).toBe('PDF');
     expect(fileKind('application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('Document');

@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { fileTooLarge, uploadLimits } from '../../shared/utilities/file-size';
 import { NotificationPreferencesComponent } from '../notifications/notification-preferences.component';
 import { AccountService, MyProfile, PreferredLanguage, UserSession } from './account.service';
 
@@ -88,6 +89,8 @@ export class AccountComponent implements OnInit, OnDestroy {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    const tooLarge = fileTooLarge(file, uploadLimits.avatar, this.i18n);
+    if (tooLarge) { this.error.set(tooLarge); return; }
     this.begin();
     this.account.setAvatar(file).pipe(finalize(() => (this.saving.set(false)))).subscribe({
       next: media => { const profile = this.profile(); if (profile) this.show({ ...profile, avatarMediaId: media.id }); this.message.set(this.i18n.translate('account.pictureUpdated')); },

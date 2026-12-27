@@ -5,10 +5,11 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { RealtimeService } from '../../core/realtime/realtime.service';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { fileSize, fileTooLarge, uploadLimits } from '../../shared/utilities/file-size';
 import { openFile } from '../../shared/utilities/open-file';
 import { ClientFilesService } from '../client-files/client-files.service';
 import {
-  ChatAttachment, ChatMessage, ChatParticipant, ChatService, ChatThread, fileSize, maximumSharedFileBytes, sharedFileAccept,
+  ChatAttachment, ChatMessage, ChatParticipant, ChatService, ChatThread, sharedFileAccept,
 } from './chat.service';
 
 /**
@@ -29,7 +30,7 @@ import {
           <div class="bubble" [class.mine]="m.sender === me()">
             @if (m.text) { <p translate="no">{{ m.text }}</p> }
             @for (a of m.attachments; track a.mediaId) {
-              <button type="button" class="attachment" (click)="openFile(a)">📎 <span translate="no">{{ a.fileName }}</span>&ngsp;<small>{{ size(a.sizeBytes) }}</small></button>
+              <button type="button" class="attachment" (click)="openFile(a)">📎 <bdi translate="no">{{ a.fileName }}</bdi>&ngsp;<small><bdi>{{ size(a.sizeBytes) }}</bdi></small></button>
             }
             <small class="meta">{{ m.sentAt | localDate: 'd MMM, HH:mm' }}@if (m.sender === me()) { · {{ (m.readAt ? 'chat.read' : 'chat.sent') | translate }} }</small>
           </div>
@@ -75,7 +76,7 @@ export class ChatThreadComponent implements OnInit, OnChanges, OnDestroy, AfterV
   @Input() archivedId?: string;
   @ViewChild('scroller') scroller?: ElementRef<HTMLElement>;
   readonly accept = sharedFileAccept;
-  readonly size = fileSize;
+  readonly size = (bytes: number) => fileSize(bytes, this.i18n);
   readonly messages = signal<ChatMessage[]>([]);
   readonly hasMore = signal(false);
   readonly pending = signal<File[]>([]);
@@ -154,8 +155,9 @@ export class ChatThreadComponent implements OnInit, OnChanges, OnDestroy, AfterV
     const input = event.target as HTMLInputElement;
     const chosen = Array.from(input.files ?? []);
     input.value = '';
-    const tooBig = chosen.find(f => f.size > maximumSharedFileBytes);
-    if (tooBig) { this.error.set(`${tooBig.name} is larger than 50 MB.`); return; }
+    const tooLarge = chosen.map(f => fileTooLarge(f, uploadLimits.shared, this.i18n)).find(Boolean);
+    this.error.set(tooLarge ?? '');
+    if (tooLarge) return;
     this.pending.update(files => [...files, ...chosen].slice(0, 10));
   }
 

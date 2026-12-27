@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Observable, Subscription as RxSubscription, finalize, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -50,6 +51,8 @@ export class BillingComponent implements OnInit {
   readonly paymentDraft = signal<PaymentDraft | null>(null);
   readonly refundDraft = signal<RefundDraft | null>(null);
   filterClientId = '';
+  /** The dashboard's count of overdue invoices opens this list already filtered (P24). */
+  filterOverdue = false;
 
   readonly isOpen = isOpen;
   readonly canPay = canPay;
@@ -64,7 +67,10 @@ export class BillingComponent implements OnInit {
   constructor(
     private readonly billing: BillingService, private readonly clientsApi: ClientsService, private readonly references: ReferenceDataService,
     private readonly coachDirectory: CoachesService, private readonly auth: AuthService, private readonly i18n: I18nService,
-  ) {}
+    route: ActivatedRoute,
+  ) {
+    this.filterOverdue = route.snapshot.queryParamMap.get('overdue') === 'true';
+  }
 
   ngOnInit(): void {
     this.load();
@@ -88,7 +94,7 @@ export class BillingComponent implements OnInit {
   load(): void {
     this.listing?.unsubscribe();
     this.loading.set(true);
-    this.listing = this.billing.invoices(this.filterClientId).pipe(finalize(() => this.loading.set(false))).subscribe({
+    this.listing = this.billing.invoices(this.filterClientId, this.filterOverdue).pipe(finalize(() => this.loading.set(false))).subscribe({
       next: invoices => this.invoices.set(invoices),
       error: e => this.error.set(apiErrorMessage(e)),
     });

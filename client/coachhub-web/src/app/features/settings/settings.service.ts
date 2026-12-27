@@ -49,6 +49,9 @@ export interface CoachDefaults {
   secondaryMuscleWeight: number;
   /** Default daily targets for clients without their own (P11); each optional. */
   defaultTargets: { steps: number | null; waterMl: number | null; sleepHours: number | null } | null;
+  /** P24: how near an end date counts as "ends soon", and how long without a record makes a client quiet. */
+  endingSoonDays: number;
+  quietDays: number;
   isSaved?: boolean;
 }
 

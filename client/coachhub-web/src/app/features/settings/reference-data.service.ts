@@ -18,6 +18,11 @@ export interface ReferenceRecord {
   details?: string | null;
   /** The owning coach of a package or payment account. */
   coachId?: string;
+  /** P24: what choosing this package fills in on a sale or renewal; price and currency go together. */
+  defaultPrice?: number | null;
+  defaultCurrencyId?: string | null;
+  defaultCurrencyCode?: string | null;
+  defaultDurationMonths?: number | null;
   isActive: boolean;
 }
 
