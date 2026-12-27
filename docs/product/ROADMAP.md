@@ -505,6 +505,21 @@ These close the known limitations recorded in earlier phase docs.
   - Complete `PRODUCTION_SIGNOFF.md` with the owner.
 - **Docs.** Update CLAUDE.md "Current state vs target" and the deployment runbook.
 
+### P24: Coach trial features (M), covering §28, §38, §39, §42, §46, §47
+
+**Planned; approved by the owner on 2026-12-26 for the first release** (see `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`).
+
+A one-week trial as a gym coach found six things missing:
+
+- a warning before a subscription ends;
+- a flag for clients who stopped logging;
+- a default price and duration on packages;
+- today's workout, meals and check-in on the client's Home;
+- weight trend, adherence and previous answers beside a check-in under review;
+- unread messages and overdue invoices on the coach dashboard.
+
+P24 is finished before P23's staging pass, so staging tests the version that launches.
+
 ### Backlog (not scheduled)
 
 These are recorded but not planned. Each needs an owner decision before it becomes a phase.
