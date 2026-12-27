@@ -142,4 +142,42 @@ describe('AuthService and authInterceptor', () => {
     expect(service.currentUser()?.displayName).toBe('Renamed');
     expect(sessionStorage.getItem('coachhub.session')).toContain('Renamed');
   });
+
+  it('fetches a new token once when a client’s own page is not found, as after a transfer', () => {
+    sessionStorage.setItem('coachhub.session', JSON.stringify({ ...loginResult, accessToken: 'previous-coach' }));
+    localStorage.setItem('coachhub.signedIn', 'true');
+    setup();
+    const client = TestBed.inject(HttpClient);
+    const notFound = { status: 404, statusText: 'Not Found' };
+    let home: unknown;
+    let failures = 0;
+
+    client.get('/api/v1/me/home').subscribe(x => (home = x));
+    client.get('/api/v1/me/access').subscribe();
+    http.expectOne('/api/v1/me/home').flush(null, notFound);
+    http.expectOne('/api/v1/me/access').flush(null, notFound);
+    http.expectOne('/api/v1/auth/refresh').flush({ ...loginResult, accessToken: 'new-coach' });
+    const retried = http.expectOne('/api/v1/me/home');
+    expect(retried.request.headers.get('Authorization')).toBe('Bearer new-coach');
+    retried.flush('home');
+    http.expectOne('/api/v1/me/access').flush({});
+    expect(home).toBe('home');
+
+    // With the new token a 404 is a real one: no more refreshes.
+    client.get('/api/v1/me/forms/x').subscribe({ error: () => failures++ });
+    http.expectOne('/api/v1/me/forms/x').flush(null, notFound);
+    http.expectNone('/api/v1/auth/refresh');
+    expect(failures).toBe(1);
+  });
+
+  it('leaves a staff 404 alone', () => {
+    sessionStorage.setItem('coachhub.session', JSON.stringify(loginResult));
+    localStorage.setItem('coachhub.signedIn', 'true');
+    setup();
+    let failed = false;
+    TestBed.inject(HttpClient).get('/api/v1/clients/x').subscribe({ error: () => (failed = true) });
+    http.expectOne('/api/v1/clients/x').flush(null, { status: 404, statusText: 'Not Found' });
+    http.expectNone('/api/v1/auth/refresh');
+    expect(failed).toBe(true);
+  });
 });

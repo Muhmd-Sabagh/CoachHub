@@ -142,10 +142,7 @@ export class ClientFilesComponent implements OnInit, OnChanges {
 
   open(file: ClientFile): void {
     this.api.content(file.mediaId).subscribe({
-      next: blob => {
-        const kind = fileKind(file.contentType);
-        openFile(blob, kind === 'Document' || kind === 'Text' ? file.fileName : undefined);
-      },
+      next: blob => openFile(blob, file.fileName),
       error: e => this.error.set(apiErrorMessage(e)),
     });
   }

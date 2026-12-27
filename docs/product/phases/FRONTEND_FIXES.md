@@ -42,3 +42,10 @@
 - Vitest, knip, the translation check and the production build.
 - The smoke test against a real API and SQL Server, every role, English and Arabic, phone and desktop: the only findings are the expected 404s when one coach opens another coach's client.
 - By hand in Chromium: each flow above.
+
+## After the coach's last look (2026-12-27)
+
+- **PDF files on phones.** Where the browser has no PDF viewer (`navigator.pdfViewerEnabled`), the plan preview offers a download instead of an empty frame, and elsewhere it can also be opened in a new tab. `openFile` saves a file the browser can't show under its own name.
+- **Delivered plans on Home** open the client's plan screen. The link shows the current plan, which may be newer than the one that was sent, and is left out while the subscription blocks that screen.
+- **Subscription texts.** A suspended client is told that the coach can resume, not to renew; a client whose subscription hasn't started, that everything opens then. An ended subscription says "Ended on", not "Ends".
+- **After a transfer** the client's old token still names the previous coach, so every page was "not found" until it expired. A 404 on the client's own pages now fetches a new token and tries again, once per token.

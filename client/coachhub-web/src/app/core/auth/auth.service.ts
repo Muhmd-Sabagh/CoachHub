@@ -18,6 +18,7 @@ const signedInKey = 'coachhub.signedIn';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly session = signal<LoginResult | null>(this.restoreSession());
+  private checkedToken: string | null = null;
   private refreshing: Observable<LoginResult> | null = null;
   readonly currentUser = this.session.asReadonly();
   readonly isAuthenticated = computed(() => this.isSessionValid(this.session()));
@@ -41,6 +42,14 @@ export class AuthService {
     );
     return this.refreshing;
   }
+
+  /**
+   * A token that still names the client's previous coach finds nothing after a transfer. True when this token hasn't
+   * been checked for that yet; each token is checked once, so an ordinary 404 costs at most one refresh.
+   */
+  mayBeOutdated(token: string): boolean { return token !== this.checkedToken; }
+  /** Remembers that a 404 was answered with this fresh token too, so it is a real one. */
+  confirmToken(token: string): void { this.checkedToken = token; }
 
   /** True when a refresh cookie may still sign this browser in. */
   canRefresh(): boolean { return safeGet(localStorage, signedInKey) === 'true'; }
