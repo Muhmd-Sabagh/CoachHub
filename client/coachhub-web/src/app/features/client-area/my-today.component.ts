@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
@@ -6,7 +6,7 @@ import { CheckInsService, MyCheckIns } from '../check-ins/check-ins.service';
 import { NutritionDay, NutritionTrackingService, isoDate } from '../nutrition-tracking/nutrition-tracking.service';
 import { ClientFeature } from '../settings/subscription-access.component';
 import { TrainingDay, TrainingTrackingService } from '../training-tracking/training-tracking.service';
-import { MyAccess, MyAccessService, canWrite } from './access-banner.component';
+import { MyAccess, MyAccessService, canRead, canWrite } from './access-banner.component';
 
 /**
  * Today on the client's Home (P24): the next workout, the planned meals and a check-in that is due. It shows what those
@@ -75,6 +75,8 @@ import { MyAccess, MyAccessService, canWrite } from './access-banner.component';
 })
 export class MyTodayComponent implements OnInit {
   readonly access = signal<MyAccess | null>(null);
+  /** The access rules once known (null when they can't be read), so Home doesn't request them again. */
+  readonly accessLoaded = output<MyAccess | null>();
   readonly training = signal<TrainingDay | null>(null);
   readonly nutrition = signal<NutritionDay | null>(null);
   readonly checkIns = signal<MyCheckIns | null>(null);
@@ -87,7 +89,8 @@ export class MyTodayComponent implements OnInit {
     const today = isoDate(new Date());
     this.accessApi.get().pipe(catchError(() => of(null))).subscribe(access => {
       this.access.set(access);
-      const open = (feature: ClientFeature) => !access?.features.some(x => x.feature === feature && x.access === 'Blocked');
+      this.accessLoaded.emit(access);
+      const open = (feature: ClientFeature) => canRead(access, feature);
       if (open('Training')) this.trainingApi.myDay(today).subscribe({ next: x => this.training.set(x), error: () => undefined });
       if (open('Nutrition')) this.nutritionApi.myDay(today).subscribe({ next: x => this.nutrition.set(x), error: () => undefined });
       if (open('FormsAndCheckIns')) this.checkInApi.mine().subscribe({ next: x => this.checkIns.set(x), error: () => undefined });

@@ -195,10 +195,7 @@ export class ChatThreadComponent implements OnInit, OnChanges, OnDestroy, AfterV
 
   openFile(attachment: ChatAttachment): void {
     this.files.content(attachment.mediaId).subscribe({
-      next: blob => {
-        const shown = attachment.contentType.startsWith('image/') || attachment.contentType.startsWith('video/') || attachment.contentType === 'application/pdf';
-        openFile(blob, shown ? undefined : attachment.fileName);
-      },
+      next: blob => openFile(blob, attachment.fileName),
       error: e => this.error.set(apiErrorMessage(e)),
     });
   }

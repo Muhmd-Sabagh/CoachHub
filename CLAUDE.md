@@ -252,7 +252,7 @@ Treat these as planned rework, not conventions to preserve.
   - Never ask people to type an ID. Use a select, or `app-search-select` for long lists, and load the whole list with `allPages`: one page holds 100 rows.
   - Every `.modal-card` has `role="dialog"`, which attaches `DialogDirective` (focus, Tab, Escape). Show a dialog's errors inside the dialog, and clear them when it opens.
   - Money inputs carry `appMoney`, which refuses more than two decimals.
-  - Open a protected file with `app-media-link`, or fetch it and call `openFile`; never use a plain link: `/media` needs the token.
+  - Open a protected file with `app-media-link`, or fetch it and call `openFile` with its name; never use a plain link: `/media` needs the token. Phones often have no PDF viewer, so `openFile` saves the file there.
   - Send a `datetime-local` value through `localDateTimeToIso`. Tables of three or more short columns on client phones use `.stacked-table`.
 - The access token lives in `sessionStorage`; the refresh token is an HttpOnly cookie that scripts never see. `AuthService` refreshes silently (interceptor, guards, app initializer). The API is the authorization boundary; route guards are UX only.
 

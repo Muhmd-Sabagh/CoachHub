@@ -504,9 +504,11 @@
     <section class="modal-card pdf-modal" role="dialog" aria-modal="true" [attr.aria-label]="'plans.pdfPreview' | translate">
       <header>
         <h2>{{ 'plans.pdfPreview' | translate }}</h2>
+        <button class="button button-secondary" type="button" (click)="openPdfFile()">{{ (showsPdf ? 'plans.pdfOpen' : 'plans.pdfDownload') | translate }}</button>
         <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="closePdf()">×</button>
       </header>
-      <iframe [src]="pdfUrl()" [title]="'plans.pdfFrame' | translate"></iframe>
+      @if (showsPdf) { <iframe [src]="pdfUrl()" [title]="'plans.pdfFrame' | translate"></iframe> }
+      @else { <p class="table-message">{{ 'plans.pdfNoViewer' | translate }}</p> }
     </section>
   </div>
 }

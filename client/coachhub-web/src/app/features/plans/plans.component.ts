@@ -7,7 +7,7 @@ import { TranslationKey } from '../../core/i18n/translations';
 import { emptyPage, PagedResult } from '../../shared/models/paged-result';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { allPages } from '../../shared/utilities/all-pages';
-import { openFile } from '../../shared/utilities/open-file';
+import { openFile, saveFile, showsPdf } from '../../shared/utilities/open-file';
 import { CatalogItem } from '../catalog/catalog.models';
 import {
   PrescribedSet,
@@ -69,7 +69,10 @@ export class PlansComponent implements OnInit, OnDestroy {
   readonly assigning = signal<SavedPlan | null>(null);
   readonly assigneeId = signal('');
   readonly pdfUrl = signal<SafeResourceUrl | null>(null);
+  /** Phones often have no PDF viewer: the preview then offers the file instead of an empty frame. */
+  readonly showsPdf = showsPdf();
   private pdfObjectUrl: string | null = null;
+  private pdfFile: { blob: Blob; name: string } | null = null;
   readonly mealTypes = mealTypes;
   readonly activityLevels: ActivityLevel[] = ['Sedentary', 'LightlyActive', 'ModeratelyActive', 'VeryActive', 'ExtraActive'];
   readonly calculatorGoals = ['LoseWeight', 'Maintain', 'GainWeight'];
@@ -251,7 +254,7 @@ export class PlansComponent implements OnInit, OnDestroy {
   }
   previewVersion(v: PlanVersion, language = 'English') {
     const editingId = this.editingId();
-    if (editingId) this.openPdf(this.editorType(), editingId, language, v.versionNumber);
+    if (editingId) this.openPdf(this.editorType(), editingId, language, this.editor().nameEn, v.versionNumber);
   }
   private show(plan: any) {
     this.editor.set(toEditorInput(plan));
@@ -284,13 +287,14 @@ export class PlansComponent implements OnInit, OnDestroy {
         .subscribe({ next: () => this.load(), error: (e) => (this.error.set(apiErrorMessage(e))) });
   }
   preview(p: SavedPlan, language = 'English') {
-    this.openPdf(p.planType, p.id, language);
+    this.openPdf(p.planType, p.id, language, p.nameEn);
   }
-  private openPdf(type: PlanType, planId: string, language: string, version?: number) {
+  private openPdf(type: PlanType, planId: string, language: string, name: string, version?: number) {
     this.data.pdf(type, planId, 'preview', language, version).subscribe({
       next: (blob) => {
         if (this.pdfObjectUrl) URL.revokeObjectURL(this.pdfObjectUrl);
         this.pdfObjectUrl = URL.createObjectURL(blob);
+        this.pdfFile = { blob, name: `${name}.pdf` };
         this.pdfUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.pdfObjectUrl));
       },
       error: (e) => this.error.set(apiErrorMessage(e)),
@@ -298,12 +302,16 @@ export class PlansComponent implements OnInit, OnDestroy {
   }
   download(p: SavedPlan, language = 'English') {
     this.data.pdf(p.planType, p.id, 'download', language).subscribe({
-      next: (blob) => openFile(blob, `${p.nameEn}.pdf`),
+      next: (blob) => saveFile(blob, `${p.nameEn}.pdf`),
       error: (e) => this.error.set(apiErrorMessage(e)),
     });
   }
+  openPdfFile() {
+    if (this.pdfFile) openFile(this.pdfFile.blob, this.pdfFile.name);
+  }
   closePdf() {
     this.pdfUrl.set(null);
+    this.pdfFile = null;
     if (this.pdfObjectUrl) {
       URL.revokeObjectURL(this.pdfObjectUrl);
       this.pdfObjectUrl = null;

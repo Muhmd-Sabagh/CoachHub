@@ -5,6 +5,7 @@ import { BrandingService } from '../../core/branding/branding.service';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { isOpen } from '../billing/billing.service';
+import { MyAccess, canRead } from './access-banner.component';
 import { MyHome, MyHomeService } from './my-home.service';
 import { MyTodayComponent } from './my-today.component';
 
@@ -14,7 +15,7 @@ import { MyTodayComponent } from './my-today.component';
   standalone: true,
   imports: [RouterLink, MyTodayComponent, ...I18N_PIPES],
   template: `
-    <app-my-today />
+    <app-my-today (accessLoaded)="access.set($event)" />
     <section class="dashboard-hero">
       <div>
         <p class="eyebrow" translate="no">{{ branding.brand().brandName }}</p>
@@ -28,7 +29,7 @@ import { MyTodayComponent } from './my-today.component';
     @if (home(); as h) {
       <section class="report-metrics">
         <article><span>{{ 'client.home.subscription' | translate }}</span><strong>{{ h.client.client.subscriptionStatus | enumLabel: 'subscriptionStatus' }}</strong>
-          @if (h.client.client.subscriptionEndsOn; as end) { <small [class.near]="h.client.client.endsSoon">{{ (h.client.client.endsSoon ? 'client.home.endsSoon' : 'client.home.endsOn') | translate: { date: (end | localDate: 'd MMM y') } }}</small> }</article>
+          @if (h.client.client.subscriptionEndsOn; as end) { <small [class.near]="h.client.client.endsSoon">{{ (h.client.client.subscriptionStatus === 'Expired' ? 'client.home.endedOn' : h.client.client.endsSoon ? 'client.home.endsSoon' : 'client.home.endsOn') | translate: { date: (end | localDate: 'd MMM y') } }}</small> }</article>
         <article><span>{{ 'client.home.deliveredPlans' | translate }}</span><strong>{{ h.deliveredPlans.length | localNumber }}</strong></article>
         <article><span>{{ 'client.home.openInvoices' | translate }}</span><strong>{{ openInvoices() | localNumber }}</strong></article>
       </section>
@@ -36,7 +37,7 @@ import { MyTodayComponent } from './my-today.component';
         <article class="card workbench">
           <div class="section-heading"><h2>{{ 'client.home.deliveredPlans' | translate }}</h2></div>
           <div class="table-scroll"><table class="compact-table stacked-table"><thead><tr><th>{{ 'client.home.plan' | translate }}</th><th>{{ 'client.home.type' | translate }}</th><th>{{ 'client.home.language' | translate }}</th><th>{{ 'client.home.delivered' | translate }}</th></tr></thead><tbody>
-            @for (item of h.deliveredPlans; track item.id) { <tr><td><strong translate="no"><bdi>{{ item.planName }}</bdi></strong></td><td [attr.data-label]="'client.home.type' | translate">{{ item.planType | enumLabel: 'planType' }}</td><td [attr.data-label]="'client.home.language' | translate">{{ (item.language === 'ar' ? 'Arabic' : 'English') | enumLabel: 'planLanguage' }}</td><td [attr.data-label]="'client.home.delivered' | translate">{{ item.deliveredAt | localDate: 'd MMM y' }}</td></tr> }
+            @for (item of h.deliveredPlans; track item.id) { <tr><td><div class="plan"><strong translate="no"><bdi>{{ item.planName }}</bdi></strong>@if (planRoute(item.planType); as route) { <a class="link-button" [routerLink]="route">{{ 'client.home.openPlan' | translate }}</a> }</div></td><td [attr.data-label]="'client.home.type' | translate">{{ item.planType | enumLabel: 'planType' }}</td><td [attr.data-label]="'client.home.language' | translate">{{ (item.language === 'ar' ? 'Arabic' : 'English') | enumLabel: 'planLanguage' }}</td><td [attr.data-label]="'client.home.delivered' | translate">{{ item.deliveredAt | localDate: 'd MMM y' }}</td></tr> }
             @empty { <tr><td colspan="4" class="table-message">{{ 'client.home.noPlans' | translate }}</td></tr> }
           </tbody></table></div>
         </article>
@@ -50,10 +51,13 @@ import { MyTodayComponent } from './my-today.component';
       </section>
     }
   `,
-  styles: [`.near { color: var(--error); font-weight: 600; }`],
+  styles: [`.plan { display: grid; gap: 4px; justify-items: start; }
+    .near { color: var(--error); font-weight: 600; }`],
 })
 export class MyHomeComponent implements OnInit {
   readonly home = signal<MyHome | null>(null);
+  /** Undefined until the rules are known. */
+  readonly access = signal<MyAccess | null | undefined>(undefined);
   readonly loading = signal(false);
   readonly error = signal('');
   readonly isOpen = isOpen;
@@ -61,6 +65,14 @@ export class MyHomeComponent implements OnInit {
   readonly openInvoices = computed(() => this.home()?.invoices.filter(x => x.balance > 0 && isOpen(x)).length ?? 0);
 
   constructor(private readonly data: MyHomeService, readonly auth: AuthService, readonly branding: BrandingService) {}
+
+  /** The screen with the client's current plan of this type, or null when the subscription blocks it. */
+  planRoute(planType: string): string | null {
+    const access = this.access();
+    const diet = planType === 'Diet';
+    if (access === undefined || !canRead(access, diet ? 'Nutrition' : 'Training')) return null;
+    return diet ? '/app/nutrition' : '/app/training';
+  }
 
   ngOnInit(): void {
     this.loading.set(true);

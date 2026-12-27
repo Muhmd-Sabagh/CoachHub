@@ -25,6 +25,11 @@ export function canWrite(access: MyAccess, feature: ClientFeature): boolean {
   return access.features.every(x => x.feature !== feature || x.access === 'Full');
 }
 
+/** Whether the client may open this part of the client area. Unknown rules hide nothing: the server still decides. */
+export function canRead(access: MyAccess | null, feature: ClientFeature): boolean {
+  return !access?.features.some(x => x.feature === feature && x.access === 'Blocked');
+}
+
 /** "Read-only: Nutrition, Chat", in the interface language; null when everything is open. */
 export function restrictionText(access: MyAccess, i18n: I18nService): string | null {
   const separator = i18n.language() === 'ar' ? '، ' : ', ';
@@ -63,7 +68,14 @@ export function restrictionText(access: MyAccess, i18n: I18nService): string | n
 export class AccessBannerComponent implements OnInit {
   readonly access = signal<MyAccess | null>(null);
   readonly message = computed(() => { const access = this.access(); return access ? restrictionText(access, this.i18n) : null; });
-  readonly kept = computed(() => this.i18n.translate('client.access.kept'));
+  /** What restores access: the coach resumes a suspension, a sold period only has to start, anything else is renewed. */
+  readonly kept = computed(() => {
+    switch (this.access()?.subscriptionStatus) {
+      case 'Suspended': return this.i18n.translate('client.access.keptSuspended');
+      case 'Pending': return this.i18n.translate('client.access.opensOnStart');
+      default: return this.i18n.translate('client.access.kept');
+    }
+  });
   readonly headline = computed(() => {
     const access = this.access();
     const date = (value: string | null | undefined) => this.i18n.formatDate(value, 'd MMMM y');
