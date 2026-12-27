@@ -8,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { languageInterceptor } from './core/i18n/language.interceptor';
 import { AuthService } from './core/auth/auth.service';
+import { provideMissingPageFileReload } from './core/navigation/missing-page-file';
 import { BrandingService } from './core/branding/branding.service';
 import { ShellComponent } from './core/layout/shell.component';
 import { AssessmentsComponent } from './features/assessments/assessments.component';
@@ -47,6 +48,7 @@ import { NotificationBellComponent } from './features/notifications/notification
   imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, PlanCopyComponent, SearchSelectComponent, ...I18N_PIPES],
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideMissingPageFileReload(),
     provideHttpClient(withInterceptors([languageInterceptor, authInterceptor])),
     // A new tab, or a reload after the access token expired, signs in again from the refresh cookie.
     // Then the brand: the user's coach once signed in, otherwise the host's (D1, §63).
