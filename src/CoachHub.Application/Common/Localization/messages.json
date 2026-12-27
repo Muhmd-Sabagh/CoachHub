@@ -151,6 +151,7 @@
   "media.tooLarge": { "en": "The file exceeds the {0} MB limit.", "ar": "حجم الملف يتجاوز الحد المسموح ({0} ميغابايت)." },
   "media.nameRequired": { "en": "The original file name is required.", "ar": "اسم الملف مطلوب." },
   "media.contentMismatch": { "en": "The file content does not match its declared content type.", "ar": "محتوى الملف لا يطابق نوعه." },
+  "media.missing": { "en": "The file is no longer available.", "ar": "لم يعد الملف متاحًا." },
   "media.imageUnreadable": { "en": "The image could not be read.", "ar": "تعذّرت قراءة الصورة." },
   "media.imageTooLarge": { "en": "The image has more than {0} megapixels.", "ar": "دقة الصورة تتجاوز {0} ميغابكسل." },
   "media.videoTypes": { "en": "MP4, WebM or MOV videos are supported.", "ar": "الفيديو المدعوم: MP4 أو WebM أو MOV." },

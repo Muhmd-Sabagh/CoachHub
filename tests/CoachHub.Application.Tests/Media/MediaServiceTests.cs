@@ -269,10 +269,10 @@ public sealed class MediaServiceTests
 
         public bool Rewrites(string contentType) => Output is not null && contentType == "image/png";
 
-        public ProcessedImage Process(Stream content, string contentType)
+        public Task<ProcessedImage> ProcessAsync(Stream content, string contentType, CancellationToken cancellationToken)
         {
             Processed = contentType;
-            return new ProcessedImage(Output!);
+            return Task.FromResult(new ProcessedImage(Output!));
         }
     }
 

@@ -40,7 +40,7 @@ public sealed class FileSystemMediaStorage(IOptions<MediaStorageOptions> options
 
         if (!File.Exists(path))
         {
-            throw new FileNotFoundException("Stored media content was not found.", storageKey);
+            throw new StoredFileMissingException(storageKey);
         }
 
         Stream content = new FileStream(

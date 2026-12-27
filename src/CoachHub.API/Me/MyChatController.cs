@@ -1,3 +1,4 @@
+using CoachHub.API.Media;
 using CoachHub.Domain.Settings;
 using CoachHub.API.Auth;
 using System.Security.Claims;
@@ -38,8 +39,7 @@ public sealed class MyChatController(ChatService chat) : ControllerBase
         chat.SendAsync(ClientId(), input, ChatParticipant.Client, token);
 
     [HttpPost("attachments")]
-    [RequestSizeLimit(MediaService.MaximumSharedFileSizeBytes + 1024 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MediaService.MaximumSharedFileSizeBytes + 1024 * 1024)]
+    [UploadLimit(MediaService.MaximumSharedFileSizeBytes)]
     public async Task<MediaMetadata> Upload([FromForm] IFormFile file, CancellationToken token)
     {
         await using var content = file.OpenReadStream();

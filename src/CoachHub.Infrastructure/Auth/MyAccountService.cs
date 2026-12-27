@@ -20,7 +20,6 @@ public sealed partial class MyAccountService(
     MediaService media,
     SessionService sessions) : IMyAccountService
 {
-    public const long MaximumAvatarBytes = 5 * 1024 * 1024;
     private static readonly HashSet<string> AvatarContentTypes = ["image/jpeg", "image/png", "image/webp"];
 
     public async Task<MyProfileResponse> GetProfileAsync(Guid userId, CancellationToken cancellationToken) =>
@@ -83,7 +82,7 @@ public sealed partial class MyAccountService(
     {
         if (!AvatarContentTypes.Contains(upload.ContentType))
             throw Validation("file", "Use a JPEG, PNG or WebP image.");
-        if (upload.SizeBytes > MaximumAvatarBytes)
+        if (upload.SizeBytes > AvatarUpload.MaximumBytes)
             throw Validation("file", "The profile picture exceeds the 5 MB limit.");
 
         var user = await FindAsync(userId, cancellationToken);

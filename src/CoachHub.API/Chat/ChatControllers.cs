@@ -1,4 +1,5 @@
 using CoachHub.API.Common.Routing;
+using CoachHub.API.Media;
 using CoachHub.Application.Auth;
 using CoachHub.Application.Chat;
 using CoachHub.Application.Common.Models;
@@ -44,8 +45,7 @@ public sealed class ClientChatController(ChatService chat) : ControllerBase
 
     /// <summary>Uploads a file to attach (images, PDF, video, Office documents, text; up to 50 MB).</summary>
     [HttpPost("attachments")]
-    [RequestSizeLimit(MediaService.MaximumSharedFileSizeBytes + 1024 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MediaService.MaximumSharedFileSizeBytes + 1024 * 1024)]
+    [UploadLimit(MediaService.MaximumSharedFileSizeBytes)]
     public async Task<MediaMetadata> Upload(Guid clientId, [FromForm] IFormFile file, CancellationToken token)
     {
         await using var content = file.OpenReadStream();

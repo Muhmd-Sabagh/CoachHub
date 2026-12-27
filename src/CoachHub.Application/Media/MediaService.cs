@@ -66,7 +66,7 @@ public sealed class MediaService(
 
         // Photos lose their metadata (location) and are stored upright and capped; existing files are not rewritten.
         using var rewritten = imageProcessor.Rewrites(contentType)
-            ? new MemoryStream(imageProcessor.Process(content, contentType).Content, writable: false)
+            ? new MemoryStream((await imageProcessor.ProcessAsync(content, contentType, cancellationToken)).Content, writable: false)
             : null;
         if (rewritten is not null)
         {

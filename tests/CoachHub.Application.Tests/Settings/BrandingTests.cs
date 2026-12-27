@@ -166,7 +166,7 @@ internal sealed class NullStorage : IMediaStorage
 internal sealed class NullImageProcessor : IImageProcessor
 {
     public bool Rewrites(string contentType) => false;
-    public ProcessedImage Process(Stream content, string contentType) => throw new NotSupportedException();
+    public Task<ProcessedImage> ProcessAsync(Stream content, string contentType, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal sealed class NullMedia : IMediaRepository

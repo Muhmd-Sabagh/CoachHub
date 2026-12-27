@@ -19,7 +19,7 @@ Both decisions are recorded in REQUIREMENTS.md *Confirmed clarifications*, the g
   - Each image is decoded and encoded again in the same format, so EXIF (location, device), XMP and text chunks are dropped.
   - The EXIF orientation is applied to the pixels.
   - The longer side is capped at 2560 px. Large JPEGs are decoded at a reduced scale.
-- **Refused uploads.** An undecodable image, or one over 100 megapixels, is refused with 400 (English and Arabic).
+- **Refused uploads.** An undecodable image, or one over 50 megapixels (25 for a progressive JPEG; 100 until the hosting work of 2026-12), is refused with 400 (English and Arabic).
 - **Not changed.** GIF is stored as sent: rewriting it would lose animation, and it carries no EXIF. Existing files are not rewritten.
 
 ### 2. Metric units (§49)

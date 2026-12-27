@@ -1,3 +1,4 @@
+using CoachHub.Application.Media;
 using CoachHub.Infrastructure.Media;
 using Microsoft.Extensions.Options;
 
@@ -41,7 +42,7 @@ public sealed class FileSystemMediaStorageTests : IDisposable
 
         Assert.Equal([10, 20, 30], actual);
         await storage.DeleteAsync(stored.StorageKey, CancellationToken.None);
-        await Assert.ThrowsAsync<FileNotFoundException>(() =>
+        await Assert.ThrowsAsync<StoredFileMissingException>(() =>
             storage.OpenReadAsync(stored.StorageKey, CancellationToken.None));
     }
 

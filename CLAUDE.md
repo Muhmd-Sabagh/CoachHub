@@ -48,6 +48,7 @@ dotnet run --project src/CoachHub.API --launch-profile https   # https://localho
 dotnet ef migrations add <Name> --project src/CoachHub.Infrastructure   # requires global dotnet-ef
 dotnet ef database update --project src/CoachHub.Infrastructure        # never auto-applied at startup
 ./scripts/Verify-Release.ps1 [-SkipRestore]       # full gate, identical to CI; Windows PowerShell 5.1 and PowerShell 7
+./scripts/Build-DeployPackage.ps1                 # artifacts/deploy: the site (API + web app) and the database script
 ```
 
 Angular commands, run from `client/coachhub-web`:
@@ -178,6 +179,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 - **Media and videos (P20)** — see `docs/product/phases/P20_COMPLETION.md`.
   - Every JPEG, PNG and WebP upload goes through `IImageProcessor` (`SkiaImageProcessor`): metadata stripped, orientation applied, longest side capped. Never store an image around `MediaService`.
   - Exercise and test videos use `CatalogVideos` and the `Video` upload policy: platform entries get platform media, a coach's entries the coach's library. Remove the old file when replacing or deleting; `MediaRepository` refuses to delete a video in use.
+  - Every action that takes a file declares `[UploadLimit(...)]`, never `RequestSizeLimit`: it leaves room for the form and answers in the reader's language.
   - Uploaded media plays through `app-media-video` (fetched with the session; `/media` needs the token).
   - Check-in lists search by client name, form and dates on the server (`CheckInQuery`); the progress dashboard and reports include `Training.Tests` from `FitnessTestService.SummaryAsync`.
 - **Localisation (P19)** — see `docs/product/phases/P19_LOCALISATION.md` and the terms in `docs/design/ARABIC_GLOSSARY.md`.
@@ -201,7 +203,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 The codebase implements phases 0–21 of the legacy migration, reworked by product phases P0–P18. Known gaps against REQUIREMENTS.md:
 
 - product phases P0–P18, P10A, P18A (cleanup), P19 (localisation; the client area in Arabic) P20 (photo privacy, check-in search, uploaded videos, tests in the dashboard and reports, metric units), P21 (every staff screen, server message, PDF label and CSV header in Arabic) and P22 (tracking correctness and subscription operations) are delivered. P23's repository work is done (dependencies, runtime requirement, re-review, query plans, runbook; `docs/product/phases/P23_RELEASE_READINESS.md`). P24 (the coach trial's six features, `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`) is delivered too. What remains is staging and the owner's production sign-off (`docs/deployment/PRODUCTION_SIGNOFF.md`).
-- Scale-out (more than one API instance) is backlog: SignalR has no backplane and the workers are not coordinated.
+- Scale-out (more than one API instance) is backlog: SignalR has no backplane.
 
 Treat these as planned rework, not conventions to preserve.
 
@@ -217,10 +219,13 @@ Treat these as planned rework, not conventions to preserve.
 - Append-only rows: `SubscriptionRenewal`, `Refund`, `DeliveredPlan` and `AuditEntry` cannot be modified or deleted, and archived plan versions are read-only (enforced in `CoachHubDbContext`).
 - Tracked `appsettings.json` keeps an empty JWT `SigningKey`, `BootstrapAdmin.Enabled=false` and `Media.Provider=S3`. `Verify-Release.ps1` fails otherwise.
 - FileSystem media is allowed only in Development and Testing.
-- Media is served only through authorized endpoints; there is no static file middleware.
+- Media is served only through authorized endpoints.
+- Static files: the API serves the built web app from one folder, `webapp/` under the content root (`WebAppHosting`), and nothing else; never point it at another folder or put anything but the Angular browser build there. `scripts/Build-DeployPackage.ps1` fills it; without it (development) nothing is served. App pages have their own content security policy, API answers keep the strict one, and unknown `/api` and `/health` addresses stay 404 (`WebAppHostingTests`). No inline scripts in `index.html`: the policy blocks them.
 - Link-signing keys: Data Protection keys (invitation and reset tokens) are stored in SQL through `KeyProtection` (Infrastructure/Security) under a fixed application name, optionally encrypted with a certificate. Never change the name, and never let the keys reach the audit trail.
 - Start-up checks: `DeploymentSettings` stops the API outside Development and Testing when the password-reset address is missing, not HTTPS, local or the placeholder, and logs an error without SMTP.
-- Hosting (P18): every API response is `Cache-Control: no-store` unless the endpoint sets its own (only public brand images). Forwarded headers are trusted only from `ReverseProxy` known proxies/networks (`Common/Hosting/ReverseProxy.cs`); per-address rate limits depend on it. Version 1 runs as one API instance (SignalR has no backplane; the notification workers are not coordinated).
+- Hosting (P18): every API response is `Cache-Control: no-store` unless the endpoint sets its own (only public brand images). Forwarded headers are trusted only from `ReverseProxy` known proxies/networks (`Common/Hosting/ReverseProxy.cs`); per-address rate limits depend on it. Version 1 runs as one API instance (SignalR has no backplane).
+- Background workers run each pass through `WorkerPass`, which holds a SQL lock on its own connection and skips the pass when another process has it, because IIS overlaps two processes when it recycles. A new worker must do the same (`WorkerPassTests`).
+- Hosting (MonsterASP, 512 MB; `docs/deployment/MONSTERASP.md`): the tracked `web.config` caps the .NET heap and never holds a secret. Keep large files out of memory (`SpooledContent`), and decode images one at a time within `SkiaImageProcessor`'s limits.
 - Never commit secrets or connection strings.
 - Runtime (P23): ASP.NET Core 10.0.13 or later (CVE-2026-70159). `RuntimeRequirement` stops the API outside Development and Testing on an older runtime, and `Verify-Release.ps1` checks the machine. The Angular packages are pinned to one exact version; update them together, to releases at least two weeks old.
 

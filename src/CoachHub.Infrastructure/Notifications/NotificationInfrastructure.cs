@@ -176,10 +176,11 @@ public sealed class EventNotificationWorker(IServiceScopeFactory scopes, ILogger
         {
             try
             {
-                await using var scope = scopes.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<EventNotificationScanner>().ScanAsync(stoppingToken);
+                await WorkerPass.RunAsync(scopes, nameof(EventNotificationWorker), logger,
+                    (services, token) => services.GetRequiredService<EventNotificationScanner>().ScanAsync(token), stoppingToken);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException) { logger.LogError(ex, "Event notification scan failed."); }
+            // A timeout inside the pass also surfaces as a cancellation; letting it out would stop the whole API.
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested) { logger.LogError(ex, "Event notification scan failed."); }
             await timer.WaitForNextTickAsync(stoppingToken);
         }
     }

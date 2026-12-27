@@ -11,9 +11,9 @@ public interface IImageProcessor
 
     /// <summary>
     /// The rewritten image. Throws <see cref="Common.Exceptions.ValidationException"/> (field <c>file</c>) when the
-    /// content cannot be decoded or has too many pixels.
+    /// content cannot be decoded or has too many pixels. Images are rewritten one at a time, to bound the memory.
     /// </summary>
-    ProcessedImage Process(Stream content, string contentType);
+    Task<ProcessedImage> ProcessAsync(Stream content, string contentType, CancellationToken cancellationToken);
 }
 
 public sealed record ProcessedImage(byte[] Content);

@@ -36,7 +36,7 @@ public sealed class SubscriptionScheduleRepository(CoachHubDbContext dbContext) 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => dbContext.SaveChangesAsync(cancellationToken);
 }
 
-/// <summary>Runs the scheduled subscription pass every hour (P22). Version 1 runs one API instance, so one worker.</summary>
+/// <summary>Runs the scheduled subscription pass every hour (P22). One process at a time (<see cref="WorkerPass"/>).</summary>
 public sealed class SubscriptionScheduleWorker(IServiceScopeFactory scopes, ILogger<SubscriptionScheduleWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -46,10 +46,11 @@ public sealed class SubscriptionScheduleWorker(IServiceScopeFactory scopes, ILog
         {
             try
             {
-                await using var scope = scopes.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<SubscriptionScheduleService>().RunAsync(stoppingToken);
+                await WorkerPass.RunAsync(scopes, nameof(SubscriptionScheduleWorker), logger,
+                    (services, token) => services.GetRequiredService<SubscriptionScheduleService>().RunAsync(token), stoppingToken);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException) { logger.LogError(ex, "Scheduled subscription pass failed."); }
+            // A timeout inside the pass also surfaces as a cancellation; letting it out would stop the whole API.
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested) { logger.LogError(ex, "Scheduled subscription pass failed."); }
             await timer.WaitForNextTickAsync(stoppingToken);
         }
     }

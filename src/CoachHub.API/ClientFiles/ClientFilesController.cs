@@ -1,4 +1,5 @@
 using CoachHub.API.Common.Routing;
+using CoachHub.API.Media;
 using CoachHub.Application.Auth;
 using CoachHub.Application.ClientFiles;
 using CoachHub.Application.Media;
@@ -20,8 +21,7 @@ public sealed class ClientFilesController(ClientFileService files) : ControllerB
     public Task<IReadOnlyList<ClientFileResponse>> List(Guid clientId, CancellationToken token) => files.ListAsync(clientId, token);
 
     [HttpPost]
-    [RequestSizeLimit(MediaService.MaximumSharedFileSizeBytes + 1024 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MediaService.MaximumSharedFileSizeBytes + 1024 * 1024)]
+    [UploadLimit(MediaService.MaximumSharedFileSizeBytes)]
     public async Task<ClientFileResponse> Share(
         Guid clientId, [FromForm] IFormFile file, [FromForm] string? title, [FromForm] string? description, CancellationToken token)
     {

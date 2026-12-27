@@ -19,17 +19,18 @@ Prepared in P18 for the multi-coach release (P0–P17, P10A) and updated in P23 
 
 ## Infrastructure
 
-- [ ] **Single API instance** (no SignalR backplane, workers not coordinated), or a recorded scale-out design.
+- [ ] Host: MonsterASP. Every item under "Confirm on staging" in [MONSTERASP.md](MONSTERASP.md) is done.
+- [ ] **Single API instance** (no SignalR backplane), or a recorded scale-out design.
 - [ ] ASP.NET Core runtime 10.0.13 or later on every API server (version: ______); the API started without the runtime error.
 - [ ] Private S3-compatible bucket blocks public access and has encryption, lifecycle, backup, restore, and deletion propagation tested; 50 MB uploads allowed through the gateway.
-- [ ] SQL identity is least privileged; encrypted verified backups and point-in-time recovery tested.
+- [ ] SQL identity is least privileged; verified backups and a restore tested. *Owner* accepts daily backups without point-in-time recovery (up to a day of entries can be lost): ______.
 - [ ] TLS/HSTS, request limits, WAF/rate limits, structured logs, alerts, time sync, and private health checks verified.
 - [ ] `ReverseProxy` known proxies/networks set; sign-in throttling verified per client address through the proxy.
 - [ ] WebSockets pass through to `/api/v1/realtime`; query-string logging disabled or redacted on that path.
 - [ ] DNS and TLS for the platform domain, coach subdomains and custom domains; each brand verified on its login page.
 - [ ] SMTP configured (required for invitations and password resets), with sender/domain controls verified; an invitation and a reset email received in English and Arabic, and their links open the production site.
 - [ ] WhatsApp Cloud API credentials/templates verified if that channel is enabled.
-- [ ] The load balancer sends traffic by `/health/ready`; both health paths are closed to the internet.
+- [ ] The load balancer sends traffic by `/health/ready`; both health paths are closed to the internet. (MonsterASP has no load balancer and leaves them open; they answer a status word only.)
 
 ## Migration and staging
 

@@ -33,8 +33,16 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
     public async Task<Stream> OpenReadAsync(string storageKey, CancellationToken token)
     {
         ValidateKey(storageKey);
-        using var response = await _client.GetObjectAsync(_options.BucketName, storageKey, token);
-        var copy = new MemoryStream(); await response.ResponseStream.CopyToAsync(copy, token); copy.Position = 0; return copy;
+        try
+        {
+            using var response = await _client.GetObjectAsync(_options.BucketName, storageKey, token);
+            return await SpooledContent.CopyAsync(response.ResponseStream, response.ContentLength, token);
+        }
+        // A missing bucket is a 404 too, but that is a wrong setting and stays a server error.
+        catch (AmazonS3Exception exception) when (exception.ErrorCode == "NoSuchKey")
+        {
+            throw new StoredFileMissingException(storageKey, exception);
+        }
     }
 
     public async Task DeleteAsync(string storageKey, CancellationToken token)

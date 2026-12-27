@@ -1,4 +1,5 @@
 using CoachHub.API.Common.Routing;
+using CoachHub.API.Media;
 using CoachHub.Application.Auth;
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Models;
@@ -52,7 +53,7 @@ public sealed class ExercisesController(
 
     /// <summary>Uploads the exercise's video (MP4, WebM or MOV, up to 50 MB), replacing the previous one.</summary>
     [HttpPut("{id:guid}/video")]
-    [RequestSizeLimit(MediaService.MaximumSharedFileSizeBytes)]
+    [UploadLimit(MediaService.MaximumSharedFileSizeBytes)]
     public async Task<ExerciseResponse> SetVideo(Guid id, [FromForm] IFormFile file, CancellationToken cancellationToken)
     {
         await using var content = file.OpenReadStream();
