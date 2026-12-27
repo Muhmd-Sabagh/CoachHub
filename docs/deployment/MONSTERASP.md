@@ -141,8 +141,8 @@ sqlcmd -S dbXXXX.public.databaseasp.net -d dbXXXX -U dbXXXX -h -1 -W -Q "SET NOC
 Then compare them with a copy of `private/media` in the folder `media`:
 
 ```powershell
-$records = Get-Content records.txt | Where-Object { $_ }
-$files = (Get-ChildItem media -File).Name
+$records = @(Get-Content records.txt | Where-Object { $_ })
+$files = @(Get-ChildItem media -File | ForEach-Object { $_.Name })
 Compare-Object $records $files | Sort-Object SideIndicator
 ```
 
@@ -152,7 +152,7 @@ Compare-Object $records $files | Sort-Object SideIndicator
 
 - **Two processes for a moment.** When the host recycles the site, the new process starts before the old one ends. Every pass of a background worker takes a database lock (`WorkerPass`), so the two don't send the same email twice. The site still runs as **one** instance: live chat has no backplane.
 - **Uploads.** `web.config` allows 55 MB a request, for files of up to 50 MB. IIS's own limit is about 30 MB.
-- **Large files** pass through temporary files on disk, not memory. They stay inside the site (`private/media/.temp`), as the host asks.
+- **Large files** pass through temporary files on disk, not memory. They stay inside the site (`private/media/.temp`), as the host asks. While a file uploads it needs up to twice its size in free space.
 - **Memory.** The site restarts when it reaches 512 MB. `web.config` therefore caps the .NET heap at 256 MB, and images are processed one at a time, up to 50 megapixels (25 for progressive JPEG).
 
   | Load, on the published package | Peak private memory |
