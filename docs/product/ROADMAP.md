@@ -507,7 +507,7 @@ These close the known limitations recorded in earlier phase docs.
 
 ### P24: Coach trial features (M), covering §28, §38, §39, §42, §46, §47
 
-**Planned; approved by the owner on 2026-12-26 for the first release** (see `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`).
+**Delivered; approved by the owner on 2026-12-26 for the first release** (see `docs/product/phases/P24_COACH_TRIAL_FEATURES.md` and `P24_FRONTEND.md`).
 
 A one-week trial as a gym coach found six things missing:
 
