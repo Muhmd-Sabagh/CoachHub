@@ -11,10 +11,10 @@ Facts about the host come from its help pages, read on 2026-12-27. Items marked 
 | Premium plan | Needed for custom domains, the SMTP relay, daily database backups and "always running". 512 MB of memory per site; each extra 512 MB costs $1 a month. |
 | One website | It serves the web app and the API together, so they share one origin. |
 | One MSSQL database | 2 GB, can be extended to 50 GB. |
-| A private S3-compatible bucket | From another provider; the host has none. Any S3-compatible service works. Photos and files are never stored on the website. |
+| Space for photos and files | The site's own `private` folder (owner decision, 2026-12-27). It is outside `wwwroot`, has no web address, and deployments don't touch it. The plan has 25 GB for the whole site. An S3-compatible bucket from another provider stays possible (PRODUCTION_DEPLOYMENT.md). |
 | A domain | Needed for HTTPS on your own name, and the SMTP relay refuses the host's shared names as senders. |
 
-Create a **staging** website and database first, with their own bucket (or key prefix) and secrets.
+Create a **staging** website and database first, with their own secrets. Two websites can't share a folder, so staging has its own `private` folder too.
 
 ## 1. Build the package
 
@@ -75,10 +75,12 @@ Set these under **Websites → the site → Scripting → Environment variables*
 | `ConnectionStrings__CoachHubDatabase` | The **local** connection string from the control panel, with the read+write user. Use `Encrypt=True;TrustServerCertificate=False`: the host's SQL Servers have valid certificates |
 | `Authentication__Jwt__SigningKey` | A random secret of at least 32 characters |
 | `Authentication__Experience__PasswordResetUrl` | `https://<your domain>/reset-password`. The API does not start without it |
-| `Media__BucketName`, `Media__Region`, `Media__ServiceUrl`, `Media__AccessKey`, `Media__SecretKey` | From the bucket's provider. Leave `ServiceUrl` out for AWS. Some providers also need `Media__ForcePathStyle` = `true` |
+| `Media__Provider` | `FileSystem`. Without it the app expects an S3 bucket and does not start |
+| `Media__StorageRoot` | `../private/media`. It starts at `wwwroot`. Don't use a full path: it changes when the host moves the site |
+| `Media__CapacityGigabytes` | `25`, the space of the plan. The app warns from 90% on (step 6) |
 | `Communications__SmtpHost`, `__SmtpPort`, `__SmtpUser`, `__SmtpPassword`, `__FromEmail` | See step 4 |
 | `Branding__PlatformDomain` | Your domain, if coaches get subdomains |
-| `DataProtection__CertificatePath`, `DataProtection__CertificatePassword` | Recommended. Put the PFX file in the site's `private` folder, never in `wwwroot`, and give its full path |
+| `DataProtection__CertificatePath`, `DataProtection__CertificatePassword` | Recommended. Put the PFX file in the site's `private` folder, never in `wwwroot`, and give its full path. If the host ever moves the site, that path changes and the app does not start until it is corrected |
 | `Authentication__BootstrapAdmin__Enabled`, `__Email`, `__Password` | For the first start only. Remove them after the first sign-in: while they are set, the API needs the database to start |
 
 Leave `ASPNETCORE_ENVIRONMENT` unset, which means Production.
@@ -107,13 +109,50 @@ Ask people who had the app open to reload the page.
 
 **Rollback:** the same steps with the previous package. Restore the database only if the script itself went wrong.
 
+**Never delete the `private` folder.** It holds every client's photos and files. A deployment replaces `wwwroot` only.
+
 **When the site doesn't start** (HTTP 500.30): **Logs → ASP.NET Core debug → Enabled** shows the reason, usually a missing setting. A failed start is not retried, so press **Restart application** after fixing it. Turn the log off afterwards; it slows the site down and fills its disk space.
+
+## 6. Photos and files
+
+They are in `private/media`, one file each under a random name. The database knows whose they are, and the app serves them only to people who may see them.
+
+- **Start-up checks.** The app creates the folder. It does not start when the folder is inside `wwwroot` or can't be written to.
+- **Space.** `https://<your domain>/health/ready` answers `{"status":"degraded"}` instead of `{"status":"ready"}` when the files use more than 90% of `Media__CapacityGigabytes`, or less than 1 GB is free on the disk. The app keeps working. Let an uptime monitor look for the word `ready` in that address every few minutes, so that somebody is told. The first answer after a start is always `ready`; the files are counted once an hour.
+- **When the space is used up,** uploads are refused with a clear message, nothing half-written stays behind, and everything else keeps working.
+- **Temporary files** are in `private/media/.temp`. The app empties what a crash left there.
+
+**Backups.** The host backs up the site's files once a day, the `private` folder included, and keeps 14 days. Restoring them needs a **support ticket** that says what and from which day. The database you restore yourself.
+
+- Up to a day of new photos and files can be lost, as with the database.
+- Now and then, copy `private/media` to another place by SFTP, on the same day as a database backup. The files are health data: keep the copy encrypted.
+
+**After a restore, check that files and database belong together.** They can come from different times:
+
+- A record without its file: the app answers "The file is no longer available."
+- A file without its record: nobody can open it. It only takes space.
+
+To find both, save the names the database knows, as the main user:
+
+```powershell
+sqlcmd -S dbXXXX.public.databaseasp.net -d dbXXXX -U dbXXXX -h -1 -W -Q "SET NOCOUNT ON; SELECT StorageKey FROM dbo.Media" -o records.txt
+```
+
+Then compare them with a copy of `private/media` in the folder `media`:
+
+```powershell
+$records = @(Get-Content records.txt | Where-Object { $_ })
+$files = @(Get-ChildItem media -File | ForEach-Object { $_.Name })
+Compare-Object $records $files | Sort-Object SideIndicator
+```
+
+`<=` is a record without its file. Ask support for the files of a later day, or tell the people concerned to upload again. `=>` is a file without its record. **Keep these until you are sure the database is the right one:** they may be photos added after its backup. If everything matches, nothing is listed.
 
 ## How the app fits this host
 
 - **Two processes for a moment.** When the host recycles the site, the new process starts before the old one ends. Every pass of a background worker takes a database lock (`WorkerPass`), so the two don't send the same email twice. The site still runs as **one** instance: live chat has no backplane.
 - **Uploads.** `web.config` allows 55 MB a request, for files of up to 50 MB. IIS's own limit is about 30 MB.
-- **Large files** pass through temporary files on disk, not memory.
+- **Large files** pass through temporary files on disk, not memory. They stay inside the site (`private/media/.temp`), as the host asks. While a file uploads it needs up to twice its size in free space.
 - **Memory.** The site restarts when it reaches 512 MB. `web.config` therefore caps the .NET heap at 256 MB, and images are processed one at a time, up to 50 megapixels (25 for progressive JPEG).
 
   | Load, on the published package | Peak private memory |
@@ -131,7 +170,10 @@ Ask people who had the app open to reload the page.
 
 - [ ] The database script ran as the main user, and `READ_COMMITTED_SNAPSHOT` answers `1`.
 - [ ] The host's ASP.NET Core runtime is 10.0.13 or later (the site starts without `-SelfContained`).
-- [ ] The app reaches the bucket over HTTPS: upload a photo and open it.
+- [ ] Photos: upload one and open it. It is in `private/media`, and it is still there after a new version was deployed.
+- [ ] While a file of almost 50 MB uploads, a temporary file shows in `private/media/.temp` and disappears afterwards.
+- [ ] Ask support what happens when the site reaches 25 GB: whether writing fails, or the site is stopped. Answer: ______.
+- [ ] The uptime monitor watches `/health/ready` for the word `ready`, and its alert reaches: ______.
 - [ ] A shared file of almost 50 MB uploads and downloads again.
 - [ ] Sign-in limits count per visitor. Try 11 wrong passwords within a minute on one network; the eleventh answers "too many requests". A phone on mobile data can still sign in. If it can't, the API sees one address for everyone: set `ReverseProxy__KnownProxies__0` (PRODUCTION_DEPLOYMENT.md).
 - [ ] Chat messages arrive without a reload (WebSockets).
@@ -140,7 +182,7 @@ Ask people who had the app open to reload the page.
 - [ ] `https://<site>/appsettings.json` and `https://<site>/web.config` answer 404.
 - [ ] "Always running" is confirmed by support: a scheduled email goes out after a night without visitors.
 - [ ] Memory: the host counts private or total memory: ______. Peak with eight 50 MP images at once: ______ MB, and the site did not restart. Peak during the manual pass: ______ MB.
-- [ ] A backup was restored on staging.
+- [ ] A database backup was restored on staging, a file was restored through a support ticket, and the comparison in step 6 was run.
 
 ## Sources
 
@@ -156,5 +198,7 @@ Ask people who had the app open to reload the page.
 [Database users](https://help.monsterasp.net/databases/mssql/users) ·
 [Remote access](https://help.monsterasp.net/databases/mssql/remote-access) ·
 [Backups](https://help.monsterasp.net/databases/mssql/backup) ·
+[Private folder](https://help.monsterasp.net/websites/manage/private-folder) ·
+[Site backups](https://help.monsterasp.net/websites/manage/backups) ·
 [Subdomains and wildcards](https://help.monsterasp.net/domains-https/domains/subdomains) ·
 [SMTP relay](https://help.monsterasp.net/emails/sending-from-applications/smtp-server)

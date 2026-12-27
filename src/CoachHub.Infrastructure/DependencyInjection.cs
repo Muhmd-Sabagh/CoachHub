@@ -70,8 +70,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
-        IConfiguration configuration,
-        bool allowLocalMediaStorage = false)
+        IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString(DatabaseOptions.ConnectionStringName);
 
@@ -142,7 +141,7 @@ public static class DependencyInjection
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
         services.AddScoped<AdminBootstrapper>();
 
-        AddMedia(services, configuration, allowLocalMediaStorage);
+        AddMedia(services, configuration);
         services.AddScoped<IAuditQueryRepository, AuditQueryRepository>();
         services.AddScoped(typeof(IReferenceRepository<>), typeof(ReferenceRepository<>));
         services.AddScoped<ISavedPlanQueryRepository, SavedPlanQueryRepository>();
@@ -179,8 +178,7 @@ public static class DependencyInjection
 
     private static void AddMedia(
         IServiceCollection services,
-        IConfiguration configuration,
-        bool allowLocalMediaStorage)
+        IConfiguration configuration)
     {
         var options = configuration
             .GetSection(MediaStorageOptions.SectionName)
@@ -192,12 +190,6 @@ public static class DependencyInjection
         if (!fileSystem && !s3)
         {
             throw new InvalidOperationException("Media Provider must be FileSystem or S3.");
-        }
-
-        if (fileSystem && !allowLocalMediaStorage)
-        {
-            throw new InvalidOperationException(
-                "FileSystem media storage is allowed only in Development or isolated tests.");
         }
 
         if (fileSystem && string.IsNullOrWhiteSpace(options.StorageRoot))
@@ -216,11 +208,16 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
         services.AddScoped<ITransactionRunner, TransactionRunner>();
-        services.AddScoped<FileSystemMediaStorage>();
-        services.AddScoped<S3MediaStorage>();
-        services.AddScoped<IMediaStorage>(provider => fileSystem
-            ? provider.GetRequiredService<FileSystemMediaStorage>()
-            : provider.GetRequiredService<S3MediaStorage>());
+        if (fileSystem)
+        {
+            services.AddSingleton<MediaFolder>();
+            services.AddSingleton<MediaSpace>();
+            services.AddScoped<IMediaStorage, FileSystemMediaStorage>();
+        }
+        else
+        {
+            services.AddScoped<IMediaStorage, S3MediaStorage>();
+        }
         services.AddScoped<IMediaRepository, MediaRepository>();
         services.AddScoped<IPlanPdfClientRepository, PlanPdfClientRepository>();
         services.AddSingleton<IPlanPdfRenderer, QuestPlanPdfRenderer>();

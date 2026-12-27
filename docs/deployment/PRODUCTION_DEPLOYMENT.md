@@ -14,7 +14,7 @@ This runbook defines the minimum production configuration and release evidence f
 - **Angular** is built once (`npm run build`) and served as static files on the **same origin** as the API, which answers under `/api`. The API can serve it itself from its `webapp/` folder (`scripts/Build-DeployPackage.ps1`), or a separate web server can.
   - The refresh cookie is `SameSite=Strict` and scoped to `/api/v1/auth`, so a different origin would need an explicit narrow CORS policy and a cookie review.
   - Never use wildcard origins with credentials.
-- **SQL Server** and a **private S3-compatible bucket**.
+- **SQL Server**, and private storage for photos and files: a folder on the server or an S3-compatible bucket.
 
 ## Runtime
 
@@ -25,13 +25,24 @@ This runbook defines the minimum production configuration and release evidence f
 
 ## Production media provider
 
-Production uses the concrete S3-compatible implementation of `IMediaStorage`. It supports AWS S3, Cloudflare R2, MinIO, and compatible private endpoints. Startup validation rejects an incomplete bucket/access-key/secret-key configuration, and file-system storage remains limited to Development and isolated tests.
+`Media__Provider` chooses where photos and files go. Record the choice, encryption, retention, deletion, backup and restore in the signed release record. In both cases the API serves the files through its authorized endpoints; none has a public address.
+
+**`FileSystem`: a folder on the server.** Allowed in production since 2026-12-27 (owner decision, for MonsterASP); before, it was limited to development. It must be named explicitly: the shipped default stays `S3`, so forgetting the setting stops the start instead of writing files somewhere unexpected.
+
+- `Media__StorageRoot` is absolute, or relative to the API's content root. The API does not start when the folder is inside its own folder, which deployments empty, or can't be written to.
+- `Media__CapacityGigabytes` is the space available, for hosts that don't show the app its quota. From 90% on, or with less than 1 GB free on the disk, `/health/ready` answers `degraded`.
+- The folder needs its own backup, with the database's. [MONSTERASP.md](MONSTERASP.md), step 6, shows how to check that both belong together after a restore.
+- Files are not encrypted by the app. Use a host that encrypts its disks and backups, or accept it in the sign-off.
+- Uploads are buffered in the folder's `.temp`, unless the host sets `ASPNETCORE_TEMP`.
+
+**`S3`: AWS S3, Cloudflare R2, MinIO and compatible private endpoints.** The API does not start without the bucket, access key and secret key.
 
 - Keep the bucket private, encrypted, access logged, and scoped to the configured key prefix.
 - The key needs to read, write and delete objects, and to list the bucket. Without the list permission AWS reports a missing file as "access denied", and the API answers 500 instead of 404. A missing file is logged as an error with its storage key.
-- Record provider, endpoint/region, encryption, retention, deletion propagation, backup/restore, and incident-revocation policy in the signed release record.
-- CoachHub retrieves objects with provider credentials and serves them through authorized API endpoints; it does not require anonymous object URLs.
-- Shared files and chat attachments may be up to **50 MB** (video, Office documents, text; P14). Size the gateway's request-body limit for that (plus multipart overhead), and the bucket's lifecycle and cost estimates too.
+
+Shared files and chat attachments may be up to **50 MB** (video, Office documents, text; P14). Size the gateway's request-body limit for that (plus multipart overhead), and the storage's space and cost estimates too.
+
+Changing the provider later means moving the files and their names by hand: the database keeps each file's name in the storage.
 
 ## Required environment values
 
@@ -47,7 +58,7 @@ Use the platform secret store and ASP.NET Core double-underscore configuration k
 | Session lifetimes | `Authentication__Sessions__IdleDays`, `__AbsoluteDays`, `__RotationGraceSeconds` | Defaults 14 idle days, 30 absolute days, 30-second rotation grace. The refresh cookie is `Secure`, so the site must be served over HTTPS |
 | Bootstrap enabled | `Authentication__BootstrapAdmin__Enabled` | `false` after the first controlled bootstrap |
 | Bootstrap credentials | matching bootstrap keys | Supply only during a supervised first start, then remove and rotate |
-| Media provider settings | provider-specific secret keys | Private buckets/containers only; no public anonymous object access |
+| Media storage | `Media__Provider`, then `Media__StorageRoot` and `Media__CapacityGigabytes`, or the bucket's name and keys | Private only; see "Production media provider" above |
 | Link-signing key certificate | `DataProtection__CertificatePath`, `DataProtection__CertificatePassword` | Path and password of a PKCS #12 file with its private key. Recommended; see "Link-signing keys" below |
 | Password reset URL | `Authentication__Experience__PasswordResetUrl` | Trusted HTTPS Angular reset route. Client invitations (D5) and links in notification emails use it too, so it must be the production origin. Start-up fails while it is missing, not HTTPS, local, or still the shipped placeholder |
 | Platform domain | `Branding__PlatformDomain` | The platform's own domain (e.g. `coachhub.example`); a host `coacha.coachhub.example` then shows coach A's brand before sign-in. Optional; custom domains work without it |
@@ -83,7 +94,7 @@ Invitation links (7 days) and password-reset links (1 day) are signed with ASP.N
 - Do not expose `.coachhub-media`, data exports, migration artifacts, test results, smoke-test output, or source directories through the web server.
 - Restrict `/health` and `/health/ready` to the load balancer or private network. Their payloads are deliberately minimal and contain no dependency or version details.
   - `/health` (liveness) only says that the process answers. Use it to decide on a restart.
-  - `/health/ready` (readiness) answers `200` when the database responds within 5 seconds and has every migration this build needs, otherwise `503`; the log says why. Use it to decide whether to send traffic, and as the first check after a deployment. It allows 120 requests a minute per address. The application identity needs read access to `__EFMigrationsHistory`.
+  - `/health/ready` (readiness) answers `200` when the database responds within 5 seconds and has every migration this build needs, otherwise `503`; the log says why. `{"status":"degraded"}`, also `200`, means that the space for uploaded files runs low: keep sending traffic, but alert someone. Use it to decide whether to send traffic, and as the first check after a deployment. It allows 120 requests a minute per address. The application identity needs read access to `__EFMigrationsHistory`.
 - Grant application identities append/read access to `AuditEntries`, but no routine update/delete permission. Approve retention, archive, legal-hold, and database-administrator access before go-live.
 - Every API response is `Cache-Control: no-store` unless the endpoint opts in (only the public brand images, one hour). Don't let a CDN or proxy cache `/api` otherwise.
 

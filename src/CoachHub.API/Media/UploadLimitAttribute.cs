@@ -1,4 +1,6 @@
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Media;
+using CoachHub.Infrastructure.Media;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -10,7 +12,7 @@ namespace CoachHub.API.Media;
 /// large; the framework's own message is English only and names bytes.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
-public sealed class UploadLimitAttribute(long fileBytes) : Attribute, IAuthorizationFilter
+public sealed class UploadLimitAttribute(long fileBytes) : Attribute, IAuthorizationFilter, IAsyncResourceFilter
 {
     private const long FormBytes = 1024 * 1024;
 
@@ -25,5 +27,27 @@ public sealed class UploadLimitAttribute(long fileBytes) : Attribute, IAuthoriza
         // Also stops a request that does not declare its length. The feature is absent on the test server.
         if (context.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } feature)
             feature.MaxRequestBodySize = limit;
+    }
+
+    /// <summary>
+    /// Reads the form before the action's parameters are bound. The framework buffers the file on disk, and would report
+    /// a full disk as a wrong request, in English. Every other problem is left to it: it keeps the outcome of this read.
+    /// </summary>
+    public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
+    {
+        var request = context.HttpContext.Request;
+        if (request.HasFormContentType)
+        {
+            try
+            {
+                await request.ReadFormAsync(context.HttpContext.RequestAborted);
+            }
+            catch (IOException exception) when (DiskErrors.IsFull(exception))
+            {
+                throw new FileNotSavedException(storageFull: true, exception);
+            }
+            catch (Exception exception) when (exception is IOException or InvalidDataException) { }
+        }
+        await next();
     }
 }

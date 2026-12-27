@@ -60,6 +60,25 @@ public sealed class UploadLimitTests(CoachHubApiFactory factory) : IClassFixture
         Assert.Equal(message, problem.RootElement.GetProperty("errors").GetProperty("file")[0].GetString());
     }
 
+    /// <summary>The framework buffers a large file on disk before the action runs, so that can fail for lack of space too.</summary>
+    [Fact]
+    public async Task A_disk_that_fills_up_while_the_upload_is_received_is_reported_as_full()
+    {
+        Assert.True((await Assert.ThrowsAsync<FileNotSavedException>(() => ReceiveAsync(new IOException("Full", 28)))).StorageFull);
+        // Any other broken upload stays with the framework.
+        await ReceiveAsync(new InvalidDataException("Broken form"));
+    }
+
+    private static async Task ReceiveAsync(Exception error)
+    {
+        var http = new DefaultHttpContext();
+        http.Request.ContentType = "multipart/form-data; boundary=x";
+        http.Features.Set<IFormFeature>(new BrokenForm(error));
+        var action = new ActionContext(http, new RouteData(), new ActionDescriptor());
+        await new UploadLimitAttribute(1).OnResourceExecutionAsync(
+            new ResourceExecutingContext(action, [], []), () => Task.FromResult(new ResourceExecutedContext(action, [])));
+    }
+
     private static void Check(long limit, long contentLength, BodySize size)
     {
         var http = new DefaultHttpContext();
@@ -67,6 +86,14 @@ public sealed class UploadLimitTests(CoachHubApiFactory factory) : IClassFixture
         http.Features.Set<IHttpMaxRequestBodySizeFeature>(size);
         new UploadLimitAttribute(limit).OnAuthorization(
             new AuthorizationFilterContext(new ActionContext(http, new RouteData(), new ActionDescriptor()), []));
+    }
+
+    private sealed class BrokenForm(Exception error) : IFormFeature
+    {
+        public bool HasFormContentType => true;
+        public IFormCollection? Form { get; set; }
+        public IFormCollection ReadForm() => throw error;
+        public Task<IFormCollection> ReadFormAsync(CancellationToken cancellationToken) => Task.FromException<IFormCollection>(error);
     }
 
     private sealed class BodySize : IHttpMaxRequestBodySizeFeature

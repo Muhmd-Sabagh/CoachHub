@@ -8,6 +8,7 @@ using CoachHub.Application.Auditing;
 using CoachHub.Application.Common.Tenancy;
 using CoachHub.Infrastructure;
 using CoachHub.Infrastructure.Auth;
+using CoachHub.Infrastructure.Media;
 using CoachHub.Infrastructure.Persistence;
 using CoachHub.Infrastructure.Security;
 using System.Threading.RateLimiting;
@@ -15,9 +16,7 @@ using System.Threading.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(
-    builder.Configuration,
-    builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"));
+builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddCoachHubAuthentication(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<ForwardedHeadersOptions>(options => ReverseProxy.Configure(options, builder.Configuration));
@@ -88,6 +87,12 @@ var app = builder.Build();
 RuntimeRequirement.Enforce(app.Environment, app.Logger);
 DeploymentSettings.Enforce(app.Configuration, app.Environment, app.Logger);
 KeyProtection.WarnIfUnencrypted(app.Configuration, app.Environment, app.Logger);
+// Only with the FileSystem provider: stops the start when uploaded files would be lost or refused.
+if (app.Services.GetService<MediaFolder>() is { } mediaFolder)
+{
+    mediaFolder.Prepare();
+    mediaFolder.UseForUploadBuffers();
+}
 
 // First, so rate limits, HTTPS redirection and secure cookies see the real client behind a trusted proxy.
 app.UseForwardedHeaders();
@@ -140,10 +145,11 @@ app.MapHub<CoachHub.API.Realtime.RealtimeHub>(CoachHub.API.Realtime.RealtimeHub.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
     .WithName("Health")
     .WithTags("Platform");
-// Readiness, for the load balancer and the release check. It names no cause; that goes to the log.
-app.MapGet("/health/ready", async (DatabaseReadiness database, CancellationToken cancellationToken) =>
+// Readiness, for the load balancer and the release check. It names no cause; that goes to the log. "degraded" still
+// takes traffic, but someone should look: the space for uploaded files runs low (MediaSpace).
+app.MapGet("/health/ready", async (DatabaseReadiness database, IServiceProvider services, CancellationToken cancellationToken) =>
         await database.IsReadyAsync(cancellationToken)
-            ? Results.Ok(new { status = "ready" })
+            ? Results.Ok(new { status = services.GetService<MediaSpace>()?.IsLow == true ? "degraded" : "ready" })
             : Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable))
     .RequireRateLimiting("readiness")
     .WithName("Ready")
