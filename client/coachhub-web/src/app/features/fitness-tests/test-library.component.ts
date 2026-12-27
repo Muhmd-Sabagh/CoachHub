@@ -6,6 +6,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { MediaVideoComponent } from '../../shared/components/media-video/media-video.component';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { fileTooLarge, uploadLimits } from '../../shared/utilities/file-size';
 import {
   FitnessTestsService, TestDefinition, TestDefinitionInput, TestKind, TestScope, TestUnit, localCutOffText, localUnit, testKinds, testUnits,
 } from './fitness-tests.service';
@@ -180,6 +181,8 @@ export class TestLibraryComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    const tooLarge = fileTooLarge(file, uploadLimits.video, this.i18n);
+    if (tooLarge) { this.error.set(tooLarge); input.value = ''; return; }
     this.uploading.set(true);
     this.error.set('');
     this.api.uploadVideo(id, file).pipe(finalize(() => { this.uploading.set(false); input.value = ''; })).subscribe({

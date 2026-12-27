@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, Input, OnChanges, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Observable, finalize } from 'rxjs';
+import { Observable, Subscription, finalize } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { MediaLinkComponent } from '../../shared/components/media-link/media-link.component';
@@ -10,8 +10,9 @@ import { PagedResult, emptyPage } from '../../shared/models/paged-result';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { AssessmentsService, FormSummary } from '../assessments/assessments.service';
+import { CheckInContextComponent } from './check-in-context.component';
 import {
-  CheckInAnswer, CheckInDetail, CheckInDue, CheckInFilters, CheckInSchedule, CheckInStatus, CheckInSummary, CheckInsService, Weekday,
+  CheckInAnswer, CheckInContext, CheckInDetail, CheckInDue, CheckInFilters, CheckInSchedule, CheckInStatus, CheckInSummary, CheckInsService, Weekday,
   answerText, cadenceText, weekdays,
 } from './check-ins.service';
 
@@ -21,12 +22,12 @@ type View = 'AwaitingReview' | 'Pending' | 'Overdue' | 'All';
  * Check-in management (§29). On its own page: check-ins awaiting review, pending and overdue clients, and the whole
  * history, searched by client name, form, due and sent dates (§50, P20). Inside a client's profile (with
  * <c>clientId</c>): their schedule (§28) and history. Either way a selected check-in opens the review: answers,
- * submissions, replies, private notes, approve and request changes.
+ * submissions, what happened since the previous check-in (P24), replies, private notes, approve and request changes.
  */
 @Component({
   selector: 'app-check-ins',
   standalone: true,
-  imports: [FormsModule, MediaLinkComponent, NgTemplateOutlet, RouterLink, ...I18N_PIPES],
+  imports: [CheckInContextComponent, FormsModule, MediaLinkComponent, NgTemplateOutlet, RouterLink, ...I18N_PIPES],
   template: `
     @if (!clientId) {
       <section class="dashboard-hero"><div><p class="eyebrow">{{ 'checkIns.eyebrow' | translate }}</p><h1>{{ 'checkIns.title' | translate }}</h1>
@@ -139,9 +140,16 @@ type View = 'AwaitingReview' | 'Pending' | 'Overdue' | 'All';
           <button class="link-button" type="button" (click)="detail.set(null)">{{ 'checkIns.close' | translate }}</button></div>
         <p class="muted"><span translate="no">{{ d.checkIn.formName }}</span> · {{ d.checkIn.status | enumLabel: 'checkInStatus' }}@if (d.checkIn.isLate) {{{ 'checkIns.late' | translate }}}
           · {{ 'checkIns.submissions' | translate: { count: d.submissions.length } }}</p>
-        <div class="table-scroll"><table>
-          <thead><tr><th>{{ 'checkIns.question' | translate }}</th><th>{{ 'checkIns.answer' | translate }}</th></tr></thead>
-          <tbody>@for (a of d.answers; track a.id) { <tr><td translate="no"><bdi>{{ a.questionText }}</bdi></td><td [attr.translate]="a.mediaId ? null : 'no'">@if (a.mediaId) { <app-media-link [mediaId]="a.mediaId">{{ answer(a) }}</app-media-link> } @else { <bdi>{{ answer(a) }}</bdi> }</td></tr> }</tbody>
+        @if (context(); as c) { <app-check-in-context [context]="c" /> }
+        @if (contextError()) { <p class="form-error" role="alert">{{ contextError() }}</p> }
+        <h3>{{ 'checkIns.answers' | translate }}</h3>
+        <div class="table-scroll"><table class="compact-table stacked-table">
+          <thead><tr><th>{{ 'checkIns.question' | translate }}</th><th>{{ 'checkIns.answer' | translate }}</th>
+            @if (context()?.previousCheckInId) { <th>{{ 'checkIns.previousAnswer' | translate }}</th> }</tr></thead>
+          <tbody>@for (a of d.answers; track a.id) { <tr><td translate="no"><strong><bdi>{{ a.questionText }}</bdi></strong></td><td [attr.data-label]="'checkIns.answer' | translate" [attr.translate]="a.mediaId ? null : 'no'">@if (a.mediaId) { <app-media-link [mediaId]="a.mediaId">{{ answer(a) }}</app-media-link> } @else { <bdi>{{ answer(a) }}</bdi> }</td>
+            @if (context()?.previousCheckInId) {
+              <td class="muted" [attr.data-label]="'checkIns.previousAnswer' | translate" [attr.translate]="previous(a)?.mediaId ? null : 'no'">@if (previous(a); as p) { @if (p.mediaId) { <app-media-link [mediaId]="p.mediaId">{{ answer(p) }}</app-media-link> } @else { <bdi>{{ answer(p) }}</bdi> } } @else { – }</td>
+            }</tr> }</tbody>
         </table></div>
         <h3>{{ 'checkIns.repliesTitle' | translate }}</h3>
         <ul class="plain-list">
@@ -190,6 +198,8 @@ export class CheckInsComponent implements OnInit, OnChanges {
   readonly list = signal<PagedResult<CheckInSummary>>(emptyPage());
   readonly due = signal<PagedResult<CheckInDue>>(emptyPage());
   readonly detail = signal<CheckInDetail | null>(null);
+  readonly context = signal<CheckInContext | null>(null);
+  readonly contextError = signal('');
   readonly schedule = signal<CheckInSchedule | null>(null);
   readonly forms = signal<FormSummary[]>([]);
   readonly busy = signal(false);
@@ -200,6 +210,7 @@ export class CheckInsComponent implements OnInit, OnChanges {
   message = '';
   notes = '';
   private page = 1;
+  private loadingContext?: Subscription;
 
   constructor(private readonly api: CheckInsService, private readonly assessments: AssessmentsService, private readonly i18n: I18nService) {}
 
@@ -232,7 +243,9 @@ export class CheckInsComponent implements OnInit, OnChanges {
 
   viewKey(view: View): TranslationKey { return `checkIns.view.${view}`; }
   cadence(schedule: CheckInSchedule): string { return cadenceText(schedule, this.i18n); }
-  answer(answer: CheckInAnswer): string { return answerText(answer, this.i18n); }
+  answer(answer: Pick<CheckInAnswer, 'valueJson' | 'mediaId'>): string { return answerText(answer, this.i18n); }
+  /** What the client answered to the same question last time, if it was asked then. */
+  previous(answer: CheckInAnswer) { return this.context()?.previousAnswers.find(x => x.questionStableKey === answer.questionStableKey); }
 
   open(view: View): void {
     this.view.set(view);
@@ -257,7 +270,10 @@ export class CheckInsComponent implements OnInit, OnChanges {
   }
 
   select(checkIn: CheckInSummary): void {
-    this.api.get(checkIn.id).subscribe({ next: d => this.show(d), error: e => this.error.set(apiErrorMessage(e)) });
+    this.loadingContext?.unsubscribe();
+    this.context.set(null);
+    this.contextError.set('');
+    this.api.get(checkIn.id).subscribe({ next: d => { this.show(d); this.loadContext(d.checkIn.id); }, error: e => this.error.set(apiErrorMessage(e)) });
   }
 
   reply(d: CheckInDetail): void { this.run(this.api.reply(d.checkIn.id, this.message.trim())); }
@@ -295,6 +311,12 @@ export class CheckInsComponent implements OnInit, OnChanges {
       next: page => this.list.set(page),
       error: e => this.error.set(apiErrorMessage(e)),
     });
+  }
+
+  /** Loaded after the answers, so a failure here never keeps the coach from reviewing. */
+  private loadContext(id: string): void {
+    this.loadingContext?.unsubscribe();
+    this.loadingContext = this.api.context(id).subscribe({ next: c => this.context.set(c), error: e => this.contextError.set(apiErrorMessage(e)) });
   }
 
   private show(detail: CheckInDetail): void {

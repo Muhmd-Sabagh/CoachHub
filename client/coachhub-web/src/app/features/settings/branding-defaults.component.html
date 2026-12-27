@@ -94,6 +94,9 @@
           </div>
         </fieldset>
       }
+      <label><span>{{ 'brand.endingSoonDays' | translate }}</span><input type="number" min="1" max="60" step="1" name="endingSoonDays" [(ngModel)]="d.endingSoonDays" required /></label>
+      <label><span>{{ 'brand.quietDays' | translate }}</span><input type="number" min="2" max="60" step="1" name="quietDays" [(ngModel)]="d.quietDays" required />
+        <small class="muted">{{ 'brand.quietHint' | translate }}</small></label>
       <fieldset class="span-2">
         <legend>{{ 'brand.weights' | translate: { total: weightsTotal } }}</legend>
         <div class="form-grid">

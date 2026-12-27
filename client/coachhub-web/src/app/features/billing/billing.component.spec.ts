@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BillingComponent } from './billing.component';
 import { Invoice, canPay, canVoid, refundable } from './billing.service';
@@ -40,14 +41,15 @@ describe('BillingComponent', () => {
   let http: HttpTestingController;
   afterEach(() => { http.verify(); vi.restoreAllMocks(); host.remove(); });
 
-  async function bootstrap(): Promise<void> {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  async function bootstrap(query: Record<string, string> = {}): Promise<void> {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } }] });
     http = TestBed.inject(HttpTestingController);
     host = document.createElement('app-billing');
     document.body.appendChild(host);
     TestBed.inject(ApplicationRef).bootstrap(BillingComponent, host);
     await settle();
-    http.expectOne(invoicesUrl).flush([unpaid, partlyPaid]);
+    http.expectOne(query['overdue'] ? `${invoicesUrl}?overdue=true` : invoicesUrl).flush([unpaid, partlyPaid]);
     http.expectOne(x => x.url === '/api/v1/clients').flush(page([{ id: 'c1', coachId: 'k1', name: 'Mona' }]));
     http.expectOne(x => x.url.endsWith('/currencies')).flush(page([
       { id: 'usd', code: 'USD', name: 'Dollar', isActive: true }, { id: 'old', code: 'OLD', name: 'Retired', isActive: false }]));
@@ -71,6 +73,17 @@ describe('BillingComponent', () => {
     expect(rows[0]).toContain('Mona');
     expect(rows[0]).toContain('100.00 USD');
     expect(rows[1]).toContain('Former client');
+  });
+
+  it('opens on the overdue invoices from the dashboard, and shows all when unticked', async () => {
+    await bootstrap({ overdue: 'true' });
+    const box = host.querySelector('[name=filterOverdue]') as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    box.click();
+    await settle();
+    http.expectOne(invoicesUrl).flush([]);
+    await settle();
+    expect(host.textContent).toContain('No invoices yet.');
   });
 
   it('issues an invoice from pickers, for the oldest period without an invoice, with refunded ones last', async () => {

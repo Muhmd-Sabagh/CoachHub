@@ -18,6 +18,12 @@ export interface Client {
   status: ClientStatus;
   statusOverride?: ClientStatus | null;
   statusOverrideUntil?: string | null;
+  /** P24: the first day without a subscription (null when there is none), and whether it is near by the coach's setting. */
+  subscriptionEndsOn: string | null;
+  endsSoon: boolean;
+  /** P24: when the client last recorded something, and whether that was too long ago; null where it doesn't apply. */
+  lastActivityOn: string | null;
+  isQuiet: boolean | null;
 }
 export type ClientStatus = 'OnTrack' | 'NeedsReview' | 'Inactive' | 'SubscriptionExpired' | 'CheckInOverdue';
 export const clientStatuses: ClientStatus[] = ['OnTrack', 'NeedsReview', 'Inactive', 'SubscriptionExpired', 'CheckInOverdue'];

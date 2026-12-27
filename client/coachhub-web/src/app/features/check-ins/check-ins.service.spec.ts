@@ -65,7 +65,7 @@ describe('CheckInsService (§28–§30: check-in workflow and adherence)', () =>
     i18n.setLanguage('en');
     expect(cadenceText({ intervalWeeks: 1, dueWeekday: 'Sunday' }, i18n)).toBe('Every week on Sunday');
     expect(cadenceText({ intervalWeeks: 4, dueWeekday: 'Friday' }, i18n)).toBe('Every 4 weeks on Friday');
-    const answer = (valueJson: string, mediaId: string | null = null) => ({ id: 'a', questionText: 'Q', questionType: 'Number', valueJson, mediaId });
+    const answer = (valueJson: string, mediaId: string | null = null) => ({ id: 'a', questionStableKey: 'q', questionText: 'Q', questionType: 'Number', valueJson, mediaId });
     expect(answerText(answer('81.5'), i18n)).toBe('81.5');
     expect(answerText(answer('"Tired"'), i18n)).toBe('Tired');
     expect(answerText(answer('["a","b"]'), i18n)).toBe('a, b');

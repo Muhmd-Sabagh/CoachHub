@@ -23,6 +23,9 @@ export class ClientsComponent implements OnInit {
   readonly subscriptionStatus = signal('');
   /** The computed client status (§39); the coach dashboard links here with ?status=. */
   readonly clientStatus = signal('');
+  /** P24: narrow the list to what needs attention; the coach dashboard links here with ?endsSoon= and ?quiet=. */
+  readonly endsSoon = signal(false);
+  readonly quiet = signal(false);
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
@@ -60,6 +63,8 @@ export class ClientsComponent implements OnInit {
     this.search.set(route.snapshot.queryParamMap.get('search') ?? '');
     this.appliedSearch.set(this.search());
     this.clientStatus.set(route.snapshot.queryParamMap.get('status') ?? '');
+    this.endsSoon.set(route.snapshot.queryParamMap.get('endsSoon') === 'true');
+    this.quiet.set(route.snapshot.queryParamMap.get('quiet') === 'true');
   }
   ngOnInit(): void {
     forkJoin({
@@ -110,6 +115,8 @@ export class ClientsComponent implements OnInit {
     this.active.set('');
     this.subscriptionStatus.set('');
     this.clientStatus.set('');
+    this.endsSoon.set(false);
+    this.quiet.set(false);
     this.load(1);
   }
   load(pageNumber = this.page().pageNumber): void {
@@ -122,6 +129,8 @@ export class ClientsComponent implements OnInit {
         isActive: this.active(),
         subscriptionStatus: this.subscriptionStatus(),
         status: this.clientStatus(),
+        endsSoon: this.endsSoon() || undefined,
+        quiet: this.quiet() || undefined,
       })
       .pipe(finalize(() => (this.loading.set(false))))
       .subscribe({ next: (p) => (this.page.set(p)), error: (e) => (this.error.set(apiErrorMessage(e))) });
@@ -191,6 +200,17 @@ export class ClientsComponent implements OnInit {
     this.subscription.set(this.emptySubscription());
     this.subscriptionOpen.set(true);
   }
+  /** A new sale takes the package's usual price, currency and duration (P24); the coach can change them. */
+  choosePackage(packageId: string): void {
+    this.subscription.update(x => ({ ...x, packageId, ...(this.editingSubscriptionId() ? {} : this.packageDefaults(packageId)) }));
+  }
+  private packageDefaults(packageId: string): { price?: number; currencyId?: string; durationMonths?: number } {
+    const item = this.packages().find(x => x.id === packageId);
+    return {
+      ...(item?.defaultPrice != null && item.defaultCurrencyId && { price: item.defaultPrice, currencyId: item.defaultCurrencyId }),
+      ...(item?.defaultDurationMonths && { durationMonths: item.defaultDurationMonths }),
+    };
+  }
   editSubscription(s: Subscription): void {
     this.error.set('');
     this.editingSubscriptionId.set(s.id);
@@ -232,6 +252,7 @@ export class ClientsComponent implements OnInit {
       ...this.emptyRenewal(),
       currencyId: s.currencyId,
       paymentAccountId: s.paymentAccountId ?? '',
+      ...this.packageDefaults(s.packageId),
     });
     this.renewalOpen.set(true);
   }
@@ -337,7 +358,7 @@ export class ClientsComponent implements OnInit {
   private emptySubscription() {
     return {
       packageId: '',
-      startDate: new Date().toISOString().slice(0, 10),
+      startDate: isoDate(new Date()),
       durationMonths: 1,
       price: 0,
       currencyId: '',

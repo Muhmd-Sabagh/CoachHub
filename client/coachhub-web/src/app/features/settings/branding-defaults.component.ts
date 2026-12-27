@@ -9,6 +9,7 @@ import { TranslationKey } from '../../core/i18n/translations';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { isHexColor } from '../../core/theme/theme.service';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { fileTooLarge, uploadLimits } from '../../shared/utilities/file-size';
 import { Coach, CoachesService } from '../coaches/coaches.service';
 import {
   BrandImage, BrandInput, BrandRecord, CoachDefaults, MacroMode, OneRepMaxFormula, PlatformSettings, ReplacementRule, Scope, SettingsService, weightTotal,
@@ -89,6 +90,8 @@ export class BrandingDefaultsComponent implements OnInit {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    const tooLarge = fileTooLarge(file, uploadLimits.brandImage, this.i18n);
+    if (tooLarge) { this.error.set(tooLarge); return; }
     this.run(this.data.setImage(this.scope, image, file), brand => { this.showBrand(brand); this.refreshOwnBrand(); return this.i18n.translate('brand.imageUpdated'); });
   }
 

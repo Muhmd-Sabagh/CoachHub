@@ -6,6 +6,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { fileTooLarge, uploadLimits } from '../../shared/utilities/file-size';
 import { TestSummaryComponent } from '../fitness-tests/test-summary.component';
 import { addDays, isoDate } from '../nutrition-tracking/nutrition-tracking.service';
 import { PersonalRecord, recordText } from '../training-tracking/training-tracking.service';
@@ -334,7 +335,12 @@ export class MyProgressComponent implements OnInit {
   }
 
   pick(event: Event): void {
-    this.file.set((event.target as HTMLInputElement).files?.[0] ?? null);
+    const input = event.target as HTMLInputElement;
+    const chosen = input.files?.[0] ?? null;
+    const tooLarge = chosen && fileTooLarge(chosen, uploadLimits.image, this.i18n);
+    if (tooLarge) input.value = '';
+    this.error.set(tooLarge ?? '');
+    this.file.set(tooLarge ? null : chosen);
   }
 
   upload(): void {

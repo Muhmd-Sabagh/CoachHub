@@ -6,6 +6,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { emptyPage, PagedResult } from '../../shared/models/paged-result';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { fileTooLarge, uploadLimits } from '../../shared/utilities/file-size';
 import {
   ReferenceDataService,
   ReferenceKey,
@@ -226,6 +227,8 @@ export class CatalogComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    const tooLarge = fileTooLarge(file, uploadLimits.video, this.i18n);
+    if (tooLarge) { this.error.set(tooLarge); input.value = ''; return; }
     this.uploading.set(true);
     this.error.set('');
     this.data.uploadVideo(id, file).pipe(finalize(() => { this.uploading.set(false); input.value = ''; })).subscribe({
@@ -238,6 +241,8 @@ export class CatalogComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    const tooLarge = fileTooLarge(file, uploadLimits.image, this.i18n);
+    if (tooLarge) { this.error.set(tooLarge); input.value = ''; return; }
     this.uploading.set(true);
     this.error.set('');
     this.data.uploadImage(file).pipe(finalize(() => { this.uploading.set(false); input.value = ''; })).subscribe({

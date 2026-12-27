@@ -5,8 +5,9 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
+import { fileSize, fileTooLarge, uploadLimits } from '../../shared/utilities/file-size';
 import { openFile } from '../../shared/utilities/open-file';
-import { fileSize, maximumSharedFileBytes, sharedFileAccept } from '../chat/chat.service';
+import { sharedFileAccept } from '../chat/chat.service';
 import { ClientFile, ClientFilesService, fileKind } from './client-files.service';
 
 /**
@@ -49,7 +50,7 @@ import { ClientFile, ClientFilesService, fileKind } from './client-files.service
                 <span class="kind">{{ kindLabel(f.contentType) | translate }}</span>
                 <div class="info"><strong translate="no"><bdi>{{ f.title }}</bdi></strong>
                   @if (f.description) { <span translate="no">{{ f.description }}</span> }
-                  <small class="muted"><span translate="no">{{ f.fileName }}</span> · {{ size(f.sizeBytes) }} · {{ f.sharedAt | localDate: 'd MMM y' }}</small></div>
+                  <small class="muted"><bdi translate="no">{{ f.fileName }}</bdi> · <bdi>{{ size(f.sizeBytes) }}</bdi> · <bdi>{{ f.sharedAt | localDate: 'd MMM y' }}</bdi></small></div>
                 <div class="actions">
                   <button type="button" class="button button-secondary" (click)="open(f)">{{ 'files.open' | translate }}</button>
                   @if (clientId) {
@@ -79,7 +80,7 @@ import { ClientFile, ClientFilesService, fileKind } from './client-files.service
 export class ClientFilesComponent implements OnInit, OnChanges {
   @Input() clientId?: string;
   readonly accept = sharedFileAccept;
-  readonly size = fileSize;
+  readonly size = (bytes: number) => fileSize(bytes, this.i18n);
   readonly files = signal<ClientFile[]>([]);
   readonly editing = signal<string | null>(null);
   readonly busy = signal(false);
@@ -104,8 +105,9 @@ export class ClientFilesComponent implements OnInit, OnChanges {
 
   pick(event: Event): void {
     const chosen = (event.target as HTMLInputElement).files?.[0] ?? null;
-    if (chosen && chosen.size > maximumSharedFileBytes) {
-      this.error.set(`${chosen.name} is larger than 50 MB.`);
+    const tooLarge = chosen && fileTooLarge(chosen, uploadLimits.shared, this.i18n);
+    if (tooLarge) {
+      this.error.set(tooLarge);
       this.file = null;
       return;
     }
