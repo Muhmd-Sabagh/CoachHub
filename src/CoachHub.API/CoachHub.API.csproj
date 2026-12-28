@@ -6,11 +6,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- One instance on a small host: the server collector keeps a heap per core and would use up its memory. -->
     <ServerGarbageCollection>false</ServerGarbageCollection>
+    <!-- Development only: the "https" launch profile also starts the web app and sends the browser to it. -->
+    <SpaRoot>..\..\client\coachhub-web\</SpaRoot>
+    <SpaProxyLaunchCommand>npm start</SpaProxyLaunchCommand>
+    <SpaProxyServerUrl>https://localhost:65194</SpaProxyServerUrl>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.SpaProxy" Version="10.0.16" Publish="false" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
