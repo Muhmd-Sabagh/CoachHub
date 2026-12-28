@@ -20,7 +20,7 @@ import { AccountService, MyProfile, PreferredLanguage, UserSession } from './acc
     .account-page { display: grid; gap: 16px; }
     .avatar-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
     .avatar-large { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; display: grid; place-items: center;
-      background: var(--brand-soft); color: var(--brand); font-size: 2rem; font-weight: 700; }
+      background: var(--brand-soft); color: var(--brand-ink); font-size: 2rem; font-weight: 700; }
     .session-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
     .session-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px;
       border: 1px solid var(--gray-200); border-radius: 8px; }

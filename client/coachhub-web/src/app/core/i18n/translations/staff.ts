@@ -4,7 +4,6 @@ import { defineTranslations } from '../define';
 export const staff = defineTranslations({
   en: {
     'shell.closeNav': 'Close navigation',
-    'shell.connected': 'Connected workspace',
     'common.cancel': 'Cancel',
     'common.save': 'Save',
     'common.saving': 'Saving…',
@@ -101,7 +100,7 @@ export const staff = defineTranslations({
     'clients.clientStatus': 'Client status',
     'clients.add': 'Add client',
     'clients.noContact': 'No contact details',
-    'clients.records': 'records: {count}',
+    'clients.records': 'Records: {count}',
     'clients.endsSoon': 'Ends soon',
     'clients.endsOn': 'Ends {date}',
     'clients.quiet': 'Quiet',
@@ -183,7 +182,6 @@ export const staff = defineTranslations({
   },
   ar: {
     'shell.closeNav': 'إغلاق القائمة',
-    'shell.connected': 'مساحة عمل متصلة',
     'common.cancel': 'إلغاء',
     'common.save': 'حفظ',
     'common.saving': 'جارٍ الحفظ…',

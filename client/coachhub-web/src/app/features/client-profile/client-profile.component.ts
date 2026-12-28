@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { AssessmentsService, SubmissionSummary } from '../assessments/assessments.service';
@@ -27,7 +28,7 @@ type Tab = 'overview' | 'profile' | 'workout' | 'nutrition' | 'diary' | 'progres
 
 /** Everything about one client in one place (§40), starting with the structured profile (§3). */
 @Component({
-  selector: 'app-client-profile', standalone: true, imports: [FormsModule, RouterLink, ...I18N_PIPES, ClientNutritionComponent, ClientTrainingComponent, ClientProgressComponent, CheckInsComponent, ClientTestsComponent, ChatThreadComponent, ClientFilesComponent, CoachCalendarComponent, ClientReportsComponent], templateUrl: './client-profile.component.html' })
+  selector: 'app-client-profile', standalone: true, imports: [FormsModule, RouterLink, StatusBadgeComponent, ...I18N_PIPES, ClientNutritionComponent, ClientTrainingComponent, ClientProgressComponent, CheckInsComponent, ClientTestsComponent, ChatThreadComponent, ClientFilesComponent, CoachCalendarComponent, ClientReportsComponent], templateUrl: './client-profile.component.html' })
 export class ClientProfileComponent implements OnInit {
   readonly tabs: Tab[] = [
     'overview', 'profile', 'workout', 'nutrition', 'diary', 'progress', 'measurements', 'photos', 'checkins', 'tests', 'calendar', 'reports',

@@ -53,7 +53,7 @@
     <p class="form-error">{{ error() }}</p>
   }
   <div class="table-scroll">
-    <table>
+    <table class="list-table">
       <thead>
         <tr>
           <th>{{ 'catalog.name' | translate }}</th>
@@ -81,16 +81,16 @@
                 ><span translate="no">{{ item.nameAr || '—' }}</span>@if (item.isCustom) {{{ 'catalog.custom' | translate }}}
               </small>
             </td>
-            <td translate="no">{{ categoryName(item.foodCategoryId || item.exerciseCategoryId) }}</td>
+            <td translate="no" [attr.data-label]="'catalog.category' | translate">{{ categoryName(item.foodCategoryId || item.exerciseCategoryId) }}</td>
             @if (kind === 'foods') {
-              <td>
+              <td [attr.data-label]="'catalog.nutritionPer100' | translate">
                 <span class="metric">{{ 'catalog.kcalPer100' | translate: { kcal: (item.caloriesPer100 | localNumber), unit: baseUnitLabel(item) } }}</span
                 ><small
                   >{{ 'catalog.macros' | translate: { protein: (item.proteinPer100 | localNumber), carbs: (item.carbohydratesPer100 | localNumber), fat: (item.fatPer100 | localNumber) } }}@if (item.fiberPer100 !== null && item.fiberPer100 !== undefined) {{{ 'catalog.fiber' | translate: { value: (item.fiberPer100 | localNumber) } }}}@if (item.units?.length) {{{ 'catalog.unitsCount' | translate: { count: item.units!.length } }}}
                 </small>
               </td>
             } @else {
-              <td>
+              <td [attr.data-label]="'catalog.musclesVideo' | translate">
                 <span class="metric" translate="no">{{ muscleName(item.primaryMuscleGroupId) }}</span
                 ><small>
                   @if (item.secondaryMuscleGroupIds?.length) {
@@ -106,7 +106,7 @@
                 </small>
               </td>
             }
-            <td>
+            <td [attr.data-label]="'catalog.status' | translate">
               <span class="status-badge" [class.success]="item.isActive" [class.neutral]="!item.isActive">{{
                 (item.isActive ? 'catalog.active' : 'catalog.inactive') | translate
               }}</span>
@@ -139,8 +139,8 @@
     <section class="modal-card wide" role="dialog" aria-modal="true" [attr.aria-label]="titleKey | translate">
       <header>
         <div>
-          <p class="eyebrow">{{ (editingId() ? 'catalog.editEyebrow' : 'catalog.newEyebrow') | translate }}</p>
-          <h2>{{ titleKey | translate }}</h2>
+          @if (editingId()) { <p class="eyebrow">{{ 'catalog.editEyebrow' | translate }}</p> }
+          <h2>{{ (editingId() ? titleKey : addKey) | translate }}</h2>
         </div>
         <button class="icon-button" type="button" [attr.aria-label]="'catalog.close' | translate" (click)="close()">×</button>
       </header>

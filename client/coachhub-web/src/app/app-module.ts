@@ -27,6 +27,7 @@ import { DialogDirective } from './shared/directives/dialog.directive';
 import { SearchSelectComponent } from './shared/components/search-select/search-select.component';
 import { MediaImageComponent } from './shared/components/media-image/media-image.component';
 import { MediaLinkComponent } from './shared/components/media-link/media-link.component';
+import { IconComponent } from './shared/components/icon/icon.component';
 import { PlanCopyComponent } from './features/plans/plan-copy.component';
 import { I18N_PIPES } from './shared/pipes/translate.pipe';
 import { NotificationBellComponent } from './features/notifications/notification-bell.component';
@@ -43,9 +44,8 @@ import { NotificationBellComponent } from './features/notifications/notification
     PlansComponent,
     PaginationComponent,
     SearchFilterComponent,
-    StatusBadgeComponent,
   ],
-  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, PlanCopyComponent, SearchSelectComponent, ...I18N_PIPES],
+  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, IconComponent, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, PlanCopyComponent, SearchSelectComponent, StatusBadgeComponent, ...I18N_PIPES],
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideMissingPageFileReload(),

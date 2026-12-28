@@ -173,17 +173,17 @@ type View = 'AwaitingReview' | 'Pending' | 'Overdue' | 'All';
   styles: [`
     .segmented { display: inline-flex; flex-wrap: wrap; margin-bottom: 12px; border: 1px solid var(--gray-200); border-radius: 8px; overflow: hidden; }
     .segmented button { padding: 8px 14px; border: 0; background: transparent; color: inherit; min-height: 40px; }
-    .segmented button.active { background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
+    .segmented button.active { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
     .badge { margin-inline-start: 6px; padding: 2px 8px; border-radius: 999px; background: var(--gray-100); color: var(--gray-700); font-size: 0.75rem; font-weight: 600; }
-    .badge.ok { background: var(--brand-soft); color: var(--brand-dark); }
+    .badge.ok { background: var(--brand-soft); color: var(--brand-ink); }
     .badge.alert { color: var(--error); }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
     .review { display: grid; gap: 10px; }
     .review label { display: grid; gap: 4px; }
     .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     tr.chosen td { background: var(--brand-soft); }
-    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; margin-bottom: 12px; }
-    .filters label { display: grid; gap: 4px; }
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: end; margin-bottom: 12px; }
+    .filters label { display: grid; gap: 4px; margin: 0; }
     .filters .actions { margin: 0; }
     .pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; }
   `],

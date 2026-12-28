@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Subscription, concatMap, from, map, toArray } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { RealtimeService } from '../../core/realtime/realtime.service';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { fileSize, fileTooLarge, uploadLimits } from '../../shared/utilities/file-size';
@@ -20,7 +21,7 @@ import {
 @Component({
   selector: 'app-chat-thread',
   standalone: true,
-  imports: [FormsModule, ...I18N_PIPES],
+  imports: [IconComponent, FormsModule, ...I18N_PIPES],
   template: `
     @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
     <section class="card workbench thread">
@@ -30,7 +31,7 @@ import {
           <div class="bubble" [class.mine]="m.sender === me()">
             @if (m.text) { <p translate="no">{{ m.text }}</p> }
             @for (a of m.attachments; track a.mediaId) {
-              <button type="button" class="attachment" (click)="openFile(a)">📎 <bdi translate="no">{{ a.fileName }}</bdi>&ngsp;<small><bdi>{{ size(a.sizeBytes) }}</bdi></small></button>
+              <button type="button" class="attachment" (click)="openFile(a)"><app-icon name="clip" [size]="18" /> <bdi translate="no">{{ a.fileName }}</bdi>&ngsp;<small><bdi>{{ size(a.sizeBytes) }}</bdi></small></button>
             }
             <small class="meta">{{ m.sentAt | localDate: 'd MMM, HH:mm' }}@if (m.sender === me()) { · {{ (m.readAt ? 'chat.read' : 'chat.sent') | translate }} }</small>
           </div>
@@ -41,7 +42,7 @@ import {
           @if (pending().length) {
             <div class="pending">@for (f of pending(); track f.name) { <span class="chip"><span translate="no"><bdi>{{ f.name }}</bdi></span>&ngsp;<button type="button" class="link-button" (click)="removeFile(f)" [attr.aria-label]="'chat.remove' | translate: { name: f.name }">×</button></span> }</div>
           }
-          <label class="file-button" [attr.aria-label]="'chat.attach' | translate">📎<input type="file" multiple [accept]="accept" (change)="pick($event)" /></label>
+          <label class="file-button" [title]="'chat.attach' | translate"><app-icon name="clip" [size]="18" /><input type="file" [attr.aria-label]="'chat.attach' | translate" multiple [accept]="accept" (change)="pick($event)" /></label>
           <textarea [(ngModel)]="text" name="text" rows="2" maxlength="4000" [placeholder]="'chat.placeholder' | translate" [attr.aria-label]="'chat.message' | translate"
             (keydown.enter)="enter($any($event))"></textarea>
           <button type="submit" class="button button-primary" [disabled]="busy() || (!text.trim() && !pending().length)">{{ 'chat.send' | translate }}</button>
@@ -55,7 +56,7 @@ import {
     .messages { display: flex; flex-direction: column; gap: 8px; max-height: min(60vh, 560px); min-height: 200px; overflow-y: auto; padding: 4px; }
     .bubble { max-width: 80%; align-self: flex-start; display: grid; gap: 4px; padding: 8px 12px; border-radius: 14px;
       background: var(--gray-100); color: var(--gray-900); overflow-wrap: anywhere; }
-    .bubble.mine { align-self: flex-end; background: var(--brand); color: white; }
+    .bubble.mine { align-self: flex-end; background: var(--brand); color: var(--on-brand); }
     .bubble p { margin: 0; white-space: pre-line; }
     .meta { opacity: 0.75; font-size: 0.72rem; }
     .attachment { border: 0; background: rgba(255, 255, 255, 0.2); color: inherit; text-align: start; padding: 4px 6px; border-radius: 8px; cursor: pointer; }

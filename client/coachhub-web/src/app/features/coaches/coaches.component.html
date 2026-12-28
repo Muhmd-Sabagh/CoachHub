@@ -4,7 +4,6 @@
     <h1>{{ 'coaches.title' | translate }}</h1>
     <p>{{ 'coaches.intro' | translate }}</p>
   </div>
-  <div class="hero-accent" aria-hidden="true"><span>CO</span></div>
 </section>
 @if (error()) { <p class="form-error">{{ error() }}</p> }
 @if (message()) { <p class="success-message">{{ message() }}</p> }
@@ -29,15 +28,15 @@
     </form>
   </div>
   <div class="table-scroll">
-    <table>
+    <table class="list-table">
       <thead><tr><th>{{ 'common.coach' | translate }}</th><th>{{ 'coaches.login' | translate }}</th><th>{{ 'coaches.clients' | translate }}</th><th>{{ 'common.status' | translate }}</th><th></th></tr></thead>
       <tbody>
         @for (coach of page().items; track coach.id) {
           <tr>
             <td><strong translate="no">{{ coach.displayName }}</strong></td>
-            <td translate="no">{{ coach.userName || coach.email || '—' }}</td>
-            <td>{{ coach.clientCount }}</td>
-            <td>{{ (coach.isActive ? 'common.active' : 'common.inactive') | translate }}</td>
+            <td translate="no" [attr.data-label]="'coaches.login' | translate">{{ coach.userName || coach.email || '—' }}</td>
+            <td [attr.data-label]="'coaches.clients' | translate">{{ coach.clientCount }}</td>
+            <td [attr.data-label]="'common.status' | translate">{{ (coach.isActive ? 'common.active' : 'common.inactive') | translate }}</td>
             <td><button class="link-button" type="button" (click)="toggle(coach)">{{ (coach.isActive ? 'coaches.deactivate' : 'coaches.activate') | translate }}</button></td>
           </tr>
         } @empty {

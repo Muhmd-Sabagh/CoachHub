@@ -2,23 +2,26 @@
   <button class="sidebar-backdrop" type="button" [attr.aria-label]="'shell.closeNav' | translate" (click)="closeSidebar()"></button>
   <aside class="sidebar">
     <div class="sidebar-brand">@if (branding.brand().logoUrl; as logo) { <img class="brand-logo" [src]="logo" [alt]="branding.brand().brandName" /> } @else { <div class="brand-mark" translate="no">{{ initials(branding.brand().brandName) }}</div> }<div translate="no"><strong>{{ branding.brand().brandName }}</strong><span>{{ config.settings().coachName }}</span></div></div>
-    <p class="menu-caption">{{ 'shell.menu' | translate }}</p>
-    <nav class="sidebar-nav">
-      @for (item of navItems; track item.route) {
-        <a [routerLink]="item.route" routerLinkActive="active" (click)="closeSidebar()"><span class="nav-icon" aria-hidden="true">{{ item.icon }}</span><span>{{ item.label | translate }}</span></a>
+    <nav class="sidebar-nav" [attr.aria-label]="'shell.menu' | translate">
+      @for (group of navGroups; track $index) {
+        <div class="nav-group">
+          @if (group.label; as label) { <p class="menu-caption">{{ label | translate }}</p> }
+          @for (item of group.items; track item.route) {
+            <a [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeSidebar()"><app-icon [name]="item.icon" /><span>{{ item.label | translate }}</span></a>
+          }
+        </div>
       }
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><div><strong translate="no">CoachHub</strong><small>{{ 'shell.connected' | translate }}</small></div></div>
   </aside>
   <div class="app-main">
     <header class="topbar">
       <button class="icon-button menu-button" type="button" [attr.aria-label]="'shell.toggle' | translate" (click)="sidebarOpen = !sidebarOpen"><span></span><span></span><span></span></button>
       <div class="topbar-spacer"></div>
       <app-notification-bell />
-      <button class="icon-button theme-button" type="button" [attr.aria-label]="'shell.theme' | translate" (click)="theme.toggle()">{{ theme.theme() === 'light' ? '☾' : '☀' }}</button>
+      <button class="icon-button theme-button" type="button" [attr.aria-label]="'shell.theme' | translate" [title]="'shell.theme' | translate" (click)="theme.toggle()"><app-icon [name]="theme.theme() === 'light' ? 'moon' : 'sun'" /></button>
       <button class="language-button" type="button" (click)="i18n.toggle()">{{ 'shell.language' | translate }}</button>
       <a class="user-chip" routerLink="/account" [attr.aria-label]="'shell.account' | translate"><span class="avatar" translate="no">{{ (auth.currentUser()?.displayName || auth.currentUser()?.email || 'C').charAt(0).toUpperCase() }}</span><div><strong translate="no">{{ auth.currentUser()?.displayName || auth.currentUser()?.email }}</strong><small>{{ roles() }}</small></div></a>
-      <button class="button button-secondary" type="button" (click)="auth.logout()">{{ 'shell.logout' | translate }}</button>
+      <button class="icon-button" type="button" [attr.aria-label]="'shell.logout' | translate" [title]="'shell.logout' | translate" (click)="auth.logout()"><app-icon class="flip-rtl" name="signOut" /></button>
     </header>
     <main class="page-content"><router-outlet /></main>
   </div>

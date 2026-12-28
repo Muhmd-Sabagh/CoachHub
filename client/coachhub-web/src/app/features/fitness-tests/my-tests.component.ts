@@ -97,7 +97,7 @@ interface Draft { testId: string; resultId: string | null; date: string; value: 
     .history li { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--gray-200); }
     .block { display: block; }
     .badge { padding: 2px 8px; border-radius: 999px; background: var(--gray-100); color: var(--gray-700); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
-    .badge.ok { background: var(--brand-soft); color: var(--brand-dark); }
+    .badge.ok { background: var(--brand-soft); color: var(--brand-ink); }
     .badge.alert { color: var(--error); }
   `],
 })

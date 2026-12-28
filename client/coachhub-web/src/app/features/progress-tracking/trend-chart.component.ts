@@ -45,7 +45,7 @@ export class TrendChartComponent implements AfterViewInit, OnChanges, OnDestroy 
     const style = getComputedStyle(document.documentElement);
     const token = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
     const dark = document.documentElement.classList.contains('dark');
-    const ink = token(dark ? '--gray-400' : '--gray-500', '#667085');
+    const ink = token('--gray-500', '#667085');
     const unit = this.unit;
     const format = (value: number | null) => (value === null || value === undefined ? '–' : `${Math.round(value * 100) / 100} ${unit}`);
     const days = this.points.map(x => dayNumber(x.date));
@@ -60,14 +60,14 @@ export class TrendChartComponent implements AfterViewInit, OnChanges, OnDestroy 
         background: 'transparent', animations: { enabled: false } },
       theme: { mode: dark ? 'dark' : 'light' },
       series,
-      colors: [token('--brand', '#465fff'), token(dark ? '--gray-300' : '--gray-700', '#344054')],
+      colors: [token('--brand', '#465fff'), token('--gray-700', '#344054')],
       stroke: { width: [this.bars ? 0 : 3, 2], dashArray: [0, 6], curve: 'straight' },
       markers: { size: this.bars ? 0 : 4, hover: { size: 6 } },
       plotOptions: { bar: { columnWidth: '55%', borderRadius: 4, borderRadiusApplication: 'end' } },
       dataLabels: { enabled: false },
       xaxis: { ...xaxis, tooltip: { enabled: false }, axisBorder: { show: false }, axisTicks: { show: false } },
       yaxis: { labels: { formatter: (value: number) => `${Math.round(value * 10) / 10}` }, title: { text: unit } },
-      grid: { borderColor: token(dark ? '--gray-700' : '--gray-200', '#e4e7ec'), strokeDashArray: 3 },
+      grid: { borderColor: token('--gray-200', '#e4e7ec'), strokeDashArray: 3 },
       legend: { show: this.target !== null, position: 'top', horizontalAlign: 'left' },
       tooltip: { shared: true, intersect: false, ...(!this.bars && { x: { formatter: day } }), y: { formatter: format } },
       noData: { text: this.i18n.translate('chart.nothingRecorded') },

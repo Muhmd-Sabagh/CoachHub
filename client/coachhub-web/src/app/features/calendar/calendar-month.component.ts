@@ -55,23 +55,23 @@ interface Cell { date: string; inMonth: boolean; today: boolean; entries: Calend
     .weekday { padding: 6px; font-size: 0.75rem; font-weight: 600; color: var(--gray-500); border-inline-end: 1px solid var(--gray-200); border-bottom: 1px solid var(--gray-200); }
     .cell { min-height: 104px; padding: 4px; display: flex; flex-direction: column; gap: 2px; border-inline-end: 1px solid var(--gray-200); border-bottom: 1px solid var(--gray-200); overflow: hidden; }
     .cell.out { background: var(--gray-50); color: var(--gray-400); }
-    .cell.today .number { background: var(--brand); color: white; border-radius: 999px; padding: 0 6px; }
+    .cell.today .number { background: var(--brand); color: var(--on-brand); border-radius: 999px; padding: 0 6px; }
     .number { align-self: flex-start; font-size: 0.75rem; font-weight: 600; }
     .chip, .row { border: 0; border-radius: 6px; padding: 2px 6px; font-size: 0.72rem; text-align: start; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       background: var(--gray-100); color: var(--gray-700); }
     .row { width: 100%; white-space: normal; font-size: 0.9rem; padding: 8px; min-height: 40px; }
-    .workout { background: var(--brand-soft); color: var(--brand-dark); }
-    .done { text-decoration: line-through; opacity: 0.75; }
-    .missed { color: var(--error); }
+    .workout { background: var(--brand-soft); color: var(--brand-ink); }
+    .done { background: var(--success-soft); color: var(--success); }
+    .missed { background: var(--error-soft); color: var(--error); }
     .rest { background: transparent; color: var(--gray-400); }
     .checkin { background: var(--gray-200); color: var(--gray-900); }
     .program { border: 1px dashed var(--gray-400); background: transparent; }
-    .event { background: var(--brand); color: white; }
-    .followup { background: var(--gray-700); color: white; }
+    .event { background: var(--brand); color: var(--on-brand); }
+    .followup { background: var(--gray-700); color: var(--surface); }
     .tag { font-weight: 600; }
     .agenda { display: none; list-style: none; margin: 0; padding: 0; }
     .agenda > li { padding: 8px 0; border-bottom: 1px solid var(--gray-200); }
-    .agenda > li.today strong { color: var(--brand); }
+    .agenda > li.today strong { color: var(--brand-ink); }
     .agenda ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
     @media (max-width: 760px) { .grid { display: none; } .agenda { display: block; } }
   `],

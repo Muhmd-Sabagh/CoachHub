@@ -41,7 +41,7 @@
     <p class="form-error" role="alert">{{ error() }}</p>
   }
   <div class="table-scroll">
-    <table>
+    <table class="list-table">
       <thead>
         <tr>
           <th>{{ 'ref.name' | translate }}</th>
@@ -60,10 +60,10 @@
               <strong translate="no"><bdi>{{ displayName(item) }}</bdi></strong>
               @if (item.code) { <small translate="no">{{ item.code }} {{ item.symbol }}</small> }
             </td>
-            <td><span translate="no">{{ item.nameAr || item.description || item.details || '—' }}</span>
+            <td [attr.data-label]="'ref.details' | translate"><span translate="no">{{ item.nameAr || item.description || item.details || '—' }}</span>
               @if (item.defaultPrice != null) { <small>{{ item.defaultPrice | localNumber: '1.2-2' }} <span translate="no">{{ item.defaultCurrencyCode }}</span></small> }
               @if (item.defaultDurationMonths) { <small>{{ 'ref.months' | translate: { count: item.defaultDurationMonths } }}</small> }</td>
-            <td><app-status-badge [label]="item.isActive ? 'common.active' : 'common.inactive'" [success]="item.isActive" /></td>
+            <td [attr.data-label]="'common.status' | translate"><app-status-badge [label]="item.isActive ? 'common.active' : 'common.inactive'" [success]="item.isActive" /></td>
             <td class="actions">
               @if (canModify) {
                 <button type="button" class="link-button" (click)="edit(item)">{{ 'common.edit' | translate }}</button

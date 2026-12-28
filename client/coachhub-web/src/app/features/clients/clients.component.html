@@ -38,7 +38,7 @@
     <p class="form-error">{{ error() }}</p>
   }
   <div class="table-scroll">
-    <table>
+    <table class="list-table">
       <thead>
         <tr>
           <th>{{ 'common.client' | translate }}</th>
@@ -58,16 +58,16 @@
           <tr>
             <td>
               <a [routerLink]="['/clients', c.id]"><strong translate="no">{{ c.name }}</strong></a>
-              @if (c.phone || c.email) { <small translate="no">{{ c.phone || c.email }}</small> } @else { <small>{{ 'clients.noContact' | translate }}</small> }
+              @if (c.phone || c.email) { <small translate="no"><bdi class="ltr">{{ c.phone || c.email }}</bdi></small> } @else { <small>{{ 'clients.noContact' | translate }}</small> }
             </td>
-            <td>
+            <td [attr.data-label]="'common.status' | translate">
               <app-status-badge [value]="c.status" enumName="clientStatus" />
             </td>
-            <td>
+            <td [attr.data-label]="'clients.subscription' | translate">
               <app-status-badge [value]="c.subscriptionStatus" enumName="subscriptionStatus" /><small>@if (c.subscriptionEndsOn) { {{ 'clients.endsOn' | translate: { date: (c.subscriptionEndsOn | localDate: 'd MMM y') } }} } @else { {{ 'clients.records' | translate: { count: c.subscriptionCount } }} }</small>
               @if (c.endsSoon) { <app-status-badge label="clients.endsSoon" /> }
             </td>
-            <td>
+            <td [attr.data-label]="'clients.lastActivity' | translate">
               {{ c.lastActivityOn ? (c.lastActivityOn | localDate: 'd MMM y') : ('clients.noActivity' | translate) }}
               @if (c.isQuiet) { <app-status-badge class="block" label="clients.quiet" /> }
             </td>

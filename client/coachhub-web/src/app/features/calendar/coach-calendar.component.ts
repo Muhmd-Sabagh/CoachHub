@@ -78,9 +78,9 @@ interface Draft extends CalendarEventInput { id: string | null; }
         }
         @if (d.kind === 'FollowUp' && d.id) { <label class="check"><input type="checkbox" [(ngModel)]="d.isDone" name="done" /> {{ 'coachCalendar.done' | translate }}</label> }
         <div class="actions">
-          <button type="submit" class="button button-primary" [disabled]="busy()">{{ 'common.save' | translate }}</button>
-          <button type="button" class="button button-secondary" (click)="draft.set(null)">{{ 'common.cancel' | translate }}</button>
           @if (d.id) { <button type="button" class="link-button danger" (click)="remove(d)">{{ 'common.delete' | translate }}</button> }
+          <button type="button" class="button button-secondary" (click)="draft.set(null)">{{ 'common.cancel' | translate }}</button>
+          <button type="submit" class="button button-primary" [disabled]="busy()">{{ 'common.save' | translate }}</button>
         </div>
       </form>
     }
@@ -95,9 +95,10 @@ interface Draft extends CalendarEventInput { id: string | null; }
     .training h2, .editor h2 { margin: 0; font-size: 1.05rem; }
     .weekdays { display: flex; flex-wrap: wrap; gap: 12px; }
     .weekdays label, .check { display: flex; gap: 6px; align-items: center; min-height: 40px; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+    .actions .danger { margin-inline-end: auto; }
     .wide, .wide textarea { display: grid; gap: 4px; width: 100%; }
-    .filters label { display: grid; gap: 4px; max-width: 320px; }
+    .filters label { display: grid; gap: 4px; max-width: 320px; margin: 0; }
   `],
 })
 export class CoachCalendarComponent implements OnInit, OnChanges {

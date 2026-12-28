@@ -38,11 +38,10 @@ let nextId = 0;
     :host { display: block; position: relative; min-width: 0; }
     input { width: 100%; }
     ul { position: absolute; z-index: 5; inset-inline: 0; top: 100%; max-height: 260px; overflow: auto; margin: 4px 0 0; padding: 4px; list-style: none;
-      background: var(--gray-25, white); border: 1px solid var(--gray-300); border-radius: 8px; box-shadow: var(--shadow-md); }
+      background: var(--surface); border: 1px solid var(--gray-300); border-radius: 8px; box-shadow: var(--shadow-md); }
     li { padding: 9px 10px; border-radius: 6px; font-size: 14px; }
     li[role=option] { cursor: pointer; }
-    li.active, li[role=option]:hover { background: var(--brand-soft); color: var(--brand-dark); }
-    :host-context(.dark) ul { background: #1d2939; border-color: #475467; }
+    li.active, li[role=option]:hover { background: var(--brand-soft); color: var(--brand-ink); }
   `],
 })
 export class SearchSelectComponent implements ControlValueAccessor {

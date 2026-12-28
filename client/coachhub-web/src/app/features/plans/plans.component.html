@@ -28,7 +28,7 @@
     <p class="form-error">{{ error() }}</p>
   }
   <div class="table-scroll">
-    <table>
+    <table class="list-table">
       <thead>
         <tr>
           <th>{{ 'plans.plan' | translate }}</th>
@@ -53,10 +53,10 @@
                 </small>
               }
             </td>
-            <td>
+            <td [attr.data-label]="'plans.client' | translate">
               @if (p.clientName) { <span translate="no">{{ p.clientName }}</span> } @else { {{ 'plans.unassigned' | translate }} }
             </td>
-            <td>
+            <td [attr.data-label]="'plans.summary' | translate">
               @if (p.planType === 'Diet') {
                 <span class="metric">{{ 'plans.kcal' | translate: { value: (p.totalCalories | localNumber: '1.0-0') } }}</span
                 ><small>{{ 'plans.macros' | translate: { protein: (p.totalProtein | localNumber: '1.0-1'), carbs: (p.totalCarbohydrates | localNumber: '1.0-1'), fat: (p.totalFat | localNumber: '1.0-1') } }}</small>
@@ -64,7 +64,7 @@
                 <span class="metric">{{ 'plans.trainingDays' | translate: { count: p.workoutDayCount } }}</span>
               }
             </td>
-            <td>{{ p.createdAt | localDate: 'd MMM y' }}</td>
+            <td [attr.data-label]="'plans.created' | translate">{{ p.createdAt | localDate: 'd MMM y' }}</td>
             <td class="actions">
               <button class="link-button" (click)="edit(p)">{{ 'common.edit' | translate }}</button
               ><button class="link-button" (click)="copying.set(p)">{{ 'plans.copy' | translate }}</button
@@ -191,7 +191,7 @@
                 <small class="span-2">{{ 'plans.macroCalories' | translate: { value: (targetMacroCalories() | localNumber: '1.0-0') } }} {{ targetsMessage() }}</small>
               </fieldset>
             }
-            <div class="toolbar">
+            <div class="toolbar plan-notes">
               <strong>{{ 'plans.notes' | translate }}</strong
               ><button class="link-button" type="button" (click)="addNote()">{{ 'plans.addNote' | translate }}</button>
             </div>

@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { RealtimeService } from '../../core/realtime/realtime.service';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { InboxItem, InboxService, ago } from './inbox.service';
 
@@ -13,12 +14,12 @@ import { InboxItem, InboxService, ago } from './inbox.service';
 @Component({
   selector: 'app-notification-bell',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [IconComponent, TranslatePipe],
   template: `
     <div class="bell">
       <button type="button" class="icon-button" [attr.aria-label]="'notifications.unread' | translate: { count: unread() }" [attr.aria-expanded]="open()"
         (click)="toggle($event)">
-        <span aria-hidden="true">🔔</span>
+        <app-icon name="bell" />
         @if (unread() > 0) { <span class="count">{{ unread() > 99 ? '99+' : unread() }}</span> }
       </button>
       @if (open()) {
@@ -48,7 +49,7 @@ import { InboxItem, InboxService, ago } from './inbox.service';
     .bell { position: relative; }
     .icon-button { position: relative; min-width: 40px; min-height: 40px; }
     .count { position: absolute; top: 2px; inset-inline-end: 0; min-width: 18px; padding: 0 4px; border-radius: 999px;
-      background: var(--error); color: white; font-size: 0.7rem; font-weight: 700; line-height: 18px; }
+      background: var(--error); color: var(--on-error); font-size: 0.7rem; font-weight: 700; line-height: 18px; }
     .panel { position: absolute; inset-inline-end: 0; top: calc(100% + 8px); z-index: 30; width: min(360px, calc(100vw - 32px));
       max-height: 70vh; overflow: auto; padding: 0; color: var(--gray-900); }
     .panel-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--gray-200); }
@@ -58,6 +59,11 @@ import { InboxItem, InboxService, ago } from './inbox.service';
     .item.unread { background: var(--brand-soft); }
     .item span { font-size: 0.9rem; }
     .empty { padding: 16px; margin: 0; }
+    /* On a phone the panel spans the top bar, which is its nearest positioned parent there. */
+    @media (max-width: 760px) {
+      .bell { position: static; }
+      .panel { inset-inline: 12px; top: calc(100% + 4px); width: auto; }
+    }
   `],
 })
 export class NotificationBellComponent implements OnInit, OnDestroy {

@@ -7,6 +7,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { MoneyInputDirective } from '../../shared/directives/money-input.directive';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { allPages } from '../../shared/utilities/all-pages';
@@ -21,7 +22,7 @@ interface RefundDraft { invoice: Invoice; payment: Payment; max: number; amount:
 
 /** Invoices with their payments and refunds: issue, record a payment, record a refund, void (§47). */
 @Component({
-  selector: 'app-billing', standalone: true, imports: [DialogDirective, FormsModule, MoneyInputDirective, ...I18N_PIPES], templateUrl: './billing.component.html',
+  selector: 'app-billing', standalone: true, imports: [DialogDirective, FormsModule, MoneyInputDirective, StatusBadgeComponent, ...I18N_PIPES], templateUrl: './billing.component.html',
   styles: `
     .workbench { padding: 0; }
     .heading { padding: 20px 20px 0; margin: 0; }
