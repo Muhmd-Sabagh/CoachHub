@@ -71,7 +71,7 @@ import {
     .reports { display: grid; gap: 10px; }
     .reports h2, .reports h3 { margin: 0; font-size: 1.05rem; }
     .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
-    .controls label { display: grid; gap: 4px; }
+    .controls label { display: grid; gap: 4px; margin: 0; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
     .actions .button { min-height: 44px; }
     th[scope="row"] { text-align: start; }

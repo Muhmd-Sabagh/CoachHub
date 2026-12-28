@@ -144,7 +144,7 @@ import {
     .day-nav { display: flex; gap: 8px; align-items: center; }
     .segmented { display: inline-flex; border: 1px solid var(--gray-200); border-radius: 8px; overflow: hidden; }
     .segmented button { padding: 6px 12px; border: 0; background: transparent; color: inherit; }
-    .segmented button.active { background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
+    .segmented button.active { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
     .nowrap { white-space: nowrap; }
   `],
 })

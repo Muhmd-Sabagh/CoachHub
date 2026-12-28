@@ -4,23 +4,17 @@
     <h1>{{ 'dashboard.title' | translate }}<span translate="no">{{ i18n.language() === 'ar' ? '،' : ',' }} {{ auth.currentUser()?.displayName || auth.currentUser()?.email }}</span>.</h1>
     <p>{{ 'dashboard.subtitle' | translate }}</p>
   </div>
-  <div class="hero-accent" aria-hidden="true"><span>CH</span></div>
-</section>
-<section class="dashboard-grid">
-  <article class="card search-card">
-    <p class="eyebrow">{{ 'dashboard.findClient' | translate }}</p>
-    <app-search-filter [label]="'dashboard.findClient' | translate" [placeholder]="'dashboard.searchPlaceholder' | translate" (search)="findClient($event)" />
-  </article>
-  <article class="card period-card">
-    <form class="filter-row" (ngSubmit)="load()">
-      <label><span>{{ 'common.from' | translate }}</span><input type="date" name="periodFrom" [(ngModel)]="from" required /></label>
-      <label><span>{{ 'common.to' | translate }}</span><input type="date" name="periodTo" [(ngModel)]="to" required /></label>
-      <button class="button button-primary" [disabled]="loading()">{{ 'common.apply' | translate }}</button>
-    </form>
-    <p class="muted">{{ 'dashboard.revenueRule' | translate }}</p>
-  </article>
+  <app-search-filter [label]="'dashboard.findClient' | translate" [placeholder]="'dashboard.searchPlaceholder' | translate" (search)="findClient($event)" />
 </section>
 @if (error()) { <p class="form-error">{{ error() }}</p> }
+<ng-template #period>
+  <form class="filter-row period" (ngSubmit)="load()">
+    <label><span>{{ 'common.from' | translate }}</span><input type="date" name="periodFrom" [(ngModel)]="from" required /></label>
+    <label><span>{{ 'common.to' | translate }}</span><input type="date" name="periodTo" [(ngModel)]="to" required /></label>
+    <button class="button button-secondary" [disabled]="loading()">{{ 'common.apply' | translate }}</button>
+    <p class="muted">{{ 'dashboard.revenueRule' | translate }}</p>
+  </form>
+</ng-template>
 @if (loading() && !coach() && !admin()) { <p class="table-message">{{ 'common.loading' | translate }}</p> }
 @if (coach(); as c) {
   <section class="card workbench">
@@ -55,7 +49,8 @@
         </ul>
       </section>
     </div>
-    <div class="section-heading"><h3>{{ 'dashboard.revenue' | translate }}</h3><span>{{ 'common.range' | translate: { from: (c.from | localDate: 'd MMM y'), to: (c.to | localDate: 'd MMM y') } }}</span></div>
+    <div class="section-heading divided"><h3>{{ 'dashboard.revenue' | translate }}</h3><span>{{ 'common.range' | translate: { from: (c.from | localDate: 'd MMM y'), to: (c.to | localDate: 'd MMM y') } }}</span></div>
+    <ng-container [ngTemplateOutlet]="period" />
     <div class="table-scroll"><table><thead><tr><th>{{ 'dashboard.currency' | translate }}</th><th>{{ 'dashboard.settled' | translate }}</th><th>{{ 'dashboard.refunded' | translate }}</th><th>{{ 'dashboard.net' | translate }}</th></tr></thead><tbody>
       @for (r of c.revenue; track r.key) { <tr><td><strong translate="no">{{ r.currencyCode }}</strong></td><td>{{ r.settled | localNumber: '1.2-2' }}</td><td>{{ r.refunded | localNumber: '1.2-2' }}</td><td><strong>{{ r.net | localNumber: '1.2-2' }}</strong></td></tr> }
       @if (!c.revenue.length) { <tr><td colspan="4" class="table-message">{{ 'dashboard.noRevenue' | translate }}</td></tr> }
@@ -65,6 +60,7 @@
 @if (admin(); as a) {
   <section class="card workbench">
     <div class="section-heading"><div><p class="eyebrow">{{ 'dashboard.platform' | translate }}</p><h2>{{ 'dashboard.adminTitle' | translate }}</h2></div><span>{{ 'common.range' | translate: { from: (a.from | localDate: 'd MMM y'), to: (a.to | localDate: 'd MMM y') } }}</span></div>
+    <ng-container [ngTemplateOutlet]="period" />
     <div class="report-metrics">
       <article><span>{{ 'dashboard.clients' | translate }}</span><strong>{{ a.clients }}</strong><small>{{ 'dashboard.newInPeriod' | translate: { count: a.newUsers.clients } }}</small></article>
       <article><span>{{ 'dashboard.coaches' | translate }}</span><strong>{{ a.coaches }}</strong><small>{{ 'dashboard.activeNew' | translate: { active: a.activeCoaches, count: a.newUsers.coaches } }}</small></article>
@@ -107,7 +103,7 @@
   </section>
 }
 <section><div class="section-heading"><h2>{{ 'dashboard.quickActions' | translate }}</h2></div><div class="quick-actions">
-  <a routerLink="/clients" [queryParams]="{ action: 'new' }"><span class="action-icon" aria-hidden="true">+</span><strong>{{ 'dashboard.addClient' | translate }}</strong><span class="arrow">{{ 'common.go' | translate }}</span></a>
-  <a routerLink="/assessments"><span class="action-icon" aria-hidden="true">AS</span><strong>{{ 'dashboard.reviewAssessments' | translate }}</strong><span class="arrow">{{ 'common.go' | translate }}</span></a>
-  <a routerLink="/plans"><span class="action-icon" aria-hidden="true">PL</span><strong>{{ 'dashboard.buildPlan' | translate }}</strong><span class="arrow">{{ 'common.go' | translate }}</span></a>
+  <a routerLink="/clients" [queryParams]="{ action: 'new' }"><span class="action-icon"><app-icon name="plus" /></span><strong>{{ 'dashboard.addClient' | translate }}</strong><span class="arrow">{{ 'common.go' | translate }}</span></a>
+  <a routerLink="/assessments"><span class="action-icon"><app-icon name="form" /></span><strong>{{ 'dashboard.reviewAssessments' | translate }}</strong><span class="arrow">{{ 'common.go' | translate }}</span></a>
+  <a routerLink="/plans"><span class="action-icon"><app-icon name="plan" /></span><strong>{{ 'dashboard.buildPlan' | translate }}</strong><span class="arrow">{{ 'common.go' | translate }}</span></a>
 </div></section>

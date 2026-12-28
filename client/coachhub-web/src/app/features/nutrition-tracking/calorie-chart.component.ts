@@ -45,7 +45,7 @@ export class CalorieChartComponent implements AfterViewInit, OnChanges, OnDestro
     const style = getComputedStyle(document.documentElement);
     const token = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
     const dark = document.documentElement.classList.contains('dark');
-    const ink = token(dark ? '--gray-400' : '--gray-500', '#667085');
+    const ink = token('--gray-500', '#667085');
     const kcal = this.i18n.translate('coachNutrition.kcal');
     const options: ApexOptions = {
       chart: { type: 'line', height: 280, toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'inherit', foreColor: ink,
@@ -55,14 +55,14 @@ export class CalorieChartComponent implements AfterViewInit, OnChanges, OnDestro
         { name: this.i18n.translate('coachNutrition.eaten'), type: 'column', data: this.rows.map(x => (x.entryCount ? Math.round(x.consumed.calories) : null)) },
         { name: this.i18n.translate('chart.target'), type: 'line', data: this.rows.map(x => (x.target ? Math.round(x.target.calories) : null)) },
       ],
-      colors: [token('--brand', '#465fff'), token(dark ? '--gray-300' : '--gray-700', '#344054')],
+      colors: [token('--brand', '#465fff'), token('--gray-700', '#344054')],
       stroke: { width: [0, 2], dashArray: [0, 6], curve: 'straight' },
       plotOptions: { bar: { columnWidth: '55%', borderRadius: 4, borderRadiusApplication: 'end' } },
       markers: { size: 0, hover: { size: 5 } },
       dataLabels: { enabled: false },
       xaxis: { categories: this.rows.map(x => x.date.slice(5)), tickAmount: Math.min(this.rows.length, 10), axisBorder: { show: false }, axisTicks: { show: false } },
       yaxis: { min: 0, labels: { formatter: (value: number) => `${Math.round(value)}` }, title: { text: kcal } },
-      grid: { borderColor: token(dark ? '--gray-700' : '--gray-200', '#e4e7ec'), strokeDashArray: 3 },
+      grid: { borderColor: token('--gray-200', '#e4e7ec'), strokeDashArray: 3 },
       legend: { position: 'top', horizontalAlign: 'left' },
       tooltip: { shared: true, intersect: false, y: { formatter: (value: number | null) => (value === null || value === undefined ? '–' : `${value} ${kcal}`) } },
       noData: { text: this.i18n.translate('chart.nothingRecorded') },

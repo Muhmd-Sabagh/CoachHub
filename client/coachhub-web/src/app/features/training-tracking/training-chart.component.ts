@@ -45,7 +45,7 @@ export class TrainingChartComponent implements AfterViewInit, OnChanges, OnDestr
     const style = getComputedStyle(document.documentElement);
     const token = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
     const dark = document.documentElement.classList.contains('dark');
-    const ink = token(dark ? '--gray-400' : '--gray-500', '#667085');
+    const ink = token('--gray-500', '#667085');
     const unit = this.unit;
     const format = (value: number) => `${Math.round(value * 10) / 10}`;
     // An axis without a title keeps an empty one: the chart library reads its text and fails on undefined.
@@ -61,7 +61,7 @@ export class TrainingChartComponent implements AfterViewInit, OnChanges, OnDestr
         labels: this.horizontal ? { formatter: (value: string) => format(Number(value)) } : {},
         title: this.horizontal ? { text: unit } : {} },
       yaxis: { min: 0, labels: this.horizontal ? {} : { formatter: format }, title: this.horizontal ? {} : { text: unit } },
-      grid: { borderColor: token(dark ? '--gray-700' : '--gray-200', '#e4e7ec'), strokeDashArray: 3 },
+      grid: { borderColor: token('--gray-200', '#e4e7ec'), strokeDashArray: 3 },
       legend: { show: false },
       tooltip: { y: { formatter: (value: number) => `${format(value)} ${unit}` } },
       noData: { text: this.i18n.translate('coachTraining.noTraining') },

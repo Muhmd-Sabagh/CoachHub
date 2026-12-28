@@ -1,10 +1,10 @@
-<a class="link-button" routerLink="/clients">{{ 'profile.back' | translate }}</a>
+<a class="link-button back-link" routerLink="/clients">{{ 'profile.back' | translate }}</a>
 <section class="dashboard-hero">
   <div>
     <p class="eyebrow">{{ 'profile.eyebrow' | translate }}</p>
     @if (detail()?.client?.name; as name) { <h1 translate="no">{{ name }}</h1> } @else { <h1>{{ 'profile.client' | translate }}</h1> }
     @if (detail(); as d) {
-      <p><span class="status-badge" [class.success]="d.client.status === 'OnTrack'">{{ d.client.status | enumLabel: 'clientStatus' }}</span>
+      <p><app-status-badge [value]="d.client.status" enumName="clientStatus" />
         @if (d.client.statusOverride) { <small class="muted">{{ 'profile.setByHand' | translate }}@if (d.client.statusOverrideUntil) {{{ 'profile.until' | translate: { date: (d.client.statusOverrideUntil | localDate: 'd MMM y') } }}}</small> }
         @if (profile()?.age) { · {{ 'profile.age' | translate: { age: profile()?.age } }} }</p>
     }
@@ -28,7 +28,7 @@
         <div class="section-heading"><h2>{{ 'profile.contact' | translate }}</h2></div>
         <div class="detail-grid">
           <div><span>{{ 'profile.email' | translate }}</span><strong translate="no">{{ d.client.email || '—' }}</strong></div>
-          <div><span>{{ 'profile.phone' | translate }}</span><strong translate="no">{{ d.client.phone || '—' }}</strong></div>
+          <div><span>{{ 'profile.phone' | translate }}</span><strong class="ltr" translate="no">{{ d.client.phone || '—' }}</strong></div>
           <div><span>{{ 'profile.joined' | translate }}</span><strong>{{ d.client.joinDate | localDate: 'd MMM y' }}</strong></div>
           <div><span>{{ 'profile.subscription' | translate }}</span><strong>{{ d.client.subscriptionStatus | enumLabel: 'subscriptionStatus' }}</strong></div>
         </div>
@@ -74,13 +74,13 @@
           <label><span>{{ 'profile.steps' | translate }}</span><input type="number" name="steps" [(ngModel)]="f.averageDailySteps" min="0" max="100000" step="500" /></label>
           <label><span>{{ 'profile.location' | translate }}</span><select name="location" [(ngModel)]="f.trainingLocation"><option [ngValue]="null">—</option>@for (l of locations; track l) { <option [value]="l">{{ l | enumLabel: 'trainingLocation' }}</option> }</select></label>
           <label class="span-2"><span>{{ 'profile.trainingPrefs' | translate }}</span><textarea name="trainingPrefs" rows="2" [(ngModel)]="f.trainingPreferences" maxlength="2000"></textarea></label>
-          <fieldset class="span-2"><legend>{{ 'profile.equipment' | translate }}</legend>
+          <fieldset class="field-group span-2"><legend>{{ 'profile.equipment' | translate }}</legend>
             <div class="choice-grid">@for (item of equipment(); track item.id) {
               <label class="checkbox-row"><input type="checkbox" [checked]="chosenEquipment().has(item.id)" (change)="toggleEquipment(item.id, $any($event.target).checked)" /> <span translate="no"><bdi>{{ refName(item) }}</bdi></span></label>
             } @empty { <span class="muted">{{ 'profile.noEquipment' | translate }}</span> }</div>
           </fieldset>
           <label class="span-2"><span>{{ 'profile.foodPrefs' | translate }}</span><textarea name="foodPrefs" rows="2" [(ngModel)]="f.foodPreferences" maxlength="2000"></textarea></label>
-          <fieldset class="span-2"><legend>{{ 'profile.foods' | translate }}</legend>
+          <fieldset class="field-group span-2"><legend>{{ 'profile.foods' | translate }}</legend>
             <div class="filter-row"><input name="foodSearch" [(ngModel)]="foodSearch" [placeholder]="'profile.searchFoods' | translate" [attr.aria-label]="'profile.searchFoods' | translate" (keydown.enter)="$event.preventDefault(); searchFoods()" />
               <button class="button button-secondary" type="button" (click)="searchFoods()">{{ 'common.search' | translate }}</button></div>
             @for (food of foodResults(); track food.id) {
@@ -93,7 +93,7 @@
             <label><span>{{ 'profile.otherPreferred' | translate }}</span><input name="preferredNote" [(ngModel)]="f.preferredFoodsNote" maxlength="2000" /></label>
             <label><span>{{ 'profile.otherDisliked' | translate }}</span><input name="dislikedNote" [(ngModel)]="f.dislikedFoodsNote" maxlength="2000" /></label>
           </fieldset>
-          <fieldset class="span-2"><legend>{{ 'profile.restrictions' | translate }}</legend>
+          <fieldset class="field-group span-2"><legend>{{ 'profile.restrictions' | translate }}</legend>
             <div class="choice-grid">@for (r of restrictions; track r) {
               <label class="checkbox-row"><input type="checkbox" [checked]="f.dietaryRestrictions.includes(r)" (change)="toggleRestriction(r, $any($event.target).checked)" /> {{ r | enumLabel: 'dietaryRestriction' }}</label>
             }</div>
@@ -103,7 +103,7 @@
           <label><span>{{ 'profile.bedtime' | translate }}</span><input type="time" name="bedtime" [(ngModel)]="f.bedtime" /></label>
           <label><span>{{ 'profile.wake' | translate }}</span><input type="time" name="wake" [(ngModel)]="f.wakeTime" /></label>
           <label class="span-2"><span>{{ 'profile.lifestyle' | translate }}</span><textarea name="lifestyle" rows="3" [(ngModel)]="f.lifestyleNotes" maxlength="2000"></textarea></label>
-          <fieldset class="span-2">
+          <fieldset class="field-group span-2">
             <legend>{{ 'profile.macros' | translate }}</legend>
             <label><span>{{ 'profile.mode' | translate }}</span><select name="macroMode" [(ngModel)]="macroMode">
               <option value="">{{ 'profile.modeDefault' | translate }}</option>
@@ -145,8 +145,8 @@
   }
   @case ('checkins') {
     <app-check-ins [clientId]="id()" />
-    <section class="card workbench">
-      <div class="section-heading"><h2>{{ 'profile.submissions' | translate }}</h2><a routerLink="/assessments">{{ 'profile.reviewAssessments' | translate }}</a></div>
+    <section class="card workbench stacked-card">
+      <div class="section-heading"><h2>{{ 'profile.submissions' | translate }}</h2><a class="link-button" routerLink="/assessments">{{ 'profile.reviewAssessments' | translate }}</a></div>
       <ul class="session-list">
         @for (item of submissions(); track item.id) {
           <li><div><strong translate="no">{{ item.formName }}</strong><small class="muted">{{ item.submittedAt | localDate: 'd MMM y, HH:mm' }} · {{ 'profile.answers' | translate: { count: item.answerCount } }}</small></div></li>

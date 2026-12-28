@@ -24,8 +24,8 @@ import { ChatThreadComponent } from './chat-thread.component';
       <section class="card workbench list">
         <form class="filters" (ngSubmit)="load()">
           <input [(ngModel)]="searchTerm" name="search" [placeholder]="'messages.clientName' | translate" [attr.aria-label]="'messages.searchClients' | translate" />
-          <label class="check"><input type="checkbox" [(ngModel)]="unreadOnly" name="unread" (change)="load()" /> {{ 'messages.unread' | translate }}</label>
           <button type="submit" class="button button-secondary">{{ 'common.search' | translate }}</button>
+          <label class="check"><input type="checkbox" [(ngModel)]="unreadOnly" name="unread" (change)="load()" /> {{ 'messages.unread' | translate }}</label>
         </form>
         <ul>
           @for (c of conversations(); track c.conversationId) {
@@ -43,7 +43,7 @@ import { ChatThreadComponent } from './chat-thread.component';
       <div class="conversation">
         @if (selected(); as clientId) {
           <div class="line"><button type="button" class="link-button back" (click)="select(null)">{{ 'messages.all' | translate }}</button>
-            <a [routerLink]="['/clients', clientId]">{{ 'messages.openProfile' | translate }}</a></div>
+            <a class="link-button" [routerLink]="['/clients', clientId]">{{ 'messages.openProfile' | translate }}</a></div>
           <app-chat-thread [clientId]="clientId" />
         } @else { <p class="muted placeholder">{{ 'messages.choose' | translate }}</p> }
       </div>
@@ -54,13 +54,13 @@ import { ChatThreadComponent } from './chat-thread.component';
     .list { padding: 12px; }
     .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
     .filters input:not([type]) { flex: 1; min-width: 120px; }
-    .check { display: flex; gap: 4px; align-items: center; }
+    .check { display: flex; flex-basis: 100%; gap: 8px; align-items: center; margin: 0; }
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
     .row { display: grid; gap: 2px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: start; cursor: pointer; }
     .row.active, .row:hover { background: var(--gray-100); }
     .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .badge { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--brand); color: white; font-size: 0.75rem; text-align: center; }
+    .badge { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--brand); color: var(--on-brand); font-size: 0.75rem; text-align: center; }
     .empty, .placeholder { padding: 12px; }
     .back { display: none; }
     @media (max-width: 760px) {

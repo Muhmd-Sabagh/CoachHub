@@ -13,7 +13,7 @@
     </div>
     <button type="button" class="button button-primary" (click)="startInvoice()">{{ 'billing.issue' | translate }}</button>
   </div>
-  <div class="table-scroll"><table>
+  <div class="table-scroll"><table class="list-table">
     <thead><tr>
       <th>{{ 'billing.number' | translate }}</th><th>{{ 'common.client' | translate }}</th><th>{{ 'common.status' | translate }}</th>
       <th>{{ 'billing.due' | translate }}</th><th>{{ 'billing.total' | translate }}</th><th>{{ 'billing.balance' | translate }}</th>
@@ -23,11 +23,11 @@
       @for (item of invoices(); track item.id) {
         <tr>
           <td><strong translate="no">{{ item.number }}</strong><small>{{ item.issuedAt | localDate: 'd MMM y' }}</small>@if (item.billedPeriod !== null) { <small class="block muted">{{ periodName(item.billedPeriod) }}</small> }</td>
-          <td>@if (clientName(item.clientId); as name) { <span translate="no">{{ name }}</span> } @else if (clients().length) { <span class="muted">{{ 'billing.formerClient' | translate }}</span> }</td>
-          <td><span class="status-badge" [class.success]="item.status === 'Paid'" [class.neutral]="item.status !== 'Paid'">{{ item.status | enumLabel: 'invoiceStatus' }}</span></td>
-          <td>{{ item.dueAt ? (item.dueAt | localDate: 'd MMM y') : '—' }}</td>
-          <td class="amount">{{ item.total | localNumber: '1.2-2' }} <span translate="no">{{ currencyCode(item.currencyId) }}</span></td>
-          <td class="amount">@if (isOpen(item)) { {{ item.balance | localNumber: '1.2-2' }} <span translate="no">{{ currencyCode(item.currencyId) }}</span> } @else { — }</td>
+          <td [attr.data-label]="'common.client' | translate">@if (clientName(item.clientId); as name) { <span translate="no">{{ name }}</span> } @else if (clients().length) { <span class="muted">{{ 'billing.formerClient' | translate }}</span> }</td>
+          <td [attr.data-label]="'common.status' | translate"><app-status-badge [value]="item.status" enumName="invoiceStatus" /></td>
+          <td [attr.data-label]="'billing.due' | translate">{{ item.dueAt ? (item.dueAt | localDate: 'd MMM y') : '—' }}</td>
+          <td class="amount" [attr.data-label]="'billing.total' | translate"><span>{{ item.total | localNumber: '1.2-2' }} <span translate="no">{{ currencyCode(item.currencyId) }}</span></span></td>
+          <td class="amount" [attr.data-label]="'billing.balance' | translate">@if (isOpen(item)) { <span>{{ item.balance | localNumber: '1.2-2' }} <span translate="no">{{ currencyCode(item.currencyId) }}</span></span> } @else { — }</td>
           <td><div class="actions">
             @if (canPay(item)) { <button type="button" class="link-button" (click)="startPayment(item)">{{ 'billing.recordPayment' | translate }}</button> }
             @if (item.payments.length) { <button type="button" class="link-button" [attr.aria-expanded]="expandedId() === item.id" (click)="toggle(item)">{{ 'billing.payments' | translate: { count: item.payments.length } }}</button> }

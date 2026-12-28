@@ -4,7 +4,7 @@ import { defineTranslations } from '../define';
 export const billing = defineTranslations({
   en: {
     'billing.title': 'Invoices',
-    'billing.count': 'invoices: {count}',
+    'billing.count': 'Invoices: {count}',
     'billing.issue': 'Issue invoice',
     'billing.number': 'Number',
     'billing.due': 'Due',

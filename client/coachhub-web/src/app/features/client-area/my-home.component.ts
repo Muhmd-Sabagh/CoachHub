@@ -15,18 +15,18 @@ import { MyTodayComponent } from './my-today.component';
   standalone: true,
   imports: [RouterLink, MyTodayComponent, ...I18N_PIPES],
   template: `
-    <app-my-today (accessLoaded)="access.set($event)" />
     <section class="dashboard-hero">
       <div>
         <p class="eyebrow" translate="no">{{ branding.brand().brandName }}</p>
         <h1>{{ 'client.home.welcome' | translate }} <span translate="no">{{ home()?.client?.client?.name || auth.currentUser()?.displayName }}</span></h1>
         @if (branding.brand().dashboardWelcome; as welcome) { <p translate="no">{{ welcome }}</p> } @else { <p>{{ 'client.home.intro' | translate }}</p> }
       </div>
-      <div class="hero-actions"><a class="button button-primary" routerLink="/app/forms">{{ 'client.home.myForms' | translate }}</a> <a class="button button-secondary" routerLink="/app/calendar">{{ 'client.home.myCalendar' | translate }}</a></div>
     </section>
+    <app-my-today (accessLoaded)="access.set($event)" />
     @if (loading()) { <p class="table-message">{{ 'client.home.loading' | translate }}</p> }
     @if (error()) { <p class="form-error">{{ error() }}</p> }
     @if (home(); as h) {
+      <div class="hero-actions shortcuts"><a class="button button-secondary" routerLink="/app/forms">{{ 'client.home.myForms' | translate }}</a> <a class="button button-secondary" routerLink="/app/calendar">{{ 'client.home.myCalendar' | translate }}</a></div>
       <section class="report-metrics">
         <article><span>{{ 'client.home.subscription' | translate }}</span><strong>{{ h.client.client.subscriptionStatus | enumLabel: 'subscriptionStatus' }}</strong>
           @if (h.client.client.subscriptionEndsOn; as end) { <small [class.near]="h.client.client.endsSoon">{{ (h.client.client.subscriptionStatus === 'Expired' ? 'client.home.endedOn' : h.client.client.endsSoon ? 'client.home.endsSoon' : 'client.home.endsOn') | translate: { date: (end | localDate: 'd MMM y') } }}</small> }</article>
@@ -51,7 +51,9 @@ import { MyTodayComponent } from './my-today.component';
       </section>
     }
   `,
-  styles: [`.plan { display: grid; gap: 4px; justify-items: start; }
+  styles: [`.shortcuts { margin: 16px 0; }
+    .shortcuts .button { flex: 1; }
+    .plan { display: grid; gap: 4px; justify-items: start; }
     .near { color: var(--error); font-weight: 600; }`],
 })
 export class MyHomeComponent implements OnInit {

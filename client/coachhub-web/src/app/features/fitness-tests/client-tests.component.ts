@@ -109,7 +109,7 @@ interface ResultDraft { testDefinitionId: string; date: string; value: number | 
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
     .stats div { display: grid; gap: 2px; }
     .badge { padding: 2px 8px; border-radius: 999px; background: var(--gray-100); color: var(--gray-700); font-size: 0.75rem; font-weight: 600; }
-    .badge.ok { background: var(--brand-soft); color: var(--brand-dark); }
+    .badge.ok { background: var(--brand-soft); color: var(--brand-ink); }
   `],
 })
 export class ClientTestsComponent implements OnChanges {

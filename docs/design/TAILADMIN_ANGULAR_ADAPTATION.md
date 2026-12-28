@@ -36,6 +36,8 @@ TailAdmin is MIT licensed. CoachHub will reproduce the visual language and inter
 
 The complete brand, gray, success, warning, error, orange, light-blue, purple, and pink scales should be represented as Angular CSS custom properties. Feature code must consume semantic tokens rather than repeat literal colors.
 
+The current tokens, including the dark theme's, are in `client/coachhub-web/src/styles.css`; `docs/product/phases/UI_REVIEW.md` says how to use them.
+
 ### Shape and depth
 
 - Controls and navigation items: 8px border radius.

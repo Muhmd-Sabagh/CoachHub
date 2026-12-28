@@ -21,7 +21,7 @@ export const plans = defineTranslations({
     'plans.unassigned': 'Unassigned',
     'plans.kcal': '{value} kcal',
     'plans.macros': 'P {protein} · C {carbs} · F {fat}',
-    'plans.trainingDays': 'training days: {count}',
+    'plans.trainingDays': 'Training days: {count}',
     'plans.copy': 'Copy',
     'plans.assign': 'Assign',
     'plans.previewEn': 'Preview EN',

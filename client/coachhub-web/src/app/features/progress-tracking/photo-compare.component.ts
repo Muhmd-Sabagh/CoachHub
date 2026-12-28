@@ -65,7 +65,7 @@ import { PhotoPose, ProgressPhoto, ProgressTrackingService, beforeAfter, photoPo
     .compare-controls label { display: grid; gap: 4px; }
     .segmented { display: inline-flex; border: 1px solid var(--gray-200); border-radius: 8px; overflow: hidden; }
     .segmented button { padding: 6px 12px; border: 0; background: transparent; color: inherit; min-height: 40px; }
-    .segmented button.active { background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
+    .segmented button.active { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
     .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     figure { margin: 0; display: grid; gap: 4px; }
     img { width: 100%; border-radius: 10px; object-fit: cover; aspect-ratio: 3 / 4; background: var(--gray-100); }

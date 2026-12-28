@@ -214,10 +214,10 @@ import {
     .option-note { margin: 0; font-size: 0.85rem; }
     .option-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .option-chips button { min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--gray-300); background: transparent; color: inherit; }
-    .option-chips button.active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
+    .option-chips button.active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
     .food-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .food-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 40px; }
-    .food-line > span { flex: 1 1 140px; }
+    .food-line > span { flex: 1 1 100px; }
     .alternatives { list-style: none; margin: 8px 0 0; padding: 8px; display: grid; gap: 8px; border-radius: 10px; background: var(--gray-50); }
     .alternatives li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .alternatives li > span { flex: 1 1 120px; }

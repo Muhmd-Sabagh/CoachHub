@@ -228,7 +228,7 @@ type Section = 'overview' | 'body' | 'photos' | 'lifestyle';
   styles: [`
     .sections { display: flex; margin: 0 0 12px; overflow-x: auto; border: 1px solid var(--gray-200); border-radius: 8px; }
     .sections button { flex: 1 0 auto; min-height: 44px; padding: 6px 12px; border: 0; background: transparent; color: inherit; }
-    .sections button.active { background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
+    .sections button.active { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
     .card.workbench { margin-bottom: 12px; }
     .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
     @media (min-width: 640px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

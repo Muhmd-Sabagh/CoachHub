@@ -66,7 +66,7 @@ import { CheckInSchedule, CheckInsService, MyCheckIns, cadenceText } from './che
     .due { display: grid; gap: 4px; justify-items: end; }
     .due .button { min-height: 44px; }
     .badge { padding: 2px 8px; border-radius: 999px; background: var(--gray-100); color: var(--gray-700); font-size: 0.75rem; font-weight: 600; }
-    .badge.ok { background: var(--brand-soft); color: var(--brand-dark); }
+    .badge.ok { background: var(--brand-soft); color: var(--brand-ink); }
     .badge.alert { background: var(--gray-100); color: var(--error); }
     .resubmit { display: grid; gap: 8px; margin-bottom: 12px; border-color: var(--brand); }
     .resubmit p, .reply { margin: 0; }

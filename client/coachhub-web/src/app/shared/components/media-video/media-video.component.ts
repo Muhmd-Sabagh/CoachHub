@@ -23,7 +23,7 @@ import { apiErrorMessage } from '../../services/api-error';
   `,
   styles: [`
     :host { display: inline-grid; gap: 4px; max-width: 100%; }
-    .media-video { width: 100%; max-width: 480px; max-height: 320px; border-radius: 8px; background: var(--gray-900); }
+    .media-video { width: 100%; max-width: 480px; max-height: 320px; border-radius: 8px; background: #000; }
   `],
 })
 export class MediaVideoComponent implements OnDestroy {

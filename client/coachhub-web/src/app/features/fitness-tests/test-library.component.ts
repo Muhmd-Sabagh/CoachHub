@@ -110,10 +110,10 @@ const blank = (): TestDefinitionInput => ({
     .wide, .wide textarea { display: grid; gap: 4px; width: 100%; }
     .check { display: flex; gap: 8px; align-items: center; }
     .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
-    .filters label { display: grid; gap: 4px; }
+    .filters label { display: grid; gap: 4px; margin: 0; }
     .video-field { display: grid; gap: 8px; }
     .block { display: block; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    div.actions { display: flex; gap: 8px; flex-wrap: wrap; }
     tr.inactive td { opacity: 0.6; }
   `],
 })
