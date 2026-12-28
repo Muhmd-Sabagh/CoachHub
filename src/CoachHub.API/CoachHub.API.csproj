@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Local secrets, read in Development only: `dotnet user-secrets`, or Manage User Secrets in Visual Studio. -->
+    <UserSecretsId>coachhub-api</UserSecretsId>
     <!-- One instance on a small host: the server collector keeps a heap per core and would use up its memory. -->
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <!-- Development only: the "http" and "https" launch profiles also start the web app and send the browser to it. -->
