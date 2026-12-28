@@ -20,7 +20,7 @@ export const checkIns = defineTranslations({
     'checkIns.weeks': { one: 'week', other: '{count} weeks' },
     'checkIns.dueOn': 'Due on',
     'checkIns.starting': 'Starting',
-    'checkIns.noForms': 'Create and publish a form of type Check-in in Assessments first.',
+    'checkIns.noForms': 'Create and publish a form of type Check-in on the Forms page first.',
     'checkIns.saveSchedule': 'Save schedule',
     'checkIns.stop': 'Stop check-ins',
     'checkIns.filters': 'Filter check-ins',
@@ -67,6 +67,7 @@ export const checkIns = defineTranslations({
     'checkIns.requestChanges': 'Request changes',
     'checkIns.notes': 'Private notes (only you see these)',
     'checkIns.saveNotes': 'Save notes',
+    'checkIns.notesSaved': 'Notes saved.',
   },
   ar: {
     'checkIns.eyebrow': 'التدريب',
@@ -86,7 +87,7 @@ export const checkIns = defineTranslations({
     'checkIns.weeks': { one: 'أسبوع', two: 'أسبوعين', few: '{count} أسابيع', other: '{count} أسبوعًا' },
     'checkIns.dueOn': 'الموعد يوم',
     'checkIns.starting': 'البداية',
-    'checkIns.noForms': 'أنشئ نموذجًا من نوع متابعة وانشره في التقييمات أولًا.',
+    'checkIns.noForms': 'أنشئ نموذجًا من نوع متابعة وانشره في صفحة النماذج أولًا.',
     'checkIns.saveSchedule': 'حفظ الجدول',
     'checkIns.stop': 'إيقاف المتابعات',
     'checkIns.filters': 'تصفية المتابعات',
@@ -133,5 +134,6 @@ export const checkIns = defineTranslations({
     'checkIns.requestChanges': 'طلب تعديلات',
     'checkIns.notes': 'ملاحظات خاصة (تراها أنت فقط)',
     'checkIns.saveNotes': 'حفظ الملاحظات',
+    'checkIns.notesSaved': 'تم حفظ الملاحظات.',
   },
 });

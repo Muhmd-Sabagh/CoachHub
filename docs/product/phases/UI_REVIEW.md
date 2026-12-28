@@ -40,6 +40,16 @@
 - Date fields follow the browser's own language, so they can show mm/dd/yyyy on an Arabic page.
 - A real phone was not used; phone sizes were emulated in Chromium.
 
+## Follow-up: browser test on the owner's computer (2026-12-29)
+
+- Leaving a half-filled form asks first (`unsentAnswersGuard`), and a refused answer is shown at its question. The API must keep the question ID as the error key.
+- An open dialog shows its own errors only: `styles.css` hides the page's error and success messages behind it, and closing a dialog clears its error.
+- Dates offered as a default use the reader's own day (`isoDate`), never `toISOString()`.
+- A chart without values shows a sentence, not an empty axis.
+- "Goal" percentages say what they are: the share of days on target.
+- Saving private notes confirms, and keeps a message that is being written.
+- Recent activity names a client once; prices always show two decimals; a list nobody can add to says who can.
+
 ## Verification
 
 - Unit tests (new: theme contrast, status tones, menu per role), production build, dead-code check and translation check.

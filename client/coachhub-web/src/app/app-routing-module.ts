@@ -1,6 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { roleGuard } from './core/auth/auth.guard';
+import { roleGuard, unsentAnswersGuard } from './core/auth/auth.guard';
 import { ShellComponent } from './core/layout/shell.component';
 import { AssessmentsComponent } from './features/assessments/assessments.component';
 import { LoginComponent } from './features/auth/login/login.component';
@@ -29,7 +29,7 @@ const routes: Routes = [
       { path: 'files', loadComponent: () => import('./features/client-files/client-files.component').then(m => m.ClientFilesComponent) },
       { path: 'tests', loadComponent: () => import('./features/fitness-tests/my-tests.component').then(m => m.MyTestsComponent) },
       { path: 'forms', loadComponent: () => import('./features/client-area/my-forms.component').then(m => m.MyFormsComponent) },
-      { path: 'forms/:id', loadComponent: () => import('./features/client-area/my-form.component').then(m => m.MyFormComponent) },
+      { path: 'forms/:id', canDeactivate: [unsentAnswersGuard], loadComponent: () => import('./features/client-area/my-form.component').then(m => m.MyFormComponent) },
       { path: 'account', loadComponent: () => import('./features/account/account.component').then(m => m.AccountComponent) },
     ],
   },

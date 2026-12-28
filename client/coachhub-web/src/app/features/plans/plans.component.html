@@ -108,7 +108,7 @@
           @if (editingId()) {
             <button class="button button-secondary" type="button" (click)="openHistory()">{{ 'plans.history' | translate }}</button>
           }
-          <button class="icon-button" type="button" (click)="editorOpen.set(false)" [attr.aria-label]="'common.close' | translate">×</button>
+          <button class="icon-button" type="button" (click)="editorOpen.set(false); error.set('')" [attr.aria-label]="'common.close' | translate">×</button>
         </div>
       </header>
       @if (readOnly && version(); as v) {
@@ -433,7 +433,7 @@
         <!-- Again beside the buttons: the message at the top is out of sight in a long plan. -->
         @if (error()) { <p class="form-error">{{ error() }}</p> }
         <footer class="modal-actions">
-          <button class="button button-secondary" type="button" (click)="editorOpen.set(false)">{{ 'common.cancel' | translate }}</button>
+          <button class="button button-secondary" type="button" (click)="editorOpen.set(false); error.set('')">{{ 'common.cancel' | translate }}</button>
           @if (readOnly) {
             <button class="button button-secondary" type="button" (click)="backToCurrent()">{{ 'plans.backToCurrent' | translate }}</button
             ><button class="button button-primary" type="button" [disabled]="saving()" (click)="restoreAsNewVersion()">
@@ -518,7 +518,7 @@
     <section class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="'plans.assignClient' | translate">
       <header>
         <div><h2>{{ 'plans.assignClient' | translate }}</h2><p class="muted" translate="no"><bdi>{{ p | localName }}</bdi></p></div>
-        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="assigning.set(null)">×</button>
+        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="assigning.set(null); error.set('')">×</button>
       </header>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <form class="form-grid" (ngSubmit)="assign(p)">
@@ -527,7 +527,7 @@
           @for (c of clients(); track c.id) { <option [value]="c.id" translate="no">{{ c.name }}{{ c.email ? ' · ' + c.email : '' }}</option> }
         </select></label>
         <footer class="modal-actions span-2">
-          <button class="button button-secondary" type="button" (click)="assigning.set(null)">{{ 'common.cancel' | translate }}</button>
+          <button class="button button-secondary" type="button" (click)="assigning.set(null); error.set('')">{{ 'common.cancel' | translate }}</button>
           <button class="button button-primary" [disabled]="saving()">{{ 'plans.assign' | translate }}</button>
         </footer>
       </form>

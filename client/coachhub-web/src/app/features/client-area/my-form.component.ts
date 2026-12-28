@@ -1,6 +1,7 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, HostListener, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
@@ -24,7 +25,7 @@ import { FormQuestion, MyFormsService, PublishedForm, UploadedMedia, hasAnswer }
       <section class="dashboard-hero"><div><p class="eyebrow">{{ 'form.answered' | translate: { percent: progress() } }}</p><h1 translate="no"><bdi>{{ f.name }}</bdi></h1></div></section>
       <form class="question-list" (ngSubmit)="submit()">
         @for (question of ordered(); track question.id) {
-          <fieldset class="card workbench" [id]="'question-' + question.id" [class.invalid]="touched.has(question.id) && invalid(question)">
+          <fieldset class="card workbench" [id]="'question-' + question.id" [class.invalid]="!!answerErrors()[question.id] || (touched.has(question.id) && invalid(question))">
             <legend><strong translate="no"><bdi>{{ question.text }}</bdi></strong>@if (question.isRequired) { <span [attr.aria-label]="'form.required' | translate"> *</span> }</legend>
             @switch (question.questionType) {
               @case ('ShortText') { <input [name]="question.id" [attr.aria-label]="question.text" [attr.aria-required]="question.isRequired" [(ngModel)]="answers[question.id]" maxlength="1000" (blur)="touch(question.id)" /> }
@@ -56,6 +57,7 @@ import { FormQuestion, MyFormsService, PublishedForm, UploadedMedia, hasAnswer }
               }
             }
             @if (touched.has(question.id) && invalid(question)) { <small class="form-error">{{ 'form.answerRequired' | translate }}</small> }
+            @if (answerErrors()[question.id]; as message) { <small class="form-error" role="alert">{{ message }}</small> }
           </fieldset>
         }
         <button class="button button-primary button-block" type="submit" [disabled]="saving()">{{ (saving() ? 'form.sending' : 'form.send') | translate }}</button>
@@ -66,6 +68,7 @@ import { FormQuestion, MyFormsService, PublishedForm, UploadedMedia, hasAnswer }
     fieldset { border: 1px solid var(--gray-200); margin: 0; }
     fieldset.invalid { border-color: var(--error); }
     legend { padding: 0 4px; }
+    small.form-error { display: block; margin-top: 8px; }
     .choice-list, .choice-row { display: grid; gap: 8px; }
     .choice-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .choice-list label, .choice-row label { display: flex; align-items: center; gap: 8px; min-height: 44px; }`],
@@ -77,6 +80,8 @@ export class MyFormComponent implements OnInit {
   readonly uploading = signal<Record<string, boolean>>({});
   /** Why a question's file wasn't uploaded, shown at that question: the top of a long form is off the screen. */
   readonly uploadErrors = signal<Record<string, string>>({});
+  /** Why the server refused an answer, shown at that question. */
+  readonly answerErrors = signal<Record<string, string>>({});
   touched = new Set<string>();
   readonly saving = signal(false);
   readonly done = signal(false);
@@ -87,6 +92,14 @@ export class MyFormComponent implements OnInit {
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     this.api.get(id).subscribe({ next: form => (this.form.set(form)), error: e => (this.error.set(apiErrorMessage(e))) });
+  }
+
+  /** Asks before answers that were not sent are lost: leaving the page, or closing the tab. */
+  canLeave(): boolean { return !this.unsent() || confirm(this.i18n.translate('form.confirmLeave')); }
+  @HostListener('window:beforeunload', ['$event'])
+  warnBeforeClosing(event: BeforeUnloadEvent): void { if (this.unsent()) event.preventDefault(); }
+  private unsent(): boolean {
+    return !this.done() && !!this.form()?.questions.some(q => hasAnswer(q, this.answers[q.id], this.media()[q.id]?.id));
   }
 
   /** Questions in section order, then question order. */
@@ -135,9 +148,10 @@ export class MyFormComponent implements OnInit {
     const form = this.form();
     if (!form) return;
     form.questions.forEach(question => this.touch(question.id));
+    this.answerErrors.set({});
     const firstInvalid = this.ordered().find(question => this.invalid(question));
     if (firstInvalid) {
-      document.getElementById(`question-${firstInvalid.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      this.scrollTo(firstInvalid);
       return;
     }
     const answers = form.questions
@@ -150,7 +164,23 @@ export class MyFormComponent implements OnInit {
     this.saving.set(true); this.error.set('');
     this.api.submit(form.definitionId, answers, isoDate(new Date())).pipe(finalize(() => (this.saving.set(false)))).subscribe({
       next: () => { this.done.set(true); window.scrollTo({ top: 0 }); },
-      error: e => (this.error.set(apiErrorMessage(e))),
+      error: e => this.refused(e),
     });
+  }
+
+  /** The API names the question whose answer it refuses; anything else is shown at the top. */
+  private refused(error: unknown): void {
+    const errors = error instanceof HttpErrorResponse ? (error.error as { errors?: Record<string, string[]> } | null)?.errors ?? {} : {};
+    const refused = this.ordered().filter(question => errors[question.id]?.length);
+    if (!refused.length) {
+      this.error.set(apiErrorMessage(error));
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    this.answerErrors.set(Object.fromEntries(refused.map(question => [question.id, errors[question.id][0]])));
+    this.scrollTo(refused[0]);
+  }
+  private scrollTo(question: FormQuestion): void {
+    document.getElementById(`question-${question.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }

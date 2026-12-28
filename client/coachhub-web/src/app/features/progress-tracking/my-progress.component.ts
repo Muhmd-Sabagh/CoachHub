@@ -54,11 +54,11 @@ type Section = 'overview' | 'body' | 'photos' | 'lifestyle';
             <article class="card workbench tile"><small>{{ 'progress.workouts' | translate }}</small><strong>{{ d.training.summary.completedSessions }} / {{ d.training.summary.scheduledSessions }}</strong>
               <span class="muted">{{ 'progress.volume' | translate: { value: (d.training.summary.volumeKg | localNumber: '1.0-0') } }}</span></article>
             <article class="card workbench tile"><small>{{ 'progress.sleep' | translate }}</small><strong>{{ hours(d.lifestyle.averageSleepHours) }}</strong>
-              <span class="muted">{{ 'progress.goal' | translate: { value: percent(d.lifestyle.sleepGoalPercent) } }}</span></article>
+              @if (d.lifestyle.sleepGoalPercent !== null) { <span class="muted">{{ 'progress.goal' | translate: { value: percent(d.lifestyle.sleepGoalPercent) } }}</span> }</article>
             <article class="card workbench tile"><small>{{ 'progress.steps' | translate }}</small><strong>{{ d.lifestyle.averageSteps !== null ? (d.lifestyle.averageSteps | localNumber) : '–' }}</strong>
-              <span class="muted">{{ 'progress.goal' | translate: { value: percent(d.lifestyle.stepsGoalPercent) } }}</span></article>
+              @if (d.lifestyle.stepsGoalPercent !== null) { <span class="muted">{{ 'progress.goal' | translate: { value: percent(d.lifestyle.stepsGoalPercent) } }}</span> }</article>
             <article class="card workbench tile"><small>{{ 'progress.water' | translate }}</small><strong>{{ d.lifestyle.averageWaterMl !== null ? (d.lifestyle.averageWaterMl | localNumber) + ' ' + ('unit.ml' | translate) : '–' }}</strong>
-              <span class="muted">{{ 'progress.goal' | translate: { value: percent(d.lifestyle.waterGoalPercent) } }}</span></article>
+              @if (d.lifestyle.waterGoalPercent !== null) { <span class="muted">{{ 'progress.goal' | translate: { value: percent(d.lifestyle.waterGoalPercent) } }}</span> }</article>
             <article class="card workbench tile"><small>{{ 'progress.overallAdherence' | translate }}</small><strong>{{ percent(d.adherence.overallPercent) }}</strong>
               <span class="muted">{{ 'progress.weightedByCoach' | translate }}</span></article>
             <article class="card workbench tile"><small>{{ 'progress.checkIns' | translate }}</small><strong>{{ d.checkIn.adherence.completed }} / {{ d.checkIn.adherence.due }}</strong>
@@ -209,9 +209,9 @@ type Section = 'overview' | 'body' | 'photos' | 'lifestyle';
           <section class="card workbench">
             <h2>{{ 'progress.last14' | translate }}</h2>
             <div class="stats">
-              <div><small>{{ 'progress.averageSleep' | translate }}</small><strong>{{ hours(l.summary.averageSleepHours) }}</strong><span class="muted">{{ 'progress.goal' | translate: { value: percent(l.summary.sleepGoalPercent) } }}</span></div>
-              <div><small>{{ 'progress.averageSteps' | translate }}</small><strong>{{ l.summary.averageSteps !== null ? (l.summary.averageSteps | localNumber) : '–' }}</strong><span class="muted">{{ 'progress.goal' | translate: { value: percent(l.summary.stepsGoalPercent) } }}</span></div>
-              <div><small>{{ 'progress.averageWater' | translate }}</small><strong>{{ l.summary.averageWaterMl !== null ? (l.summary.averageWaterMl | localNumber) + ' ' + ('unit.ml' | translate) : '–' }}</strong><span class="muted">{{ 'progress.goal' | translate: { value: percent(l.summary.waterGoalPercent) } }}</span></div>
+              <div><small>{{ 'progress.averageSleep' | translate }}</small><strong>{{ hours(l.summary.averageSleepHours) }}</strong>@if (l.summary.sleepGoalPercent !== null) { <span class="muted">{{ 'progress.goal' | translate: { value: percent(l.summary.sleepGoalPercent) } }}</span> }</div>
+              <div><small>{{ 'progress.averageSteps' | translate }}</small><strong>{{ l.summary.averageSteps !== null ? (l.summary.averageSteps | localNumber) : '–' }}</strong>@if (l.summary.stepsGoalPercent !== null) { <span class="muted">{{ 'progress.goal' | translate: { value: percent(l.summary.stepsGoalPercent) } }}</span> }</div>
+              <div><small>{{ 'progress.averageWater' | translate }}</small><strong>{{ l.summary.averageWaterMl !== null ? (l.summary.averageWaterMl | localNumber) + ' ' + ('unit.ml' | translate) : '–' }}</strong>@if (l.summary.waterGoalPercent !== null) { <span class="muted">{{ 'progress.goal' | translate: { value: percent(l.summary.waterGoalPercent) } }}</span> }</div>
             </div>
             <h3>{{ 'progress.steps' | translate }}</h3>
             <app-trend-chart [points]="stepsPoints(l)" [series]="'progress.steps' | translate" [unit]="'unit.steps' | translate" [target]="l.targets.steps" [bars]="true" [label]="'progress.dailySteps' | translate" />
@@ -235,7 +235,7 @@ type Section = 'overview' | 'body' | 'photos' | 'lifestyle';
     .tile { display: grid; gap: 4px; margin: 0 !important; }
     .tile strong { font-size: 1.3rem; }
     .entry { display: grid; gap: 10px; }
-    .entry label { display: grid; gap: 4px; }
+    .entry label { display: grid; gap: 4px; margin: 0; }
     .entry-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
     .entry-row input { width: 120px; min-height: 44px; }
     .entry-row .button { min-height: 44px; }

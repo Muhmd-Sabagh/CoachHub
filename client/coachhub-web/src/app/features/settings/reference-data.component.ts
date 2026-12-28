@@ -50,6 +50,7 @@ export class ReferenceDataComponent implements OnInit {
     private readonly i18n: I18nService,
   ) {}
   resourceKey(resource: Resource): TranslationKey { return `ref.resource.${resource.key}`; }
+  addKey(resource: Resource): TranslationKey { return `ref.add.${resource.key}`; }
   /** Coaches create their own packages and accounts; administrators create platform data. */
   get canCreate(): boolean {
     return this.resource().owner === 'platform' ? this.auth.isAdmin() : this.auth.isCoach();
@@ -134,6 +135,7 @@ export class ReferenceDataComponent implements OnInit {
   closeEditor(): void {
     this.editorOpen.set(false);
     this.editingId.set(null);
+    this.error.set('');
   }
   save(): void {
     const input = this.payload();

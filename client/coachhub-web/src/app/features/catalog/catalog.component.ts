@@ -43,6 +43,7 @@ export class CatalogComponent implements OnInit {
   /** The edited exercise's uploaded video (P20); changed at once, apart from Save. */
   readonly videoMediaId = signal<string | null>(null);
   readonly uploading = signal(false);
+  readonly categoriesLoaded = signal(false);
   readonly isAdmin: boolean;
   /** Administrators manage the platform catalogs; coaches add custom foods and exercises of their own (§5, §17). */
   readonly canCreate: boolean;
@@ -65,7 +66,7 @@ export class CatalogComponent implements OnInit {
   ngOnInit(): void {
     this.references
       .list(this.categoryKey, { pageSize: 100, isActive: true })
-      .subscribe((x) => (this.categories.set(x.items)));
+      .subscribe((x) => { this.categories.set(x.items); this.categoriesLoaded.set(true); });
     if (this.kind === 'exercises') {
       this.references.list('muscle-groups', { pageSize: 100, isActive: true }).subscribe((x) => (this.muscles.set(x.items)));
       this.references.list('equipment', { pageSize: 100, isActive: true }).subscribe((x) => (this.equipment.set(x.items)));
@@ -146,9 +147,14 @@ export class CatalogComponent implements OnInit {
   }
   close(): void {
     this.editorOpen.set(false);
+    this.error.set('');
   }
   save(): void {
     this.error.set('');
+    if (!this.editor().categoryId) {
+      this.error.set(this.i18n.translate('catalog.chooseCategory'));
+      return;
+    }
     const editingId = this.editingId();
     const common = {
       nameEn: this.editor().nameEn,
