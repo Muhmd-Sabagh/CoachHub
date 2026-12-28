@@ -1,4 +1,10 @@
 <Solution>
+  <Folder Name="/client/">
+    <Project Path="client/coachhub-web/coachhub-web.esproj">
+      <Build />
+      <Deploy />
+    </Project>
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/CoachHub.API/CoachHub.API.csproj" />
     <Project Path="src/CoachHub.Application/CoachHub.Application.csproj" />

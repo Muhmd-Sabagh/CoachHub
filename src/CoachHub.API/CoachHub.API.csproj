@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- One instance on a small host: the server collector keeps a heap per core and would use up its memory. -->
     <ServerGarbageCollection>false</ServerGarbageCollection>
-    <!-- Development only: the "https" launch profile also starts the web app and sends the browser to it. -->
+    <!-- Development only: the "http" and "https" launch profiles also start the web app and send the browser to it. -->
     <SpaRoot>..\..\client\coachhub-web\</SpaRoot>
     <SpaProxyLaunchCommand>npm start</SpaProxyLaunchCommand>
     <SpaProxyServerUrl>https://localhost:65194</SpaProxyServerUrl>

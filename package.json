@@ -1,0 +1,8 @@
+{
+  "name": "coachhub-workspace",
+  "private": true,
+  "scripts": {
+    "start": "npm --prefix client/coachhub-web start",
+    "start:api": "dotnet run --project src/CoachHub.API --launch-profile api"
+  }
+}

@@ -35,13 +35,13 @@ dotnet build CoachHub.slnx
 dotnet ef database update --project src/CoachHub.Infrastructure   # creates the database, or adds new migrations
 ```
 
-Then start the API with the `https` profile, here or in Visual Studio. It starts the web app too:
+Then open `CoachHub.slnx` in Visual Studio and run `CoachHub.API`, or start it here. It starts the web app too:
 
 ```powershell
 dotnet run --project src/CoachHub.API --launch-profile https
 ```
 
-Open https://localhost:7131; it moves on to the web app at https://localhost:65194 when that is ready. Visual Studio opens it by itself. The `http` profile starts the API alone; then run `npm start` in `client/coachhub-web`.
+Open https://localhost:7131; it moves on to the web app at https://localhost:65194 when that is ready. Visual Studio opens it by itself. To start them apart, run `npm run start:api` and `npm start` from the root, in two windows.
 
 "Cannot open database "CoachHub"" means the database step above has not been run.
 

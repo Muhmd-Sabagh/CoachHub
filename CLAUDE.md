@@ -45,7 +45,7 @@ dotnet build CoachHub.slnx                       # warnings are errors (Director
 dotnet test CoachHub.slnx
 dotnet test tests/<Project> --filter "FullyQualifiedName~<Name>"
 dotnet run --project src/CoachHub.API --launch-profile https   # https://localhost:7131, needs SQL Server on localhost; also starts the web app (SpaProxy, development only)
-dotnet run --project src/CoachHub.API --launch-profile http    # the API alone, http://localhost:5197
+dotnet run --project src/CoachHub.API --launch-profile api     # the API alone, http://localhost:5197 (`npm run start:api` from the root)
 dotnet ef migrations add <Name> --project src/CoachHub.Infrastructure   # requires global dotnet-ef
 dotnet ef database update --project src/CoachHub.Infrastructure        # never auto-applied at startup
 ./scripts/Verify-Release.ps1 [-SkipRestore]       # full gate, identical to CI; Windows PowerShell 5.1 and PowerShell 7
