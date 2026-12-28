@@ -386,7 +386,7 @@ public sealed class FoodTrackingTests(CoachHubSqlApiFactory factory) : IClassFix
         var otherFood = await FoodAsync(otherCoach, Grams("Other shake", 100, 20, 3, 1));
 
         var client = await ReadAsync<ClientResponse>(await coach.PostAsJsonAsync("/api/v1/clients",
-            new ClientCreateInput("Tracker " + tag, null, null, null)));
+            new ClientCreateInput("Tracker " + tag, null, null, Today.AddDays(-60))));
         Guid optionA = Guid.NewGuid(), optionB = Guid.NewGuid(), chickenRow = Guid.NewGuid(), lunch = Guid.NewGuid();
         var input = new DietPlanInput($"Tracked plan {tag}", null, client.Id, [],
         [

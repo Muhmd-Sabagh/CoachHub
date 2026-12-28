@@ -38,9 +38,8 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
     public Task<IReadOnlyList<RevenueRow>> RevenueRowsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
         RevenueQuery.RowsAsync(dbContext, from, to, cancellationToken);
 
-    public async Task<CoachFigures> CoachAsync(DateOnly from, DateOnly to, DateTimeOffset now, int checkInOpensDaysBefore, CancellationToken cancellationToken)
+    public async Task<CoachFigures> CoachAsync(DateOnly from, DateOnly to, DateOnly today, DateTimeOffset now, int checkInOpensDaysBefore, CancellationToken cancellationToken)
     {
-        var today = DateOnly.FromDateTime(now.UtcDateTime);
         // Every query runs under the caller's tenant filters: a coach sees their own clients and records.
         var clients = dbContext.Set<Client>().AsNoTracking().SeekCoach(dbContext);
         var total = await clients.CountAsync(cancellationToken);

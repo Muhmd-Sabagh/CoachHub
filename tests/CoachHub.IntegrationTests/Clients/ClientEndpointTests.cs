@@ -5,6 +5,7 @@ using CoachHub.Application.Common.Models;
 using CoachHub.Application.ReferenceData;
 using CoachHub.Domain.Clients;
 using CoachHub.IntegrationTests.Auth;
+using CoachHub.IntegrationTests.ReferenceData;
 
 namespace CoachHub.IntegrationTests.Clients;
 
@@ -27,7 +28,7 @@ public sealed class ClientEndpointTests : IClassFixture<CoachHubApiFactory>
         await AuthenticateAsync();
         var suffix = Guid.NewGuid().ToString("N");
         var package = await CreatePackageAsync("Package " + suffix);
-        var currency = await CreateCurrencyAsync("C" + suffix[..5].ToUpperInvariant());
+        var currency = await CreateCurrencyAsync(TestCurrencies.NextCode());
         var payment = await CreatePaymentAsync("Account " + suffix);
 
         var create = await _client.PostAsJsonAsync(
@@ -112,8 +113,8 @@ public sealed class ClientEndpointTests : IClassFixture<CoachHubApiFactory>
         await AuthenticateAsync();
         var suffix = Guid.NewGuid().ToString("N");
         var package = await CreatePackageAsync("Renewal package " + suffix);
-        var originalCurrency = await CreateCurrencyAsync("O" + suffix[..5].ToUpperInvariant());
-        var renewalCurrency = await CreateCurrencyAsync("R" + suffix[..5].ToUpperInvariant());
+        var originalCurrency = await CreateCurrencyAsync(TestCurrencies.NextCode());
+        var renewalCurrency = await CreateCurrencyAsync(TestCurrencies.NextCode());
         var renewalAccount = await CreatePaymentAsync("Renewal account " + suffix);
         var client = await CreateClientAsync("Renewal client " + suffix);
         var startDate = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-1);

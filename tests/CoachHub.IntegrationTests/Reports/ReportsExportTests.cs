@@ -15,6 +15,7 @@ using CoachHub.Infrastructure.FitnessTests;
 using CoachHub.Infrastructure.Persistence;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
+using CoachHub.IntegrationTests.ReferenceData;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -100,7 +101,7 @@ public sealed class ReportsExportTests(CoachHubSqlApiFactory factory) : IClassFi
         Assert.Contains(s.CoachName, await CsvAsync(admin, "/api/v1/exports/platform/Coaches"));
         Assert.Contains(s.OtherClientName, await CsvAsync(admin, "/api/v1/exports/platform/Clients"));
         var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput("X" + s.Tag[..4].ToUpperInvariant(), "Export currency", "$", true)));
+            new CurrencyInput(TestCurrencies.NextCode(), "Export currency", "$", true)));
         var package = await ReadAsync<PackageResponse>(await s.Coach.PostAsJsonAsync("/api/v1/reference-data/packages", new PackageInput("Pack " + s.Tag, null, null, true)));
         var subscription = await ReadAsync<SubscriptionResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/clients/{s.ClientId}/subscriptions",
             new SubscriptionInput(package.Id, Today, 3, 300, currency.Id, null, 0)));

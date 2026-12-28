@@ -1,4 +1,5 @@
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Models;
 using CoachHub.Domain.FitnessTests;
 
 namespace CoachHub.Application.FitnessTests;
@@ -166,7 +167,7 @@ public sealed class FitnessTestService(IFitnessTestRepository repository, TimePr
 
     private void EnsureDate(DateOnly date)
     {
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = timeProvider.UtcToday();
         // One day ahead allows for clients east of UTC.
         if (date > today.AddDays(1)) throw Validation("date", "A result cannot be dated in the future.");
         if (date < today.AddDays(-MaximumBackfillDays)) throw Validation("date", "The date is too far back.");

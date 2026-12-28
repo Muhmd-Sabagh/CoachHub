@@ -6,6 +6,7 @@ using CoachHub.Application.Clients;
 using CoachHub.Application.ReferenceData;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
+using CoachHub.IntegrationTests.ReferenceData;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CoachHub.IntegrationTests.Billing;
@@ -21,7 +22,7 @@ public sealed class BillingValidationTests(CoachHubSqlApiFactory factory) : ICla
         var coach = (await factory.CreateSignedInAccountAsync(AuthRoles.Coach, coachId)).Http;
         using var admin = factory.CreateAdminClient();
         var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput("B" + tag[..4].ToUpperInvariant(), "Billing currency", "$", true)));
+            new CurrencyInput(TestCurrencies.NextCode(), "Billing currency", "$", true)));
         var client = await ReadAsync<ClientResponse>(await coach.PostAsJsonAsync("/api/v1/clients", new ClientCreateInput($"Payer {tag}", null, null, null)));
 
         // A due date before the issue date.
@@ -61,7 +62,7 @@ public sealed class BillingValidationTests(CoachHubSqlApiFactory factory) : ICla
         var coach = (await factory.CreateSignedInAccountAsync(AuthRoles.Coach, await factory.CreateCoachAsync())).Http;
         using var admin = factory.CreateAdminClient();
         var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput("C" + tag[..4].ToUpperInvariant(), "Cents currency", "$", true)));
+            new CurrencyInput(TestCurrencies.NextCode(), "Cents currency", "$", true)));
         var client = await ReadAsync<ClientResponse>(await coach.PostAsJsonAsync("/api/v1/clients", new ClientCreateInput($"Cents {tag}", null, null, null)));
 
         await InvalidAsync(InvoiceAsync(0.004m, currency.Id), "total", "أدخل مبلغًا بحد أقصى خانتين عشريتين.");

@@ -219,7 +219,7 @@ public sealed class ProgressTrackingTests(CoachHubSqlApiFactory factory) : IClas
         var coach = factory.CreateCoachClient(coachId);
         var otherCoachId = await factory.CreateCoachAsync();
         var client = await ReadAsync<ClientResponse>(await coach.PostAsJsonAsync("/api/v1/clients",
-            new ClientCreateInput("Progress " + tag, null, null, null)));
+            new ClientCreateInput("Progress " + tag, null, null, Today.AddDays(-60))));
         // A real client account: photo uploads record their uploader, which must exist.
         var portal = (await factory.CreateSignedInAccountAsync(AuthRoles.Client, coachId, client.Id)).Http;
         return new Setup(coachId, coach, otherCoachId, factory.CreateCoachClient(otherCoachId), client.Id, portal, tag);

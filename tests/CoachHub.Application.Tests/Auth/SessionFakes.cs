@@ -80,6 +80,7 @@ internal sealed class StubTokenIssuer : ITokenIssuer
 internal sealed class ManualTimeProvider(DateTimeOffset now) : TimeProvider
 {
     public DateTimeOffset Now { get; set; } = now;
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     public override DateTimeOffset GetUtcNow() => Now;
     public void Advance(TimeSpan by) => Now += by;
 }

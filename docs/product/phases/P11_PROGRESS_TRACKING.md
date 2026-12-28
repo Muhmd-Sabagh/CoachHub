@@ -58,7 +58,7 @@
   - **Photos:** a photo becomes the client's own media (P2). Its details are validated before the file is stored, and the file is removed again if the photo can't be saved. Deleting a photo deletes its image.
   - **Targets:** effective target = the client's, else the coach's default.
   - **Dashboard:** built from `BodyAsync`, `LifestyleAsync`, `FoodTrackingService.AnalyticsAsync` and `WorkoutTrackingService.AnalyticsAsync` / `RecordsAsync`, so it agrees with the detailed screens.
-- **Writable days:** from 366 days back to tomorrow (UTC), as in P8 and P10. Ranges are at most 366 days.
+- **Writable days:** from 366 days back to tomorrow (UTC), as in P8 and P10. What is shown follows the reader's day ([BROWSER_TEST_FIXES.md](BROWSER_TEST_FIXES.md)). Ranges are at most 366 days.
 - **Nutrition engine.** `NutritionTargetService.ForClientAsync` uses `IClientRepository.FindLatestWeightKgAsync`, else the profile's starting weight. The response's `weightKg` shows which weight was used.
 
 ### API

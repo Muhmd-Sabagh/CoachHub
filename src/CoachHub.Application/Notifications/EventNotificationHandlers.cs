@@ -1,5 +1,6 @@
 using CoachHub.Application.CheckIns;
 using CoachHub.Application.Common.Events;
+using CoachHub.Application.Common.Models;
 using CoachHub.Domain.CheckIns;
 using CoachHub.Domain.Common;
 using CoachHub.Domain.Communications;
@@ -84,7 +85,7 @@ public sealed class EventNotificationScanner(INotificationEventSource source, No
 
     public async Task ScanAsync(CancellationToken cancellationToken)
     {
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = timeProvider.UtcToday();
         foreach (var due in await source.DueCheckInsAsync(today.AddDays(CheckInService.OpensDaysBefore), cancellationToken))
         {
             await center.NotifyClientAsync(new EventNotice(NotificationEvent.CheckInRequired, due.CoachId, due.ClientId,

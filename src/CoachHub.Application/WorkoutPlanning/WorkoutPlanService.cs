@@ -149,7 +149,7 @@ public sealed class WorkoutPlanService(
                     x.IsSkippable, x.Notes))))).ToArray();
             return new(plan, revision, revision.VersionNumber, notes, days, exercises, groups, sets);
         }
-        catch (ArgumentException exception) { throw Validation(exception.ParamName ?? "workoutPlan", exception.Message); }
+        catch (ArgumentException exception) { throw Validation(exception.ParamName ?? "workoutPlan", DomainValidation.MessageOf(exception)); }
     }
 
     /// <summary>The version's content as editor input, keeping its identifiers.</summary>
@@ -359,6 +359,6 @@ public sealed class WorkoutPlanService(
     private static ValidationException Validation(string key, string message) => new(new Dictionary<string, string[]> { [key] = [message] });
     private static void TryDomain(Action action)
     {
-        try { action(); } catch (ArgumentException exception) { throw Validation("workoutPlan", exception.Message); }
+        try { action(); } catch (ArgumentException exception) { throw Validation("workoutPlan", DomainValidation.MessageOf(exception)); }
     }
 }

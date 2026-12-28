@@ -3,6 +3,7 @@ using System.Text.Json;
 using CoachHub.Application.CheckIns;
 using CoachHub.Application.Common;
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Models;
 using CoachHub.Application.Media;
 using CoachHub.Application.Progress;
 using CoachHub.Domain.Assessments;
@@ -74,8 +75,8 @@ public sealed class FormSubmissionService(
         if (graph.Definition.FormType == AssessmentFormType.InitialAssessment &&
             await repository.HasInitialSubmissionAsync(client.Id, cancellationToken))
             throw new ConflictException("The client has already submitted an initial assessment.");
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        var submittedOn = input.Date ?? today;
+        var today = timeProvider.UtcToday();
+        var submittedOn = input.Date ?? timeProvider.Today();
         if (submittedOn > today.AddDays(1) || submittedOn < today.AddDays(-MaximumDaysBack))
             throw Validation("date", "The day must be between a year ago and today.");
         var target = graph.Definition.FormType == AssessmentFormType.CheckIn

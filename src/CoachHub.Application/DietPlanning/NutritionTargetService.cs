@@ -1,6 +1,7 @@
 using CoachHub.Application.Clients;
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Coaches;
+using CoachHub.Application.Common.Models;
 using CoachHub.Application.Settings;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.Settings;
@@ -40,7 +41,7 @@ public sealed class NutritionTargetService(
     {
         var client = await clients.FindAsync(clientId, cancellationToken) ?? throw new NotFoundException("Client", clientId);
         var profile = await clients.FindProfileAsync(clientId, cancellationToken);
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = timeProvider.Today();
         var weightKg = await clients.FindLatestWeightKgAsync(clientId, cancellationToken) ?? profile?.StartingWeightKg;
 
         var missing = new Dictionary<string, string[]>();

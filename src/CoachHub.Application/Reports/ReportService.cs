@@ -1,6 +1,7 @@
 using System.Text;
 using CoachHub.Application.CheckIns;
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Models;
 using CoachHub.Application.Pdf;
 using CoachHub.Application.Progress;
 using CoachHub.Application.Settings;
@@ -25,7 +26,7 @@ public sealed class ReportService(
         ArgumentNullException.ThrowIfNull(query);
         if (!Enum.IsDefined(query.Period)) throw new ValidationException(new Dictionary<string, string[]> { ["period"] = ["Choose a week or a month."] });
         var client = await clients.FindAsync(clientId, cancellationToken) ?? throw new NotFoundException("Client", clientId);
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = timeProvider.Today();
         var (from, to) = ReportPeriods.Range(query.Period, query.Date ?? today);
         var progress = await dashboard.DashboardAsync(clientId, from, to, cancellationToken);
         var periodCheckIns = (await checkIns.ListForClientAsync(clientId, cancellationToken))

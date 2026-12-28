@@ -460,12 +460,12 @@ public sealed class WorkoutTrackingService(
     /// <summary>Workouts take days from a year back up to tomorrow (UTC), which covers every time zone's today.</summary>
     private void EnsureWritable(DateOnly date)
     {
-        var today = Today();
+        var today = timeProvider.UtcToday();
         if (date > today.AddDays(1)) throw Validation("date", "A workout cannot be logged for a future day.");
         if (date < today.AddDays(-MaximumRangeDays)) throw Validation("date", "The day is too far back to log.");
     }
 
-    private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+    private DateOnly Today() => timeProvider.Today();
     private static DateOnly Max(DateOnly left, DateOnly right) => left > right ? left : right;
     private static DateOnly Min(DateOnly left, DateOnly right) => left < right ? left : right;
     private static ValidationException Validation(string key, string message) => new(new Dictionary<string, string[]> { [key] = [message] });

@@ -69,6 +69,7 @@ describe('CheckInsService (§28–§30: check-in workflow and adherence)', () =>
     expect(answerText(answer('81.5'), i18n)).toBe('81.5');
     expect(answerText(answer('"Tired"'), i18n)).toBe('Tired');
     expect(answerText(answer('["a","b"]'), i18n)).toBe('a, b');
+    expect(answerText({ ...answer('"Low"'), choiceLabels: ['High'] }, i18n)).toBe('High');
     expect(answerText(answer('true'), i18n)).toBe('Yes');
     expect(answerText(answer('"m"', 'm'), i18n)).toBe('Photo');
     i18n.setLanguage('ar');

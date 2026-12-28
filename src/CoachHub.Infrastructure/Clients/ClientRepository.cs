@@ -262,7 +262,7 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
     public Task<bool> HasInvoicesAsync(Guid subscriptionId, CancellationToken cancellationToken) =>
         dbContext.Set<Invoice>().AnyAsync(invoice => invoice.SubscriptionId == subscriptionId, cancellationToken);
 
-    public async Task TransferAsync(Client client, Guid toCoachId, CancellationToken cancellationToken)
+    public async Task TransferAsync(Client client, Guid toCoachId, DateOnly today, CancellationToken cancellationToken)
     {
         var fromCoachId = client.CoachId;
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
@@ -271,8 +271,7 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
         var schedule = await dbContext.Set<CheckInSchedule>().SingleOrDefaultAsync(x => x.ClientId == client.Id, cancellationToken);
         if (schedule is not null)
         {
-            var now = DateTimeOffset.UtcNow;
-            if (schedule.Close(DateOnly.FromDateTime(now.UtcDateTime).AddDays(-1), now) is { } closed) dbContext.Add(closed);
+            if (schedule.Close(today.AddDays(-1), DateTimeOffset.UtcNow) is { } closed) dbContext.Add(closed);
             dbContext.Set<CheckInSchedule>().Remove(schedule);
         }
         client.SetCheckInState(null, client.CheckInAwaitingReview);

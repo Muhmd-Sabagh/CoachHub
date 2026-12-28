@@ -115,7 +115,7 @@ public abstract class ReferenceDataService<TEntity, TInput, TResponse>(
     {
         if (await repository.KeyExistsAsync(key.Trim(), excludingId, ownerCoachId, cancellationToken))
         {
-            throw new ConflictException($"{ResourceName} with the same business key already exists.");
+            throw new ConflictException("An entry with this name or code already exists.");
         }
     }
 }

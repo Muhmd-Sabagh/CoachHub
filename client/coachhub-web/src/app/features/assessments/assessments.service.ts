@@ -85,6 +85,8 @@ export interface SubmissionDetail {
     valueJson: string;
     mediaId?: string | null;
     externalMediaUrl?: string | null;
+    /** What the client picked, as the form showed it; null when the question is not a choice. */
+    choiceLabels?: string[] | null;
   }[];
 }
 @Injectable({ providedIn: 'root' })

@@ -1,5 +1,6 @@
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Localization;
+using CoachHub.Application.Common.Models;
 using CoachHub.Application.Settings;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.Settings;
@@ -62,5 +63,5 @@ public sealed class SubscriptionAccessService(IClientRepository clients, Setting
             Messages.Text($"access.status.{reason}", language), Messages.Text($"access.feature.{feature}", language)), code);
     }
 
-    private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+    private DateOnly Today() => timeProvider.Today();
 }

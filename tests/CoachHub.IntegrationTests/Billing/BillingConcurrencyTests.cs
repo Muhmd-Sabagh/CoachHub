@@ -8,6 +8,7 @@ using CoachHub.Domain.Billing;
 using CoachHub.Domain.Clients;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
+using CoachHub.IntegrationTests.ReferenceData;
 
 namespace CoachHub.IntegrationTests.Billing;
 
@@ -166,7 +167,7 @@ public sealed class BillingConcurrencyTests(CoachHubSqlApiFactory factory) : ICl
         var coach = (await factory.CreateSignedInAccountAsync(AuthRoles.Coach, coachId)).Http;
         using var admin = factory.CreateAdminClient();
         var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput("C" + tag[..4].ToUpperInvariant(), "Billing currency", "$", true)));
+            new CurrencyInput(TestCurrencies.NextCode(), "Billing currency", "$", true)));
         var client = await ReadAsync<ClientResponse>(await coach.PostAsJsonAsync("/api/v1/clients",
             new ClientCreateInput($"Payer {tag}", null, null, null)));
         return (coach, client.Id, currency.Id);

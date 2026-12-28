@@ -1,5 +1,6 @@
 using CoachHub.Application.Clients;
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Models;
 using CoachHub.Application.FoodTracking;
 using CoachHub.Application.Media;
 using CoachHub.Application.Settings;
@@ -264,7 +265,7 @@ public sealed class ProgressService(
         }
         catch (ArgumentException exception)
         {
-            throw Validation(field, exception.Message);
+            throw Validation(field, DomainValidation.MessageOf(exception));
         }
     }
 
@@ -338,7 +339,7 @@ public sealed class ProgressService(
         await ClientCoachAsync(clientId, cancellationToken);
         EnsureWritable(date);
         var entries = await repository.FindOnAsync<T>(clientId, date, cancellationToken);
-        if (entries.Count == 0) throw new NotFoundException(typeof(T).Name, date);
+        if (entries.Count == 0) throw new NotFoundException("Entry", date);
         foreach (var entry in entries) repository.Remove(entry);
         await repository.SaveChangesAsync(cancellationToken);
     }
@@ -384,12 +385,12 @@ public sealed class ProgressService(
     /// <summary>Entries take days from a year back up to tomorrow (UTC), which covers every time zone's today.</summary>
     private void EnsureWritable(DateOnly date)
     {
-        var today = Today();
+        var today = timeProvider.UtcToday();
         if (date > today.AddDays(1)) throw Validation("date", "An entry cannot be dated in the future.");
         if (date < today.AddDays(-MaximumRangeDays)) throw Validation("date", "The day is too far back to change.");
     }
 
-    private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+    private DateOnly Today() => timeProvider.Today();
     private static DateOnly Max(DateOnly left, DateOnly right) => left > right ? left : right;
     private static DateOnly Min(DateOnly left, DateOnly right) => left < right ? left : right;
     private static ValidationException Validation(string key, string message) => new(new Dictionary<string, string[]> { [key] = [message] });

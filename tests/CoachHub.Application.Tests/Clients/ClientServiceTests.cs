@@ -125,7 +125,7 @@ public sealed class ClientServiceTests
         public Task<IReadOnlyList<string>> DeleteAsync(Client client, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<string>>([]);
         public Task<bool> HasProtectedHistoryAsync(Client client, CancellationToken cancellationToken) => Task.FromResult(false);
-        public Task TransferAsync(Client client, Guid toCoachId, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task TransferAsync(Client client, Guid toCoachId, DateOnly today, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<Subscription?> FindSubscriptionAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult<Subscription?>(null);
         public Task<IReadOnlyDictionary<Guid, SubscriptionPaymentState>> SubscriptionPaymentsAsync(IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyDictionary<Guid, SubscriptionPaymentState>>(new Dictionary<Guid, SubscriptionPaymentState>());

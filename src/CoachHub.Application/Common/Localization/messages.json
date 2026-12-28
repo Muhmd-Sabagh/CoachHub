@@ -12,7 +12,8 @@
   "problem.outOfRange": { "en": "The value is out of range.", "ar": "القيمة خارج النطاق المسموح." },
   "problem.parameterRequired": { "en": "A value for the '{0}' parameter or property was not provided.", "ar": "هذه القيمة مطلوبة." },
   "problem.emptyValue": { "en": "The value cannot be an empty string or composed entirely of whitespace.", "ar": "هذا الحقل مطلوب." },
-  "problem.notFoundDetail": { "en": "{0} '{1}' was not found.", "ar": "العنصر المطلوب غير موجود." },
+  "problem.notFoundDetail": { "en": "{0} was not found.", "ar": "العنصر المطلوب غير موجود." },
+  "problem.unreadableValue": { "en": "This value is missing or not valid.", "ar": "هذه القيمة غير موجودة أو غير صالحة." },
   "problem.concurrency": { "en": "The entry was changed at the same time. Reload and try again.", "ar": "تغيّر هذا السجل في الوقت نفسه. أعد التحميل وحاول مرة أخرى." },
 
   "auth.loginRequired": { "en": "Email or user name is required.", "ar": "أدخل البريد الإلكتروني أو اسم المستخدم." },
@@ -549,5 +550,7 @@
   "staff.accounts.12": { "en": "Display name cannot exceed 200 characters.", "ar": "لا يزيد الاسم الظاهر على 200 حرف." },
   "staff.appendOnly.1": { "en": "Subscription renewal transactions are append-only and cannot be modified or deleted.", "ar": "عمليات تجديد الاشتراك لا تُعدَّل ولا تُحذف." },
   "staff.appendOnly.2": { "en": "Refund transactions are append-only.", "ar": "عمليات الاسترداد لا تُعدَّل." },
+  "staff.reference.exists": { "en": "An entry with this name or code already exists.", "ar": "يوجد سجل بهذا الاسم أو الرمز بالفعل." },
+  "staff.reference.currencyCode": { "en": "Use the currency's three-letter code, such as EGP or USD.", "ar": "استخدم رمز العملة المكوّن من ثلاثة أحرف، مثل EGP أو USD." },
   "staff.appendOnly.3": { "en": "Audit entries are append-only and cannot be modified or deleted.", "ar": "سجلات التدقيق لا تُعدَّل ولا تُحذف." }
 }

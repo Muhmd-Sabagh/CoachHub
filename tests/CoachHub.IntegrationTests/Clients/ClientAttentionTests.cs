@@ -14,6 +14,7 @@ using CoachHub.Domain.Progress;
 using CoachHub.Infrastructure.Persistence;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
+using CoachHub.IntegrationTests.ReferenceData;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -140,7 +141,7 @@ public sealed class ClientAttentionTests(CoachHubSqlApiFactory factory) : IClass
         var tag = Guid.NewGuid().ToString("N")[..6];
         using var admin = factory.CreateAdminClient();
         var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput("Q" + tag[..4].ToUpperInvariant(), "Attention currency", "$", true)));
+            new CurrencyInput(TestCurrencies.NextCode(), "Attention currency", "$", true)));
         async Task<Setup> CoachAsync()
         {
             var coachId = await factory.CreateCoachAsync();

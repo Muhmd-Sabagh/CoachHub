@@ -10,6 +10,7 @@ using CoachHub.Domain.Clients;
 using CoachHub.Domain.PlanDelivery;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
+using CoachHub.IntegrationTests.ReferenceData;
 
 namespace CoachHub.IntegrationTests.Tenancy;
 
@@ -185,7 +186,7 @@ public sealed class TenantIsolationTests(CoachHubSqlApiFactory factory) : IClass
     {
         var package = await CreatePackageAsync(coach);
         var currencyResponse = await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput("T" + Guid.NewGuid().ToString("N")[..5].ToUpperInvariant(), "Test currency", null));
+            new CurrencyInput(TestCurrencies.NextCode(), "Test currency", null));
         currencyResponse.EnsureSuccessStatusCode();
         var currency = (await currencyResponse.Content.ReadFromJsonAsync<CurrencyResponse>())!;
         var response = await coach.PostAsJsonAsync($"/api/v1/clients/{clientId}/subscriptions", new SubscriptionInput(

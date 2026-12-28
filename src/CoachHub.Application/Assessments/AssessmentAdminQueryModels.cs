@@ -12,7 +12,8 @@ public sealed record AssessmentSubmissionQuery(int PageNumber = 1, int PageSize 
     public AssessmentSubmissionQuery Normalize() => this with { PageNumber = Math.Clamp(PageNumber, 1, PagedRequest.MaximumPageNumber), PageSize = Math.Clamp(PageSize, 1, 100), SearchTerm = string.IsNullOrWhiteSpace(SearchTerm) ? null : SearchTerm.Trim() };
 }
 public sealed record AssessmentSubmissionSummary(Guid Id, Guid ClientId, string ClientName, Guid FormDefinitionId, string FormName, AssessmentFormType FormType, SubmissionSource Source, DateTimeOffset SubmittedAt, int AnswerCount);
-public sealed record AssessmentAnswerResponse(Guid Id, Guid QuestionStableKey, string QuestionText, QuestionType QuestionType, string ValueJson, Guid? MediaId, string? ExternalMediaUrl);
+/// <param name="ChoiceLabels">What the client picked, as the form showed it; null when the question is not a choice.</param>
+public sealed record AssessmentAnswerResponse(Guid Id, Guid QuestionStableKey, string QuestionText, QuestionType QuestionType, string ValueJson, Guid? MediaId, string? ExternalMediaUrl, IReadOnlyList<string>? ChoiceLabels = null);
 public sealed record AssessmentSubmissionDetail(AssessmentSubmissionSummary Submission, IReadOnlyList<AssessmentAnswerResponse> Answers);
 
 public sealed class AssessmentAdminQueryService(IFormRepository repository)

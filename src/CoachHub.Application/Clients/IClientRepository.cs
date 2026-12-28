@@ -31,7 +31,7 @@ public interface IClientRepository
     /// Moves the client and its coaching records (assigned plans, form submissions, delivered
     /// plans, the client's media) to another coach in one transaction. Commercial records stay with their coach (D7).
     /// </summary>
-    Task TransferAsync(Client client, Guid toCoachId, CancellationToken cancellationToken);
+    Task TransferAsync(Client client, Guid toCoachId, DateOnly today, CancellationToken cancellationToken);
     /// <summary>What to notice about each visible client (P24).</summary>
     Task<IReadOnlyDictionary<Guid, ClientAttention>> AttentionAsync(IReadOnlyCollection<Guid> clientIds, DateOnly today, CancellationToken cancellationToken);
     Task<Subscription?> FindSubscriptionAsync(Guid id, CancellationToken cancellationToken);

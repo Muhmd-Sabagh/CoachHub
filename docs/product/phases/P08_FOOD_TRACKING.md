@@ -72,7 +72,7 @@
   | `DELETE entries/{id}` | Delete an entry |
   | `GET foods` | Active platform foods plus the coach's custom foods |
 
-- **Writable days.** Clients can write from 366 days back to tomorrow (UTC), which covers every time zone's "today".
+- **Writable days.** Clients can write from 366 days back to tomorrow (UTC), which covers every time zone's "today". Since 2026-12-29 what is shown follows the reader's day ([BROWSER_TEST_FIXES.md](BROWSER_TEST_FIXES.md)).
 - **Coach endpoints** (`CoachOrAdmin`, read-only, `/api/v1/clients/{id}/nutrition`):
   - `GET days/{date}`;
   - `GET analytics?from&to`, covering at most 366 days, with per-day rows plus weeks (Monday first) and calendar months.

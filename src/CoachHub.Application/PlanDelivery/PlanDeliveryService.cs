@@ -45,7 +45,7 @@ public sealed class PlanDeliveryService(IPlanDeliveryRepository repository, ICli
                     snapshot.RevisionId, snapshot.VersionNumber, input.VariantId,
                     snapshot.Name, input.Language, snapshot.SnapshotJson, input.Channel, notificationId, timeProvider.GetUtcNow());
             }
-            catch (ArgumentException exception) { throw Validation("delivery", exception.Message); }
+            catch (ArgumentException exception) { throw Validation("delivery", DomainValidation.MessageOf(exception)); }
             await repository.AddAsync(delivery, cancellation);
         }, token);
         return Map(delivery!);
