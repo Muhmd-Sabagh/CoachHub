@@ -27,14 +27,22 @@ The Angular app in `client/coachhub-web` serves both the coach and administrator
 
 Needs the .NET 10 SDK, Node.js and a local SQL Server. CLAUDE.md lists the environment variables to set.
 
-```powershell
-dotnet build CoachHub.slnx
-dotnet ef database update --project src/CoachHub.Infrastructure
-dotnet run --project src/CoachHub.API --launch-profile https
+Once, and again after pulling changes:
 
-cd client/coachhub-web
-npm ci
-npm start
+```powershell
+npm ci --prefix client/coachhub-web
+dotnet build CoachHub.slnx
+dotnet ef database update --project src/CoachHub.Infrastructure   # creates the database, or adds new migrations
 ```
+
+Then open `CoachHub.slnx` in Visual Studio and run `CoachHub.API`, or start it here. It starts the web app too:
+
+```powershell
+dotnet run --project src/CoachHub.API --launch-profile https
+```
+
+Open https://localhost:7131; it moves on to the web app at https://localhost:65194 when that is ready. Visual Studio opens it by itself. To start them apart, run `npm run start:api` and `npm start` from the root, in two windows.
+
+"Cannot open database "CoachHub"" means the database step above has not been run.
 
 Before a pull request, run the full gate, the same one CI runs: `./scripts/Verify-Release.ps1`.

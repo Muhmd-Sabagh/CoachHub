@@ -30,7 +30,7 @@ It is not part of the app build or CI.
    ConnectionStrings__CoachHubDatabase="Server=localhost;Database=CoachHub_Smoke;Trusted_Connection=True;TrustServerCertificate=True" \
    Authentication__BootstrapAdmin__Enabled=true Authentication__BootstrapAdmin__Email=admin@smoke.test \
    Authentication__BootstrapAdmin__Password='<a password>' \
-   dotnet run --project src/CoachHub.API --launch-profile http
+   dotnet run --project src/CoachHub.API --launch-profile api
    ```
 3. Run the web app with its proxy pointed at that API:
    ```bash
