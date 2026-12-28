@@ -25,7 +25,7 @@ The Angular app in `client/coachhub-web` serves both the coach and administrator
 
 ## Run
 
-Needs the .NET 10 SDK, Node.js and a local SQL Server. CLAUDE.md lists the environment variables to set.
+Needs the .NET 10 SDK, Node.js and a local SQL Server. CLAUDE.md lists the settings.
 
 Once, and again after pulling changes:
 
@@ -42,6 +42,16 @@ dotnet run --project src/CoachHub.API --launch-profile https
 ```
 
 Open https://localhost:7131; it moves on to the web app at https://localhost:65194 when that is ready. Visual Studio opens it by itself. To start them apart, run `npm run start:api` and `npm start` from the root, in two windows.
+
+A new database has no accounts. Create the first administrator with your own email and a password of at least 12 characters (upper and lower case, a digit and a symbol), then start the API:
+
+```powershell
+dotnet user-secrets --project src/CoachHub.API set "Authentication:BootstrapAdmin:Enabled" "true"
+dotnet user-secrets --project src/CoachHub.API set "Authentication:BootstrapAdmin:Email" "<your email>"
+dotnet user-secrets --project src/CoachHub.API set "Authentication:BootstrapAdmin:Password" "<password>"
+```
+
+They stay on your computer. Never put passwords in `appsettings.json`: Git tracks it.
 
 "Cannot open database "CoachHub"" means the database step above has not been run.
 

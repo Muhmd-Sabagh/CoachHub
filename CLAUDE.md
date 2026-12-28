@@ -65,9 +65,9 @@ npm run check:translations   # every translation key used and present in both la
 
 Dead code fails the gate on both sides: the .NET build treats unused usings, private members, parameters and assignments as errors (`.editorconfig`), and `Verify-Release.ps1` runs the two npm checks above.
 
-Running locally needs these values, supplied through environment variables (never committed):
+Running locally needs these values, supplied through user secrets (`dotnet user-secrets --project src/CoachHub.API`) or environment variables, never committed:
 
-- `ConnectionStrings__CoachHubDatabase`. The default is the local SQL Server instance, `Server=localhost;Database=CoachHub;Trusted_Connection=True`. It is used both by `appsettings.json` and by the design-time factory through `DatabaseOptions.DevelopmentConnectionString`. Do not use LocalDB;
+- `ConnectionStrings__CoachHubDatabase`. The default is the local SQL Server instance, `Server=localhost;Database=CoachHub;Trusted_Connection=True`. It is used both by `appsettings.json` and by the design-time factory through `DatabaseOptions.DevelopmentConnectionString`. `dotnet ef` reads the environment variable only, not user secrets or `appsettings.json`. Do not use LocalDB;
 - a JWT signing key of at least 32 characters (Development has one in `appsettings.Development.json`);
 - `Authentication__BootstrapAdmin__*` for the first admin.
 
