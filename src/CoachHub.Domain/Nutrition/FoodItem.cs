@@ -155,7 +155,7 @@ public sealed class FoodItem : Entity, ICatalogEntry
     private static decimal Nutrient(decimal value, decimal maximum, string parameterName)
     {
         if (value < 0 || value > maximum)
-            throw new ArgumentOutOfRangeException(parameterName, value, $"Value must be between 0 and {maximum}.");
+            throw new ArgumentOutOfRangeException(parameterName, $"Value must be between 0 and {maximum}.");
         return value;
     }
 

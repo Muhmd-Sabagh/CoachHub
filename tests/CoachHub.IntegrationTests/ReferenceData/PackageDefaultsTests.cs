@@ -72,7 +72,7 @@ public sealed class PackageDefaultsTests(CoachHubSqlApiFactory factory) : IClass
         new("Premium", null, null, DefaultPrice: price, DefaultCurrencyId: currency, DefaultDurationMonths: months);
 
     private static async Task<Guid> CurrencyAsync(HttpClient admin) => (await ReadAsync<CurrencyResponse>(
-        await admin.PostAsJsonAsync(Currencies, new CurrencyInput("P" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant(), "Package currency", "$", true)))).Id;
+        await admin.PostAsJsonAsync(Currencies, new CurrencyInput(TestCurrencies.NextCode(), "Package currency", "$", true)))).Id;
 
     private static async Task<T> ReadAsync<T>(HttpResponseMessage response)
     {

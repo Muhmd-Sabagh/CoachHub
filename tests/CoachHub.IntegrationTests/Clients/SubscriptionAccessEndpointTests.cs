@@ -15,6 +15,7 @@ using CoachHub.Domain.Settings;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.Infrastructure.Persistence;
 using CoachHub.IntegrationTests.Persistence;
+using CoachHub.IntegrationTests.ReferenceData;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -274,7 +275,7 @@ public sealed class SubscriptionAccessEndpointTests(CoachHubSqlApiFactory factor
         using var admin = factory.CreateAdminClient();
         var package = await ReadAsync<PackageResponse>(await coach.PostAsJsonAsync("/api/v1/reference-data/packages", new PackageInput("Package " + tag, null, null, true)));
         var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput("S" + tag[..4].ToUpperInvariant(), "Subscription currency", "$", true)));
+            new CurrencyInput(TestCurrencies.NextCode(), "Subscription currency", "$", true)));
         return new Setup(coachId, coach, factory.CreateCoachClient(await factory.CreateCoachAsync()), package.Id, currency.Id, tag);
     }
 

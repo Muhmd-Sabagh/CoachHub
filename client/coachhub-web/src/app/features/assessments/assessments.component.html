@@ -225,7 +225,7 @@
       <div class="answer-list">
         @for (a of d.answers; track a.id) {
           <article>
-            <span translate="no"><bdi>{{ a.questionText }}</bdi></span>@if (!a.mediaId) { <strong [attr.translate]="isBoolean(a.valueJson) ? null : 'no'"><bdi>{{ displayValue(a.valueJson) }}</bdi></strong> }
+            <span translate="no"><bdi>{{ a.questionText }}</bdi></span>@if (!a.mediaId) { <strong [attr.translate]="isBoolean(a.valueJson) ? null : 'no'"><bdi>{{ a.choiceLabels?.join(', ') ?? displayValue(a.valueJson) }}</bdi></strong> }
             @if (a.externalMediaUrl) {
               <a [href]="a.externalMediaUrl" target="_blank" rel="noopener">{{ 'assess.openMedia' | translate }}</a>
             }

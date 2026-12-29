@@ -40,7 +40,7 @@ export interface CheckInSummary {
 export interface CheckInDue { clientId: string; clientName: string; dueOn: string; state: CheckInDueState; daysOverdue: number; }
 export interface CheckInReply { id: string; text: string; authorName: string | null; createdAt: string; }
 export interface CheckInSubmission { formSubmissionId: string; submittedAt: string; isLate: boolean; }
-export interface CheckInAnswer { id: string; questionStableKey: string; questionText: string; questionType: string; valueJson: string; mediaId?: string | null; }
+export interface CheckInAnswer { id: string; questionStableKey: string; questionText: string; questionType: string; valueJson: string; mediaId?: string | null; choiceLabels?: string[] | null; }
 export interface CheckInDetail {
   checkIn: CheckInSummary;
   answers: CheckInAnswer[];
@@ -55,7 +55,7 @@ export interface CheckInContext {
   previousCheckInOn: string | null;
   weight: { changeSincePrevious: number | null; points: { date: string; value: number }[] };
   adherence: Adherence | null;
-  previousAnswers: { questionStableKey: string; valueJson: string; mediaId: string | null; externalMediaUrl: string | null }[];
+  previousAnswers: { questionStableKey: string; valueJson: string; mediaId: string | null; externalMediaUrl: string | null; choiceLabels?: string[] | null }[];
 }
 export interface MyCheckIn {
   id: string;
@@ -159,10 +159,11 @@ export function cadenceText(schedule: Pick<CheckInSchedule, 'intervalWeeks' | 'd
 }
 
 /** An answer's value for reading: text, numbers and choices as written; yes/no and a photo in the interface language. */
-export function answerText(answer: Pick<CheckInAnswer, 'valueJson' | 'mediaId'>, i18n: I18nService): string {
+export function answerText(answer: Pick<CheckInAnswer, 'valueJson' | 'mediaId' | 'choiceLabels'>, i18n: I18nService): string {
   if (answer.mediaId) return i18n.translate('checkIns.photo');
   try {
-    const value = JSON.parse(answer.valueJson) as unknown;
+    // A choice reads as the client saw it, not as its stored value.
+    const value = answer.choiceLabels ?? (JSON.parse(answer.valueJson) as unknown);
     if (Array.isArray(value)) return value.join(i18n.language() === 'ar' ? '، ' : ', ');
     if (typeof value === 'boolean') return i18n.translate(value ? 'form.yes' : 'form.no');
     return value === null || value === undefined ? '–' : String(value);

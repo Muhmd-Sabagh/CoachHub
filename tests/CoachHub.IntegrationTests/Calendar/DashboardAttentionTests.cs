@@ -14,6 +14,7 @@ using CoachHub.Domain.DietPlanning;
 using CoachHub.Infrastructure.Persistence;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
+using CoachHub.IntegrationTests.ReferenceData;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -47,8 +48,8 @@ public sealed class DashboardAttentionTests(CoachHubSqlApiFactory factory) : ICl
         var (coach, clientId, _) = await SetUpAsync();
         var (other, otherClientId, _) = await SetUpAsync();
         using var admin = factory.CreateAdminClient();
-        var first = await CurrencyAsync(admin, "A");
-        var second = await CurrencyAsync(admin, "B");
+        var first = await CurrencyAsync(admin);
+        var second = await CurrencyAsync(admin);
         // An invoice cannot be issued past its due date, so these become overdue afterwards.
         var past = DateTimeOffset.UtcNow.AddHours(1);
         async Task<InvoiceResponse> InvoiceAsync(HttpClient http, Guid client, Guid currency, decimal total, DateTimeOffset? due, decimal paid = 0)
@@ -110,8 +111,8 @@ public sealed class DashboardAttentionTests(CoachHubSqlApiFactory factory) : ICl
         return (coach, client.Id, (await factory.CreateSignedInAccountAsync(AuthRoles.Client, coachId, client.Id)).Http);
     }
 
-    private static async Task<CurrencyResponse> CurrencyAsync(HttpClient admin, string prefix) => await ReadAsync<CurrencyResponse>(
-        await admin.PostAsJsonAsync("/api/v1/reference-data/currencies", new CurrencyInput(prefix + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant(), "Overdue currency", "$", true)));
+    private static async Task<CurrencyResponse> CurrencyAsync(HttpClient admin) => await ReadAsync<CurrencyResponse>(
+        await admin.PostAsJsonAsync("/api/v1/reference-data/currencies", new CurrencyInput(TestCurrencies.NextCode(), "Overdue currency", "$", true)));
 
     private static async Task<CoachDashboard> DashboardAsync(HttpClient coach) => (await coach.GetFromJsonAsync<CoachDashboard>("/api/v1/dashboard/coach"))!;
 

@@ -1,7 +1,9 @@
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CoachHub.Application.Assessments;
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Models;
 using CoachHub.Domain.Assessments;
 using CoachHub.Domain.CheckIns;
 using CoachHub.Domain.Clients;
@@ -52,7 +54,7 @@ public sealed record ExportProgress(
     IReadOnlyList<WeightEntry> Weights, IReadOnlyList<BodyFatEntry> BodyFat, IReadOnlyList<BodyMeasurement> Measurements,
     IReadOnlyList<SleepEntry> Sleep, IReadOnlyList<StepsEntry> Steps, IReadOnlyList<WaterEntry> Water);
 
-public sealed record ExportCheckIn(CheckIn CheckIn, string FormName, IReadOnlyList<FormAnswer> Answers);
+public sealed record ExportCheckIn(CheckIn CheckIn, string FormName, IReadOnlyList<FormAnswer> Answers, IReadOnlyList<QuestionOption> Options);
 
 /// <summary>Export reads. Every query runs under the tenant filters: a coach exports their own clients only.</summary>
 public interface IExportRepository
@@ -260,7 +262,9 @@ public sealed class ExportService(IExportRepository repository, TimeProvider tim
             if (item.Answers.Count == 0) rows.Add([checkIn.DueOn, item.FormName, checkIn.SubmittedAt, checkIn.Status, checkIn.IsLate, null, null]);
             foreach (var answer in item.Answers)
                 rows.Add([checkIn.DueOn, item.FormName, checkIn.SubmittedAt, checkIn.Status, checkIn.IsLate, answer.QuestionTextSnapshot,
-                    AnswerText(answer.ValueJson, answer.MediaId is not null || answer.ExternalMediaUrl is not null)]);
+                    ChoiceLabels.Of(answer.QuestionTypeSnapshot, answer.ValueJson, item.Options.Where(x => x.FormQuestionId == answer.FormQuestionId)) is { } labels
+                        ? string.Join(", ", labels)
+                        : AnswerText(answer.ValueJson, answer.MediaId is not null || answer.ExternalMediaUrl is not null)]);
         }
         // The coach's private notes are coaching notes, not the client's data, and are left out.
         return (Csv.Write(CsvHeaders.Localize(["Due", "Form", "Submitted (UTC)", "Status", "Late", "Question", "Answer"]), rows), rows.Count);
@@ -291,5 +295,5 @@ public sealed class ExportService(IExportRepository repository, TimeProvider tim
         }
     }
 
-    private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+    private DateOnly Today() => timeProvider.Today();
 }

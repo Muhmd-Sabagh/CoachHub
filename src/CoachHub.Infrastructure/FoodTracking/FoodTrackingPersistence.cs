@@ -94,6 +94,9 @@ public sealed class FoodTrackingRepository(CoachHubDbContext dbContext) : IFoodT
     public Task<Guid?> FindClientCoachIdAsync(Guid clientId, CancellationToken cancellationToken) =>
         dbContext.Set<Client>().Where(x => x.Id == clientId).Select(x => (Guid?)x.CoachId).SingleOrDefaultAsync(cancellationToken);
 
+    public Task<DateOnly> FindJoinDateAsync(Guid clientId, CancellationToken cancellationToken) =>
+        dbContext.Set<Client>().Where(x => x.Id == clientId).Select(x => x.JoinDate).SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<DietVersion>> ListDietVersionsAsync(Guid clientId, CancellationToken cancellationToken)
     {
         var rows = await (

@@ -133,7 +133,7 @@ public sealed class ClientService(
             ?? throw new NotFoundException("Coach", input.CoachId);
         if (!target.IsActive) throw new ConflictException("The selected coach is inactive.");
         if (target.Id == client.CoachId) throw new ConflictException("The client already belongs to this coach.");
-        await repository.TransferAsync(client, target.Id, cancellationToken);
+        await repository.TransferAsync(client, target.Id, Today(), cancellationToken);
         var transferred = await FindRequiredAsync(id, cancellationToken);
         return await MapAsync(transferred, cancellationToken);
     }
@@ -166,7 +166,7 @@ public sealed class ClientService(
         await repository.FindAsync(id, cancellationToken)
         ?? throw new NotFoundException("Client", id);
 
-    private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+    private DateOnly Today() => timeProvider.Today();
 
     private static ValidationException Validation(string field, string message) =>
         new(new Dictionary<string, string[]> { [field] = [message] });

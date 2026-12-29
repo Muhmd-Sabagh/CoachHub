@@ -170,7 +170,7 @@ public sealed class DietPlanService(
         }
         catch (ArgumentException exception)
         {
-            throw Validation("dietPlan", exception.Message);
+            throw Validation("dietPlan", DomainValidation.MessageOf(exception));
         }
     }
 
@@ -462,6 +462,6 @@ public sealed class DietPlanService(
     private static void TryDomain(Action action)
     {
         try { action(); }
-        catch (ArgumentException exception) { throw Validation("dietPlan", exception.Message); }
+        catch (ArgumentException exception) { throw Validation("dietPlan", DomainValidation.MessageOf(exception)); }
     }
 }

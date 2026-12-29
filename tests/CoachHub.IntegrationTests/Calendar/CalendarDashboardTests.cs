@@ -17,6 +17,7 @@ using CoachHub.Domain.Clients;
 using CoachHub.Domain.Common;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
+using CoachHub.IntegrationTests.ReferenceData;
 using CoachHub.IntegrationTests.WorkoutPlanning;
 
 namespace CoachHub.IntegrationTests.Calendar;
@@ -135,7 +136,7 @@ public sealed class CalendarDashboardTests(CoachHubSqlApiFactory factory) : ICla
 
         // Revenue: a payment of 900 and a refund of 100.
         var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput("R" + s.Tag[..4].ToUpperInvariant(), "Revenue currency", "$", true)));
+            new CurrencyInput(TestCurrencies.NextCode(), "Revenue currency", "$", true)));
         var invoice = await ReadAsync<InvoiceResponse>(await s.Coach.PostAsJsonAsync("/api/v1/billing/invoices",
             new InvoiceInput(s.ClientId, null, currency.Id, 900, null)));
         invoice = await ReadAsync<InvoiceResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/billing/invoices/{invoice.Id}/payments", new PaymentInput(null, 900, null)));
@@ -203,7 +204,7 @@ public sealed class CalendarDashboardTests(CoachHubSqlApiFactory factory) : ICla
         var s = await SetUpAsync();
         using var admin = factory.CreateAdminClient();
         var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput("E" + s.Tag[..4].ToUpperInvariant(), "Expiry", "$", true)));
+            new CurrencyInput(TestCurrencies.NextCode(), "Expiry", "$", true)));
         var package = (await ReadAsync<System.Text.Json.JsonElement>(await s.Coach.PostAsJsonAsync("/api/v1/reference-data/packages",
             new { nameEn = "Package " + s.Tag, isActive = true }))).GetProperty("id").GetGuid();
         var before = await ExpiredAsync();

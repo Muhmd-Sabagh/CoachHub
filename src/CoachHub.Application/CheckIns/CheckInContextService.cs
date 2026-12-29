@@ -19,7 +19,7 @@ public sealed record CheckInContextResponse(
 public sealed record CheckInWeight(decimal? ChangeSincePrevious, IReadOnlyList<SeriesPoint> Points);
 
 /// <summary>The previous check-in's answer to a question, matched by the question's identity across form versions.</summary>
-public sealed record PreviousAnswer(Guid QuestionStableKey, string ValueJson, Guid? MediaId, string? ExternalMediaUrl);
+public sealed record PreviousAnswer(Guid QuestionStableKey, string ValueJson, Guid? MediaId, string? ExternalMediaUrl, IReadOnlyList<string>? ChoiceLabels = null);
 
 /// <summary>
 /// The context beside a check-in's answers (P24). Everything is as of the check-in, so an older one shows what the coach
@@ -58,7 +58,7 @@ public sealed class CheckInContextService(
         var answers = (await forms.GetSubmissionAsync(previous.SubmissionId, cancellationToken))?.Answers ?? [];
         return new CheckInContextResponse(previous.Id, previousOn, new CheckInWeight(change, points), score,
             answers.Where(x => current.Contains(x.QuestionStableKey))
-                .Select(x => new PreviousAnswer(x.QuestionStableKey, x.ValueJson, x.MediaId, x.ExternalMediaUrl)).ToArray());
+                .Select(x => new PreviousAnswer(x.QuestionStableKey, x.ValueJson, x.MediaId, x.ExternalMediaUrl, x.ChoiceLabels)).ToArray());
     }
 
     /// <summary>

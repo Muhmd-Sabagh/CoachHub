@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using CoachHub.Application.Auth;
 using CoachHub.Application.Auth.Sessions;
 using CoachHub.Application.Common.Exceptions;
@@ -74,7 +75,10 @@ public sealed class AccountService(UserManager<User> users, RoleManager<Role> ro
 
     public async Task RequestPasswordResetAsync(string email, CancellationToken token)
     {
-        var user = await users.FindByEmailAsync(email.Trim());
+        // Only the form of the address is checked: the answer never tells whether an account exists.
+        if (!MailAddress.TryCreate(email?.Trim(), out _))
+            throw new ValidationException(new Dictionary<string, string[]> { ["email"] = ["A valid email address is required."] });
+        var user = await users.FindByEmailAsync(email!.Trim());
         if (user is null || !user.IsActive || string.IsNullOrWhiteSpace(user.Email)) return;
         var resetUrl = options.Value.PasswordResetUrl;
         if (string.IsNullOrWhiteSpace(resetUrl)) throw new InvalidOperationException("Password reset URL is not configured.");

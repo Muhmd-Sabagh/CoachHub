@@ -16,6 +16,7 @@ using CoachHub.Domain.Common;
 using CoachHub.Domain.Communications;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
+using CoachHub.IntegrationTests.ReferenceData;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CoachHub.IntegrationTests.Notifications;
@@ -149,7 +150,7 @@ public sealed class EventNotificationTests(CoachHubSqlApiFactory factory) : ICla
         var package = await ReadAsync<PackageResponse>(await s.Coach.PostAsJsonAsync("/api/v1/reference-data/packages",
             new PackageInput("Package " + s.Tag, null, null, true)));
         var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput("N" + s.Tag[..4].ToUpperInvariant(), "Test Currency", "$", true)));
+            new CurrencyInput(TestCurrencies.NextCode(), "Test Currency", "$", true)));
         (await s.Coach.PostAsJsonAsync($"/api/v1/clients/{s.ClientId}/subscriptions",
             new SubscriptionInput(package.Id, Today.AddMonths(-1).AddDays(-2), 1, 100, currency.Id, null, 0))).EnsureSuccessStatusCode();
 

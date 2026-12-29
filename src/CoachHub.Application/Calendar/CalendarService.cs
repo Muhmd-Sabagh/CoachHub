@@ -1,5 +1,6 @@
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Localization;
+using CoachHub.Application.Common.Models;
 using CoachHub.Application.Common.Tenancy;
 using CoachHub.Application.WorkoutTracking;
 using CoachHub.Domain.Calendar;
@@ -199,7 +200,7 @@ public sealed class CalendarService(ICalendarRepository repository, ICurrentUser
         if (to.DayNumber - from.DayNumber >= MaximumRangeDays) throw Validation("to", $"A calendar covers at most {MaximumRangeDays} days.");
     }
 
-    private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+    private DateOnly Today() => timeProvider.Today();
 
     private static ValidationException Validation(string field, string message) => new(new Dictionary<string, string[]> { [field] = [message] });
 }

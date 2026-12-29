@@ -146,6 +146,6 @@ public interface IDashboardRepository
 {
     /// <summary>Payments settled and refunds recorded in the period, within the caller's tenant.</summary>
     Task<IReadOnlyList<RevenueRow>> RevenueRowsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
-    Task<CoachFigures> CoachAsync(DateOnly from, DateOnly to, DateTimeOffset now, int checkInOpensDaysBefore, CancellationToken cancellationToken);
+    Task<CoachFigures> CoachAsync(DateOnly from, DateOnly to, DateOnly today, DateTimeOffset now, int checkInOpensDaysBefore, CancellationToken cancellationToken);
     Task<AdminFigures> AdminAsync(DateOnly from, DateOnly to, DateOnly today, CancellationToken cancellationToken);
 }

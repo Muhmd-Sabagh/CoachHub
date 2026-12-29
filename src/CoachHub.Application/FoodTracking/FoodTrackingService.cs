@@ -1,4 +1,5 @@
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Models;
 using CoachHub.Application.DietPlanning;
 using CoachHub.Domain.DietPlanning;
 using CoachHub.Domain.FoodTracking;
@@ -56,8 +57,11 @@ public sealed class FoodTrackingService(
         var lineages = await LineagesAsync(days.Values, entries.SelectMany(x => x), cancellationToken);
         var cache = new Dictionary<(Guid, int), PlannedVersion?>();
         var rows = new List<NutritionDayRow>();
+        var joined = await repository.FindJoinDateAsync(clientId, cancellationToken);
         for (var date = from; date <= to && date <= today; date = date.AddDays(1))
         {
+            // Days before the client joined are not missed days; food logged for one still counts.
+            if (date < joined && !entries[date].Any()) continue;
             var day = days.GetValueOrDefault(date);
             var planned = await PlannedAsync(versions, date, day, lineages, cache, cancellationToken);
             var summary = Summarize(planned, day, entries[date].ToArray());
@@ -403,12 +407,12 @@ public sealed class FoodTrackingService(
     /// <summary>The diary takes days from a year back up to tomorrow (UTC), which covers every time zone's today.</summary>
     private void EnsureWritable(DateOnly date)
     {
-        var today = Today();
+        var today = timeProvider.UtcToday();
         if (date > today.AddDays(1)) throw Validation("date", "Food cannot be logged for a future day.");
         if (date < today.AddDays(-MaximumRangeDays)) throw Validation("date", "The day is too far back to change.");
     }
 
-    private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+    private DateOnly Today() => timeProvider.Today();
     private static DateOnly Max(DateOnly left, DateOnly right) => left > right ? left : right;
     private static DateOnly Min(DateOnly left, DateOnly right) => left < right ? left : right;
     private static ValidationException Validation(string key, string message) => new(new Dictionary<string, string[]> { [key] = [message] });

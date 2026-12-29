@@ -8,6 +8,7 @@ using CoachHub.Application.Auth;
 using CoachHub.Application.CheckIns;
 using CoachHub.Application.Clients;
 using CoachHub.Application.Common.Models;
+using CoachHub.Application.Exports;
 using CoachHub.Application.Media;
 using CoachHub.Application.Progress;
 using CoachHub.Domain.Assessments;
@@ -313,6 +314,43 @@ public sealed class CheckInWorkflowTests(CoachHubSqlApiFactory factory) : IClass
         // Another coach's search never reaches this coach's clients.
         Assert.Empty(await FindAsync(setup.OtherCoach, $"searchTerm=Checker%20{setup.Tag}"));
         Assert.Empty((await setup.OtherCoach.GetFromJsonAsync<PagedResult<CheckInDueResponse>>($"/api/v1/check-ins/due?searchTerm=Checker%20{setup.Tag}"))!.Items);
+    }
+
+    [Fact]
+    public async Task Choices_read_as_the_client_saw_them_and_a_refused_measure_is_explained_at_its_question()
+    {
+        var setup = await SetUpAsync();
+        var formPath = $"/api/v1/assessment-forms/{setup.Form.DefinitionId}";
+        await ReadAsync<FormVersionResponse>(await setup.Coach.PostAsync($"{formPath}/drafts", null));
+        async Task<Guid> ChoiceAsync(string text, QuestionType type, int order, params OptionInput[] options) =>
+            (await ReadAsync<QuestionResponse>(await setup.Coach.PostAsJsonAsync($"{formPath}/questions", new QuestionInput(null, text, type, false, order, options)))).Id;
+        var stress = await ChoiceAsync("Stress", QuestionType.SingleChoice, 5, new OptionInput("Low", "High", 0), new OptionInput("2", "Calm", 1));
+        var meals = await ChoiceAsync("Meals skipped", QuestionType.MultipleChoice, 6, new OptionInput("a", "Breakfast", 0), new OptionInput("b", "Dinner", 1));
+        var published = await ReadAsync<FormVersionResponse>(await setup.Coach.PostAsync($"{formPath}/publish", null));
+        (await setup.Coach.PutAsJsonAsync(SchedulePath(setup), new CheckInScheduleInput(setup.Form.DefinitionId, 1, Today.DayOfWeek, Today))).EnsureSuccessStatusCode();
+        var weight = published.Questions.Single(x => x.Metric == QuestionMetric.WeightKg).Id;
+        var energy = published.Questions.Single(x => x.Text.StartsWith("Energy", StringComparison.Ordinal)).Id;
+        Task<HttpResponseMessage> SendAsync(decimal kg) => setup.Portal.PostAsJsonAsync($"/api/v1/me/forms/{setup.Form.DefinitionId}/submissions", new MyFormSubmissionInput([
+            new(weight, JsonSerializer.SerializeToElement(kg), null), new(energy, JsonSerializer.SerializeToElement(7), null),
+            new(stress, JsonSerializer.SerializeToElement("Low"), null), new(meals, JsonSerializer.SerializeToElement(new[] { "b", "a" }), null)], Today));
+
+        // The refusal names no parameter, sits at its question, and has its translation.
+        var refused = await SendAsync(900);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var problem = JsonDocument.Parse(await refused.Content.ReadAsStringAsync()).RootElement;
+        Assert.DoesNotContain("Parameter", problem.GetProperty("errors").GetProperty(weight.ToString())[0].GetString());
+        Assert.NotNull(problem.GetProperty("errorCodes").GetProperty(weight.ToString())[0].GetString());
+
+        (await SendAsync(82)).EnsureSuccessStatusCode();
+        var checkIn = Assert.Single((await setup.Portal.GetFromJsonAsync<MyCheckInsResponse>("/api/v1/me/check-ins"))!.History);
+        var answers = (await setup.Coach.GetFromJsonAsync<CheckInDetail>($"/api/v1/check-ins/{checkIn.Id}"))!.Answers;
+        Assert.Equal(["High"], answers.Single(x => x.QuestionText == "Stress").ChoiceLabels!);
+        Assert.Equal(["Dinner", "Breakfast"], answers.Single(x => x.QuestionText == "Meals skipped").ChoiceLabels!);
+        Assert.Null(answers.Single(x => x.QuestionText == "Current weight (kg)").ChoiceLabels);
+
+        using var scope = factory.Services.CreateScope();
+        var exported = Assert.Single(await scope.ServiceProvider.GetRequiredService<IExportRepository>().CheckInsAsync(setup.ClientId, default));
+        Assert.Equal(2, exported.Options.Select(x => x.FormQuestionId).Distinct().Count());
     }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };

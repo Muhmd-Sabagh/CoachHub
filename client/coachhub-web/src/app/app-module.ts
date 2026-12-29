@@ -7,6 +7,7 @@ import { App } from './app';
 import { firstValueFrom } from 'rxjs';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { languageInterceptor } from './core/i18n/language.interceptor';
+import { timeZoneInterceptor } from './core/i18n/time-zone.interceptor';
 import { AuthService } from './core/auth/auth.service';
 import { provideMissingPageFileReload } from './core/navigation/missing-page-file';
 import { BrandingService } from './core/branding/branding.service';
@@ -49,7 +50,7 @@ import { NotificationBellComponent } from './features/notifications/notification
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideMissingPageFileReload(),
-    provideHttpClient(withInterceptors([languageInterceptor, authInterceptor])),
+    provideHttpClient(withInterceptors([languageInterceptor, timeZoneInterceptor, authInterceptor])),
     // A new tab, or a reload after the access token expired, signs in again from the refresh cookie.
     // Then the brand: the user's coach once signed in, otherwise the host's (D1, §63).
     provideAppInitializer(() => {

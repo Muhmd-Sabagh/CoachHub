@@ -1,4 +1,5 @@
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Models;
 using CoachHub.Application.ReferenceData;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.Common;
@@ -244,5 +245,5 @@ public sealed class SubscriptionService(
         return errors;
     }
 
-    private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+    private DateOnly Today() => timeProvider.Today();
 }

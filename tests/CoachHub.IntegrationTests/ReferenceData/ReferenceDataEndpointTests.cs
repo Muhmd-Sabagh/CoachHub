@@ -71,7 +71,7 @@ public sealed class ReferenceDataEndpointTests(CoachHubApiFactory factory) : ICl
     {
         var coach = await factory.CreateCoachClientAsync();
         var admin = factory.CreateAdminClient();
-        var code = "Q" + Guid.NewGuid().ToString("N")[..5].ToUpperInvariant();
+        var code = TestCurrencies.NextCode();
 
         Assert.Equal(HttpStatusCode.Forbidden,
             (await coach.PostAsJsonAsync("/api/v1/reference-data/currencies", new CurrencyInput(code, "Coach currency", null))).StatusCode);

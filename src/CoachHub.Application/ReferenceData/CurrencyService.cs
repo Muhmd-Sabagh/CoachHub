@@ -10,6 +10,8 @@ public sealed class CurrencyService(IReferenceRepository<Currency> repository)
     {
         var errors = new Dictionary<string, string[]>();
         Required(errors, "code", input.Code, 10);
+        if (!errors.ContainsKey("code") && !Currency.IsCode(input.Code))
+            errors["code"] = ["Use the currency's three-letter code, such as EGP or USD."];
         Required(errors, "name", input.Name, 100);
         Optional(errors, "symbol", input.Symbol, 10);
         ThrowValidation(errors);

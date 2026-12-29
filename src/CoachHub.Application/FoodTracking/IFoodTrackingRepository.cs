@@ -15,6 +15,7 @@ public interface IFoodTrackingRepository
 
     /// <summary>The client's current coach, or null when the client is not visible to the caller.</summary>
     Task<Guid?> FindClientCoachIdAsync(Guid clientId, CancellationToken cancellationToken);
+    Task<DateOnly> FindJoinDateAsync(Guid clientId, CancellationToken cancellationToken);
 
     /// <summary>Every version of the diet plans assigned to the client.</summary>
     Task<IReadOnlyList<DietVersion>> ListDietVersionsAsync(Guid clientId, CancellationToken cancellationToken);

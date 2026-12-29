@@ -271,6 +271,6 @@ public sealed class CheckInService(
     private async Task<CheckIn> RequiredAsync(Guid id, bool tracking, CancellationToken cancellationToken) =>
         await repository.FindAsync(id, tracking, cancellationToken) ?? throw new NotFoundException("Check-in", id);
 
-    private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+    private DateOnly Today() => timeProvider.Today();
     private static ValidationException Validation(string key, string message) => new(new Dictionary<string, string[]> { [key] = [message] });
 }

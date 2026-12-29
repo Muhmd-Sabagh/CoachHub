@@ -1,5 +1,6 @@
 using CoachHub.Application.CheckIns;
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Models;
 
 namespace CoachHub.Application.Dashboards;
 
@@ -42,7 +43,7 @@ public sealed class DashboardService(IDashboardRepository repository, TimeProvid
     public async Task<CoachDashboard> CoachAsync(DashboardQuery query, CancellationToken cancellationToken)
     {
         var (from, to, today) = Period(query);
-        var figures = await repository.CoachAsync(from, to, timeProvider.GetUtcNow(), CheckInService.OpensDaysBefore, cancellationToken);
+        var figures = await repository.CoachAsync(from, to, today, timeProvider.GetUtcNow(), CheckInService.OpensDaysBefore, cancellationToken);
         var revenue = await repository.RevenueRowsAsync(from, to, cancellationToken);
         return new CoachDashboard(from, to, today, figures.Clients, figures.Statuses, figures.CheckIns,
             figures.ExpiredPrograms.Count, figures.ExpiredPrograms.Take(20).ToArray(), figures.RecentActivity,
@@ -62,7 +63,7 @@ public sealed class DashboardService(IDashboardRepository repository, TimeProvid
 
     private (DateOnly From, DateOnly To, DateOnly Today) Period(DashboardQuery query)
     {
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = timeProvider.Today();
         var to = query.To ?? today;
         var from = query.From ?? to.AddDays(-29);
         if (from > to) throw Validation("period", "The start date cannot be after the end date.");

@@ -73,10 +73,13 @@ public sealed class ExportRepository(CoachHubDbContext dbContext, ICurrentUser c
         // Answers belong to the submissions of the client's own check-ins read above.
         var answers = (await dbContext.Set<FormAnswer>().AsNoTracking().Where(x => submissions.Contains(x.FormSubmissionId))
             .ToArrayAsync(cancellationToken)).ToLookup(x => x.FormSubmissionId);
+        // The questions of those answers, and nothing else, so the file shows what the client picked.
+        var questions = answers.SelectMany(x => x).Select(x => x.FormQuestionId).Distinct().ToArray();
+        var options = await dbContext.Set<QuestionOption>().AsNoTracking().Where(x => questions.Contains(x.FormQuestionId)).ToArrayAsync(cancellationToken);
         var formIds = checkIns.Select(x => x.FormDefinitionId).Distinct().ToArray();
         var forms = await dbContext.Set<FormDefinition>().AsNoTracking().Where(x => formIds.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
-        return checkIns.Select(x => new ExportCheckIn(x, forms.GetValueOrDefault(x.FormDefinitionId, "Check-in"), answers[x.SubmissionId].ToArray())).ToArray();
+        return checkIns.Select(x => new ExportCheckIn(x, forms.GetValueOrDefault(x.FormDefinitionId, "Check-in"), answers[x.SubmissionId].ToArray(), options)).ToArray();
     }
 
     public async Task<IReadOnlyList<ExportCoach>> CoachesAsync(CancellationToken cancellationToken)

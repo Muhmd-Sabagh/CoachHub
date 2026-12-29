@@ -13,6 +13,7 @@ using CoachHub.Domain.PlanDelivery;
 using CoachHub.Infrastructure.Persistence;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
+using CoachHub.IntegrationTests.ReferenceData;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -126,7 +127,7 @@ public sealed class RefusedChangeTests(CoachHubSqlApiFactory factory) : IClassFi
     {
         using var admin = factory.CreateAdminClient();
         var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput(Guid.NewGuid().ToString("N")[..5].ToUpperInvariant(), "Currency", "$", true)));
+            new CurrencyInput(TestCurrencies.NextCode(), "Currency", "$", true)));
         var package = await ReadAsync<Created>(await coach.PostAsJsonAsync("/api/v1/reference-data/packages", new { nameEn = "Package " + _tag, isActive = true }));
         return (currency.Id, package.Id);
     }

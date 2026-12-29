@@ -1,4 +1,5 @@
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Models;
 using CoachHub.Application.Nutrition;
 using CoachHub.Application.ReferenceData;
 using CoachHub.Domain.Clients;
@@ -126,7 +127,7 @@ public sealed class ClientProfileService(
             input.Goal, input.ActivityLevel, input.TrainingDaysPerWeek, input.AverageDailySteps, input.TrainingLocation,
             input.TrainingPreferences, input.FoodPreferences, preferred, input.PreferredFoodsNote, disliked,
             input.DislikedFoodsNote, DietaryRestrictionNames.Parse(input.DietaryRestrictions), input.DietaryNotes, equipmentIds, input.PreferredMealCount,
-            input.Bedtime, input.WakeTime, input.LifestyleNotes, input.Macros), DateOnly.FromDateTime(now.UtcDateTime), now), "profile");
+            input.Bedtime, input.WakeTime, input.LifestyleNotes, input.Macros), timeProvider.Today(), now), "profile");
 
         if (existing is null) await clients.AddProfileAsync(profile, cancellationToken);
         else await clients.SaveChangesAsync(cancellationToken);
@@ -149,7 +150,7 @@ public sealed class ClientProfileService(
 
     private async Task<ClientProfileResponse> MapAsync(Guid clientId, ClientProfile? profile, CancellationToken cancellationToken)
     {
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = timeProvider.Today();
         if (profile is null)
             return new(clientId, false, null, null, null, null, null, null, null, null, null, null, null, null, [], null, [], null,
                 [], null, [], null, null, null, null, null, null);

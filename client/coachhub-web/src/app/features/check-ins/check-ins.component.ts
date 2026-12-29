@@ -247,7 +247,7 @@ export class CheckInsComponent implements OnInit, OnChanges {
 
   viewKey(view: View): TranslationKey { return `checkIns.view.${view}`; }
   cadence(schedule: CheckInSchedule): string { return cadenceText(schedule, this.i18n); }
-  answer(answer: Pick<CheckInAnswer, 'valueJson' | 'mediaId'>): string { return answerText(answer, this.i18n); }
+  answer(answer: Pick<CheckInAnswer, 'valueJson' | 'mediaId' | 'choiceLabels'>): string { return answerText(answer, this.i18n); }
   /** What the client answered to the same question last time, if it was asked then. */
   previous(answer: CheckInAnswer) { return this.context()?.previousAnswers.find(x => x.questionStableKey === answer.questionStableKey); }
 

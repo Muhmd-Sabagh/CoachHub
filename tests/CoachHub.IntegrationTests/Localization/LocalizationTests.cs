@@ -72,6 +72,37 @@ public sealed class LocalizationTests(CoachHubApiFactory factory) : IClassFixtur
     }
 
     [Fact]
+    public async Task Refusals_speak_plainly()
+    {
+        var admin = factory.CreateAdminClient();
+        async Task<JsonElement> RefusedAsync(HttpMethod method, string path, object? body, HttpStatusCode status) =>
+            await ProblemAsync(await SendAsync(admin, method, path, "en", body), status);
+
+        // A food saved without a category sends an empty text where an ID belongs.
+        var food = await RefusedAsync(HttpMethod.Post, "/api/v1/nutrition/foods", new { nameEn = "Rice", foodCategoryId = "" }, HttpStatusCode.BadRequest);
+        var error = Assert.Single(food.GetProperty("errors").EnumerateObject());
+        Assert.Equal(("foodCategoryId", "This value is missing or not valid."), (error.Name, error.Value[0].GetString()));
+
+        const string currencies = "/api/v1/reference-data/currencies";
+        foreach (var code in new[] { "TOOLONG", "EG", "E1P" })
+        {
+            var refused = await RefusedAsync(HttpMethod.Post, currencies, new { code, name = "Pound" }, HttpStatusCode.BadRequest);
+            Assert.Equal("Use the currency's three-letter code, such as EGP or USD.", refused.GetProperty("errors").GetProperty("code")[0].GetString());
+        }
+        (await SendAsync(admin, HttpMethod.Post, currencies, "en", new { code = "qzz", name = "Pound" })).EnsureSuccessStatusCode();
+        var taken = await RefusedAsync(HttpMethod.Post, currencies, new { code = "QZZ", name = "Pound" }, HttpStatusCode.Conflict);
+        Assert.Equal("An entry with this name or code already exists.", taken.GetProperty("detail").GetString());
+
+        var missing = await RefusedAsync(HttpMethod.Get, $"/api/v1/clients/{Guid.NewGuid()}", null, HttpStatusCode.NotFound);
+        Assert.Equal("Client was not found.", missing.GetProperty("detail").GetString());
+
+        var reset = await RefusedAsync(HttpMethod.Post, "/api/v1/auth/password-reset/request", new { email = "bad" }, HttpStatusCode.BadRequest);
+        Assert.Equal("A valid email address is required.", reset.GetProperty("errors").GetProperty("email")[0].GetString());
+        // A well-formed address gets the same answer whether or not it has an account.
+        Assert.Equal(HttpStatusCode.Accepted, (await SendAsync(admin, HttpMethod.Post, "/api/v1/auth/password-reset/request", "en", new { email = "nobody@coachhub.test" })).StatusCode);
+    }
+
+    [Fact]
     public async Task Sign_in_returns_the_saved_language()
     {
         var coachId = await factory.CreateCoachAsync();

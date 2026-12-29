@@ -60,9 +60,12 @@ public sealed class FormRepository(CoachHubDbContext dbContext) : IFormRepositor
                 join section in dbContext.Set<FormSection>() on question.FormSectionId equals section.Id into sections
                 from section in sections.DefaultIfEmpty()
                 orderby (int?)section.Order ?? -1, question.Order, answer.QuestionTextSnapshot
-                select answer)
-            .Select(x => new AssessmentAnswerResponse(x.Id, x.QuestionStableKey, x.QuestionTextSnapshot, x.QuestionTypeSnapshot, x.ValueJson, x.MediaId, x.ExternalMediaUrl)).ToArrayAsync(token);
-        return new(summary, answers);
+                select answer).ToArrayAsync(token);
+        var questionIds = answers.Select(x => x.FormQuestionId).ToArray();
+        var options = (await dbContext.Set<QuestionOption>().AsNoTracking().Where(x => questionIds.Contains(x.FormQuestionId))
+            .ToArrayAsync(token)).ToLookup(x => x.FormQuestionId);
+        return new(summary, answers.Select(x => new AssessmentAnswerResponse(x.Id, x.QuestionStableKey, x.QuestionTextSnapshot, x.QuestionTypeSnapshot,
+            x.ValueJson, x.MediaId, x.ExternalMediaUrl, ChoiceLabels.Of(x.QuestionTypeSnapshot, x.ValueJson, options[x.FormQuestionId]))).ToArray());
     }
 
     /// <summary>Names of forms referenced by submissions the caller can already see, whoever owns the form.</summary>
