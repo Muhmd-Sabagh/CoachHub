@@ -44,7 +44,7 @@
         <div class="section-heading"><h3>{{ 'dashboard.recentActivity' | translate }}</h3></div>
         <ul class="activity">
           @for (a of c.recentActivity; track $index) {
-            <li><span><span translate="no">{{ a.actor }}</span>: {{ a.operation | enumLabel: 'auditOperation' }} · {{ a.entityType | enumLabel: 'entityType' }}@if (a.count > 1) { ({{ a.count }}) }@if (a.clientName) { · <a [routerLink]="['/clients', a.clientId]" translate="no">{{ a.clientName }}</a> }</span><small class="muted">{{ a.at | localDate: 'd MMM, HH:mm' }}</small></li>
+            <li><span>@if (a.actorKind === 'Client' && a.clientName) { <a [routerLink]="['/clients', a.clientId]" translate="no">{{ a.clientName }}</a> } @else { <span translate="no">{{ a.actor }}</span> }: {{ a.operation | enumLabel: 'auditOperation' }} · {{ a.entityType | enumLabel: 'entityType' }}@if (a.count > 1) { ({{ a.count }}) }@if (a.actorKind !== 'Client' && a.clientName) { · <a [routerLink]="['/clients', a.clientId]" translate="no">{{ a.clientName }}</a> }</span><small class="muted">{{ a.at | localDate: 'd MMM, HH:mm' }}</small></li>
           } @empty { <li class="muted">{{ 'dashboard.noActivity' | translate }}</li> }
         </ul>
       </section>

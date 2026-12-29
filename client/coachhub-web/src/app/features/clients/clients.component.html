@@ -98,7 +98,7 @@
     <section class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="(editingId() ? 'clients.edit' : 'clients.new') | translate">
       <header>
         <h2>{{ (editingId() ? 'clients.edit' : 'clients.new') | translate }}</h2>
-        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="editorOpen.set(false)">×</button>
+        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="editorOpen.set(false); error.set('')">×</button>
       </header>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <form class="form-grid" (ngSubmit)="save()">
@@ -121,7 +121,7 @@
           <label class="checkbox-row span-2"><input type="checkbox" name="active" [(ngModel)]="editor().isActive" /> {{ 'common.active' | translate }}</label>
         }
         <footer class="modal-actions span-2">
-          <button class="button button-secondary" type="button" (click)="editorOpen.set(false)">{{ 'common.cancel' | translate }}</button
+          <button class="button button-secondary" type="button" (click)="editorOpen.set(false); error.set('')">{{ 'common.cancel' | translate }}</button
           ><button class="button button-primary" [disabled]="saving()">{{ 'common.save' | translate }}</button>
         </footer>
       </form>
@@ -185,7 +185,7 @@
                   @if (s.suspensionReason) { <small class="block muted" translate="no">{{ s.suspensionReason }}</small> }
                   @if (s.suspendedForOverdueInvoice) { <small class="block muted">{{ 'clients.suspendedForOverdue' | translate }}</small> }
                   @if (s.resumesOn) { <small class="block muted">{{ 'clients.resumesOn' | translate: { date: (s.resumesOn | localDate: 'd MMM y') } }}</small> }</td>
-                <td>{{ s.price | localNumber: '1.0-2' }} <span translate="no">{{ nameOf(currencies(), s.currencyId) }}</span></td>
+                <td>{{ s.price | localNumber: '1.2-2' }} <span translate="no">{{ nameOf(currencies(), s.currencyId) }}</span></td>
                 <td>{{ s.renewalCount }}</td>
                 <td class="actions">
                   <button class="link-button" (click)="openRenewal(s)">{{ 'clients.renew' | translate }}</button>
@@ -211,7 +211,7 @@
                           <span>{{ 'clients.renewalNumber' | translate: { number: renewal.sequenceNumber } }}</span>
                           <strong>{{ 'common.range' | translate: { from: (renewal.previousEndDate | localDate: 'd MMM y'), to: (renewal.newEndDate | localDate: 'd MMM y') } }}</strong>
                           <small>
-                            {{ renewal.price | localNumber: '1.0-2' }} <span translate="no">{{ nameOf(currencies(), renewal.currencyId) }}</span>
+                            {{ renewal.price | localNumber: '1.2-2' }} <span translate="no">{{ nameOf(currencies(), renewal.currencyId) }}</span>
                             · {{ 'clients.via' | translate: { account: nameOf(accounts(), renewal.paymentAccountId) } }}
                           </small>
                         </div>
@@ -237,7 +237,7 @@
     <section class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="(editingSubscriptionId() ? 'clients.editSubscription' : 'clients.addSubscription') | translate">
       <header>
         <h2>{{ (editingSubscriptionId() ? 'clients.editSubscription' : 'clients.addSubscription') | translate }}</h2>
-        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="subscriptionOpen.set(false)">×</button>
+        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="subscriptionOpen.set(false); error.set('')">×</button>
       </header>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <form class="form-grid" (ngSubmit)="saveSubscription()">
@@ -278,7 +278,7 @@
           </select></label>
 
         <footer class="modal-actions span-2">
-          <button class="button button-secondary" type="button" (click)="subscriptionOpen.set(false)">{{ 'common.cancel' | translate }}</button
+          <button class="button button-secondary" type="button" (click)="subscriptionOpen.set(false); error.set('')">{{ 'common.cancel' | translate }}</button
           ><button class="button button-primary">{{ 'common.save' | translate }}</button>
         </footer>
       </form>
@@ -293,7 +293,7 @@
           <p class="eyebrow">{{ 'clients.renewalEyebrow' | translate }}</p>
           <h2>{{ 'clients.extend' | translate }}</h2>
         </div>
-        <button class="icon-button" type="button" (click)="renewalOpen.set(false)">{{ 'common.close' | translate }}</button>
+        <button class="icon-button" type="button" (click)="renewalOpen.set(false); error.set('')">{{ 'common.close' | translate }}</button>
       </header>
       <p>{{ 'clients.currentEnd' | translate: { date: (renewing.endDate | localDate: 'd MMM y') } }}</p>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
@@ -326,7 +326,7 @@
           </select>
         </label>
         <footer class="modal-actions span-2">
-          <button class="button button-secondary" type="button" (click)="renewalOpen.set(false)">{{ 'common.cancel' | translate }}</button>
+          <button class="button button-secondary" type="button" (click)="renewalOpen.set(false); error.set('')">{{ 'common.cancel' | translate }}</button>
           <button class="button button-primary" [disabled]="saving()">{{ 'clients.recordRenewal' | translate }}</button>
         </footer>
       </form>
@@ -338,7 +338,7 @@
     <section class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="'clients.suspendTitle' | translate">
       <header>
         <h2>{{ 'clients.suspendTitle' | translate }}</h2>
-        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="suspending.set(null)">×</button>
+        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="suspending.set(null); error.set('')">×</button>
       </header>
       <p class="muted">{{ 'clients.suspendHint' | translate }}</p>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
@@ -347,7 +347,7 @@
         <label class="span-2"><span>{{ 'clients.suspendResumeOn' | translate }}</span><input type="date" name="resumesOn" [min]="tomorrow" [(ngModel)]="suspension().resumesOn" />
           <small class="muted">{{ 'clients.suspendResumeHint' | translate }}</small></label>
         <footer class="modal-actions span-2">
-          <button class="button button-secondary" type="button" (click)="suspending.set(null)">{{ 'common.cancel' | translate }}</button>
+          <button class="button button-secondary" type="button" (click)="suspending.set(null); error.set('')">{{ 'common.cancel' | translate }}</button>
           <button class="button button-primary" [disabled]="saving() || !suspension().reason.trim()">{{ 'clients.suspend' | translate }}</button>
         </footer>
       </form>

@@ -341,7 +341,7 @@ export class ClientsComponent implements OnInit {
       name: '',
       phone: '',
       email: '',
-      joinDate: new Date().toISOString().slice(0, 10),
+      joinDate: isoDate(new Date()),
       isActive: true,
       coachId: '',
       invite: true,

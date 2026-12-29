@@ -165,8 +165,9 @@ type View = 'AwaitingReview' | 'Pending' | 'Overdue' | 'All';
           <button class="button button-primary" type="button" [disabled]="busy()" (click)="approve(d)">{{ 'checkIns.approve' | translate }}</button>
           <button class="button button-secondary" type="button" [disabled]="busy() || !message.trim()" (click)="requestChanges(d)">{{ 'checkIns.requestChanges' | translate }}</button>
         </div>
-        <label><span>{{ 'checkIns.notes' | translate }}</span><textarea [(ngModel)]="notes" name="notes" rows="3" maxlength="4000"></textarea></label>
+        <label><span>{{ 'checkIns.notes' | translate }}</span><textarea [(ngModel)]="notes" (ngModelChange)="notesSaved.set(false)" name="notes" rows="3" maxlength="4000"></textarea></label>
         <button class="link-button" type="button" [disabled]="busy()" (click)="saveNotes(d)">{{ 'checkIns.saveNotes' | translate }}</button>
+        @if (notesSaved()) { <p class="success-message" role="status">{{ 'checkIns.notesSaved' | translate }}</p> }
       </section>
     }
   `,
@@ -174,7 +175,7 @@ type View = 'AwaitingReview' | 'Pending' | 'Overdue' | 'All';
     .segmented { display: inline-flex; flex-wrap: wrap; margin-bottom: 12px; border: 1px solid var(--gray-200); border-radius: 8px; overflow: hidden; }
     .segmented button { padding: 8px 14px; border: 0; background: transparent; color: inherit; min-height: 40px; }
     .segmented button.active { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
-    .badge { margin-inline-start: 6px; padding: 2px 8px; border-radius: 999px; background: var(--gray-100); color: var(--gray-700); font-size: 0.75rem; font-weight: 600; }
+    .badge { white-space: nowrap; margin-inline-start: 6px; padding: 2px 8px; border-radius: 999px; background: var(--gray-100); color: var(--gray-700); font-size: 0.75rem; font-weight: 600; }
     .badge.ok { background: var(--brand-soft); color: var(--brand-ink); }
     .badge.alert { color: var(--error); }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
@@ -182,9 +183,11 @@ type View = 'AwaitingReview' | 'Pending' | 'Overdue' | 'All';
     .review label { display: grid; gap: 4px; }
     .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     tr.chosen td { background: var(--brand-soft); }
-    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: end; margin-bottom: 12px; }
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; margin-bottom: 12px; }
     .filters label { display: grid; gap: 4px; margin: 0; }
-    .filters .actions { margin: 0; }
+    .filters input, .filters select { min-width: 0; width: 100%; }
+    .filters .actions { grid-column: 1 / -1; margin: 0; }
+    @media (max-width: 600px) { .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; }
   `],
 })
@@ -209,6 +212,7 @@ export class CheckInsComponent implements OnInit, OnChanges {
   filters: CheckInFilters = { formDefinitionId: '' };
   message = '';
   notes = '';
+  readonly notesSaved = signal(false);
   private page = 1;
   private loadingContext?: Subscription;
 
@@ -279,7 +283,11 @@ export class CheckInsComponent implements OnInit, OnChanges {
   reply(d: CheckInDetail): void { this.run(this.api.reply(d.checkIn.id, this.message.trim())); }
   approve(d: CheckInDetail): void { this.run(this.api.approve(d.checkIn.id, this.message.trim() || null)); }
   requestChanges(d: CheckInDetail): void { this.run(this.api.requestChanges(d.checkIn.id, this.message.trim())); }
-  saveNotes(d: CheckInDetail): void { this.run(this.api.notes(d.checkIn.id, this.notes.trim() || null)); }
+  /** Keeps a message that is being written. */
+  saveNotes(d: CheckInDetail): void {
+    const message = this.message;
+    this.run(this.api.notes(d.checkIn.id, this.notes.trim() || null), () => { this.message = message; this.notesSaved.set(true); });
+  }
 
   saveSchedule(): void {
     this.busy.set(true);
@@ -322,13 +330,14 @@ export class CheckInsComponent implements OnInit, OnChanges {
   private show(detail: CheckInDetail): void {
     this.detail.set(detail);
     this.notes = detail.privateNotes ?? '';
+    this.notesSaved.set(false);
   }
 
-  private run(request: Observable<CheckInDetail>): void {
+  private run(request: Observable<CheckInDetail>, saved?: () => void): void {
     this.busy.set(true);
     this.error.set('');
     request.pipe(finalize(() => this.busy.set(false))).subscribe({
-      next: d => { this.show(d); this.message = ''; this.loadList(); },
+      next: d => { this.show(d); this.message = ''; saved?.(); this.loadList(); },
       error: e => this.error.set(apiErrorMessage(e)),
     });
   }

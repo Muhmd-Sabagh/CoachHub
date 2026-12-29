@@ -67,7 +67,7 @@ export const core = defineTranslations({
     'dashboard.searchPlaceholder': 'Search by client name or phone',
     'dashboard.quickActions': 'Quick actions',
     'dashboard.addClient': 'Add a new client',
-    'dashboard.reviewAssessments': 'Review assessments',
+    'dashboard.reviewAssessments': 'Review forms',
     'dashboard.buildPlan': 'Build a client plan',
   },
   ar: {
@@ -135,7 +135,7 @@ export const core = defineTranslations({
     'dashboard.searchPlaceholder': 'ابحث باسم العميل أو رقم الهاتف',
     'dashboard.quickActions': 'إجراءات سريعة',
     'dashboard.addClient': 'إضافة عميل جديد',
-    'dashboard.reviewAssessments': 'مراجعة التقييمات',
+    'dashboard.reviewAssessments': 'مراجعة النماذج',
     'dashboard.buildPlan': 'إنشاء خطة للعميل',
   },
 });

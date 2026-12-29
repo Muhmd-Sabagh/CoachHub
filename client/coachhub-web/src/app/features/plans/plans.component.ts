@@ -503,8 +503,9 @@ export class PlansComponent implements OnInit, OnDestroy {
   }
   groupName(d: any, group: any): string {
     const first = d.exercises.find((e: any) => e.setGroupId === group.id);
-    const letter = first ? (groupLabels(d.exercises).get(first.id) ?? '').charAt(0) : '?';
-    return this.i18n.translate('plans.group', { letter, type: this.i18n.translate(group.type === 'Superset' ? 'enum.setGroupType.Superset' : 'enum.setGroupType.GiantSet') });
+    const type = this.i18n.translate(group.type === 'Superset' ? 'enum.setGroupType.Superset' : 'enum.setGroupType.GiantSet');
+    const letter = first ? (groupLabels(d.exercises).get(first.id) ?? '').charAt(0) : '';
+    return letter ? this.i18n.translate('plans.group', { letter, type }) : type;
   }
   setSummary(e: any): string {
     return summarizeSets(e.sets ?? [], this.i18n);

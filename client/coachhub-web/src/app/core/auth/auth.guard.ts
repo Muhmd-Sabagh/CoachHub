@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, CanDeactivateFn, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { Role } from './auth.models';
 import { AuthService } from './auth.service';
@@ -16,3 +16,6 @@ export const roleGuard = (...roles: Role[]): CanActivateFn => (_route, state) =>
     return roles.some(role => auth.hasRole(role)) ? true : router.parseUrl(auth.landingRoute());
   }));
 };
+
+/** Asks before a half-filled form is left. A signed-out reader is never held back: they couldn't send it anyway. */
+export const unsentAnswersGuard: CanDeactivateFn<{ canLeave(): boolean }> = page => !inject(AuthService).isAuthenticated() || page.canLeave();

@@ -2,6 +2,7 @@ import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, View
 import type ApexCharts from 'apexcharts';
 import type { ApexAxisChartSeries, ApexOptions } from 'apexcharts';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
 /**
  * A measure over time (§24 weight trend graph, §25, §27, §31–§33) as a line, with the target as a dashed line on the
@@ -11,7 +12,9 @@ import { I18nService } from '../../core/i18n/i18n.service';
 @Component({
   selector: 'app-trend-chart',
   standalone: true,
-  template: `<div #host class="trend-chart" role="img" [attr.aria-label]="label"></div>`,
+  imports: [TranslatePipe],
+  template: `@if (empty) { <p class="table-message">{{ 'chart.nothingRecorded' | translate }}</p> }
+    <div #host class="trend-chart" role="img" [hidden]="empty" [attr.aria-label]="label"></div>`,
   styles: [`.trend-chart { min-height: 240px; }`],
 })
 export class TrendChartComponent implements AfterViewInit, OnChanges, OnDestroy {
@@ -26,6 +29,8 @@ export class TrendChartComponent implements AfterViewInit, OnChanges, OnDestroy 
 
   constructor(private readonly i18n: I18nService) {}
   private ready = false;
+  /** Without values a chart would invent an axis, so a sentence stands in for it. */
+  get empty(): boolean { return !this.points.some(point => point.value !== null); }
 
   ngAfterViewInit(): void {
     this.ready = true;
@@ -41,6 +46,7 @@ export class TrendChartComponent implements AfterViewInit, OnChanges, OnDestroy 
   }
 
   private async render(): Promise<void> {
+    if (this.empty) return;
     const { default: Apex } = await import('apexcharts');
     const style = getComputedStyle(document.documentElement);
     const token = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
@@ -70,7 +76,6 @@ export class TrendChartComponent implements AfterViewInit, OnChanges, OnDestroy 
       grid: { borderColor: token('--gray-200', '#e4e7ec'), strokeDashArray: 3 },
       legend: { show: this.target !== null, position: 'top', horizontalAlign: 'left' },
       tooltip: { shared: true, intersect: false, ...(!this.bars && { x: { formatter: day } }), y: { formatter: format } },
-      noData: { text: this.i18n.translate('chart.nothingRecorded') },
     };
     if (this.chart) {
       await this.chart.updateOptions(options, true, false);

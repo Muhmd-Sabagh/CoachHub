@@ -110,7 +110,7 @@
           <p class="eyebrow">{{ 'assess.versionLine' | translate: { version: b.versionNumber, status: (b.status | enumLabel: 'formVersionStatus') } }}</p>
           <h2 translate="no">{{ b.name }}</h2>
         </div>
-        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="builder.set(null)">×</button>
+        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="builder.set(null); error.set('')">×</button>
       </header>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <div class="toolbar">
@@ -156,7 +156,7 @@
     <section class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="(editingQuestionId() ? 'assess.editQuestion' : 'assess.newQuestion') | translate">
       <header>
         <h2>{{ (editingQuestionId() ? 'assess.editQuestion' : 'assess.newQuestion') | translate }}</h2>
-        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="questionOpen.set(false)">×</button>
+        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="questionOpen.set(false); error.set('')">×</button>
       </header>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <form class="form-grid" (ngSubmit)="saveQuestion()">
@@ -205,7 +205,7 @@
           </div>
         }
         <footer class="modal-actions span-2">
-          <button class="button button-secondary" type="button" (click)="questionOpen.set(false)">{{ 'common.cancel' | translate }}</button
+          <button class="button button-secondary" type="button" (click)="questionOpen.set(false); error.set('')">{{ 'common.cancel' | translate }}</button
           ><button class="button button-primary">{{ 'assess.saveQuestion' | translate }}</button>
         </footer>
       </form>

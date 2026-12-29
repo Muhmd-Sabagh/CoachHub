@@ -1610,3 +1610,12 @@ th.actions, td.actions { display: table-cell; text-align: end; }
 @media (max-width: 760px) {
   .dashboard-hero app-search-filter { width: 100%; }
 }
+/* An open dialog shows its own errors: the page behind it doesn't repeat them, or an older message. */
+.app-shell:has(.modal-backdrop) .form-error:not(.modal-backdrop *),
+.app-shell:has(.modal-backdrop) .success-message:not(.modal-backdrop *) {
+  display: none;
+}
+.workbench > .section-heading.toolbar:first-child {
+  margin-top: 0;
+  padding: 0;
+}

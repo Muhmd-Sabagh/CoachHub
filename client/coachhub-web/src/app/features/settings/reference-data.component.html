@@ -34,7 +34,9 @@
       ><button class="button button-secondary" type="button" (click)="clear()">{{ 'common.reset' | translate }}</button>
     </form>
     @if (canCreate) {
-      <button class="button button-primary" type="button" (click)="create()">{{ 'ref.add' | translate }} · {{ resourceKey(resource()) | translate }}</button>
+      <button class="button button-primary" type="button" (click)="create()">{{ addKey(resource()) | translate }}</button>
+    } @else {
+      <p class="muted">{{ (resource().owner === 'coach' ? 'ref.coachOnly' : 'ref.adminOnly') | translate }}</p>
     }
   </div>
   @if (error()) {
@@ -85,8 +87,8 @@
     <section class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="resourceKey(resource()) | translate">
       <header>
         <div>
-          <p class="eyebrow">{{ (editingId() ? 'ref.edit' : 'ref.new') | translate }}</p>
-          <h2>{{ resourceKey(resource()) | translate }}</h2>
+          @if (editingId()) { <p class="eyebrow">{{ 'ref.edit' | translate }}</p> }
+          <h2>{{ (editingId() ? resourceKey(resource()) : addKey(resource())) | translate }}</h2>
         </div>
         <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="closeEditor()">×</button>
       </header>

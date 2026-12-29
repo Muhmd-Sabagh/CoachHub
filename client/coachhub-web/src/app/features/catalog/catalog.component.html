@@ -159,7 +159,8 @@
             @for (c of categories(); track c.id) {
               <option [value]="c.id" translate="no">{{ localName(c) }}</option>
             }
-          </select></label
+          </select>
+          @if (categoriesLoaded() && !categories().length) { <small class="field-error">{{ (isAdmin ? 'catalog.noCategoriesAdmin' : 'catalog.noCategories') | translate }}</small> }</label
         >
         @if (kind === 'foods') {
           <label
