@@ -6,14 +6,16 @@ import { PagedResult } from '../../shared/models/paged-result';
 
 export type NotificationEvent =
   | 'NewWorkout' | 'NewDiet' | 'NewProgram' | 'ProgramUpdated' | 'CheckInRequired' | 'CheckInReviewed' | 'NewMessage' | 'SubscriptionEndingSoon' | 'SubscriptionExpired'
-  | 'ClientHandover' | 'PlatformPlanEnding' | 'PlatformPlanEnded';
+  | 'ClientHandover' | 'PlatformPlanEnding' | 'PlatformPlanEnded' | 'FormRequested' | 'AutomationProblem';
 
 export const notificationEvents: NotificationEvent[] = [
   'NewWorkout', 'NewDiet', 'NewProgram', 'ProgramUpdated', 'CheckInRequired', 'CheckInReviewed', 'NewMessage', 'SubscriptionEndingSoon', 'SubscriptionExpired',
   'ClientHandover',
 ];
-/** About a coach's own plan with the platform (P26); nobody else receives them. */
-export const coachNotificationEvents: NotificationEvent[] = ['PlatformPlanEnding', 'PlatformPlanEnded'];
+/** Only clients receive these. */
+export const clientNotificationEvents: NotificationEvent[] = ['FormRequested'];
+/** Only coaches receive these: their own plan with the platform (P26) and automatic steps that did not run (P31). */
+export const coachNotificationEvents: NotificationEvent[] = ['PlatformPlanEnding', 'PlatformPlanEnded', 'AutomationProblem'];
 
 export interface InboxItem {
   id: string;

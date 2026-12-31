@@ -114,6 +114,23 @@ public sealed class DietPlanService(
         return await CreateForCoachAsync(source.Plan.CoachId, WithNewIdentifiers(content, out _), cancellationToken);
     }
 
+    /// <summary>
+    /// Gives a client an active copy of a template from <paramref name="startsOn"/> on (P31). A template with both dates
+    /// passes on its length.
+    /// </summary>
+    public async Task GiveCopyAsync(Guid id, Guid clientId, DateOnly startsOn, CancellationToken cancellationToken)
+    {
+        var source = await RequiredAsync(id, null, false, cancellationToken);
+        await ValidateClientAsync(source.Plan.CoachId, clientId, cancellationToken);
+        var (from, to) = (source.Revision.StartDate, source.Revision.EndDate);
+        var content = ToInput(source) with
+        {
+            ClientId = clientId, Status = PlanRevisionStatus.Active, StartDate = startsOn,
+            EndDate = from is { } first && to is { } last ? startsOn.AddDays(last.DayNumber - first.DayNumber) : null
+        };
+        await CreateForCoachAsync(source.Plan.CoachId, WithNewIdentifiers(content, out _), cancellationToken);
+    }
+
     public async Task<DietPlanResponse> AssignAsync(
         Guid id, Guid? clientId, CancellationToken cancellationToken)
     {

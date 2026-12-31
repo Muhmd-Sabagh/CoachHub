@@ -2,7 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { AuthService } from '../../core/auth/auth.service';
-import { InboxService, NotificationEvent, coachNotificationEvents, notificationEvents } from './inbox.service';
+import { InboxService, NotificationEvent, clientNotificationEvents, coachNotificationEvents, notificationEvents } from './inbox.service';
 
 /** Which notifications the account also receives by email (§42); in-app notifications always arrive. */
 @Component({
@@ -39,7 +39,7 @@ export class NotificationPreferencesComponent implements OnInit {
   readonly error = signal('');
 
   constructor(private readonly inbox: InboxService, auth: AuthService) {
-    this.events = auth.hasRole('Coach') ? [...notificationEvents, ...coachNotificationEvents] : notificationEvents;
+    this.events = [...notificationEvents, ...(auth.hasRole('Coach') ? coachNotificationEvents : auth.hasRole('Client') ? clientNotificationEvents : [])];
   }
 
   ngOnInit(): void {

@@ -25,6 +25,7 @@ export class ShellComponent implements OnInit {
       { route: '/messages', label: 'nav.messages', icon: 'chat' },
       { route: '/calendar', label: 'nav.calendar', icon: 'calendar' },
       { route: '/assessments', label: 'nav.assessments', icon: 'form' },
+      { route: '/automations', label: 'nav.automations', icon: 'timer' },
     ] },
     { label: 'nav.groupPrograms', items: [
       { route: '/plans', label: 'nav.plans', icon: 'plan' },

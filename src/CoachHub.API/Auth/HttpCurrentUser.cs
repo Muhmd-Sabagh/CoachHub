@@ -6,23 +6,27 @@ using CoachHub.Application.Common.Tenancy;
 
 namespace CoachHub.API.Auth;
 
-/// <summary>Resolves the caller and their tenant scope from the request's JWT claims.</summary>
+/// <summary>
+/// Resolves the caller and their tenant scope from the request's JWT claims, or from the coach a scope works for
+/// (<see cref="ISystemWork.RunAsCoachAsync"/>), with or without a request.
+/// </summary>
 public sealed class HttpCurrentUser(IHttpContextAccessor httpContextAccessor, SystemWorkScope systemWork) : ICurrentUser
 {
     private ClaimsPrincipal? Principal => httpContextAccessor.HttpContext?.User;
     private bool IsAuthenticated => Principal?.Identity?.IsAuthenticated == true;
 
-    public Guid? UserId => Guid.TryParse(Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : null;
+    public Guid? UserId => systemWork.Coach?.UserId ?? (Guid.TryParse(Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : null);
     public string? DisplayName => IsAuthenticated ? Principal!.Identity!.Name : null;
-    public string? Role => IsAuthenticated ? Principal!.FindFirstValue(ClaimTypes.Role) : null;
-    public Guid? CoachId => ClaimId(AuthClaims.CoachId);
-    public Guid? ClientId => ClaimId(AuthClaims.ClientId);
-    public bool IsAdministrator => IsAuthenticated && Principal!.IsInRole(AuthRoles.Administrator);
+    public string? Role => systemWork.Coach is not null ? AuthRoles.Coach : IsAuthenticated ? Principal!.FindFirstValue(ClaimTypes.Role) : null;
+    public Guid? CoachId => systemWork.Coach?.CoachId ?? ClaimId(AuthClaims.CoachId);
+    public Guid? ClientId => systemWork.Coach is null ? ClaimId(AuthClaims.ClientId) : null;
+    public bool IsAdministrator => systemWork.Coach is null && IsAuthenticated && Principal!.IsInRole(AuthRoles.Administrator);
 
     public TenantScope Scope
     {
         get
         {
+            if (systemWork.Coach is not null) return TenantScope.Coach;
             var context = httpContextAccessor.HttpContext;
             if (context is null || systemWork.IsActive) return TenantScope.Unrestricted;
             if (IsAdministrator) return TenantScope.Platform;

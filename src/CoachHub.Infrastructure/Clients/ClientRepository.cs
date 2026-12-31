@@ -1,5 +1,6 @@
 using CoachHub.Application.Clients;
 using CoachHub.Application.Common.Models;
+using CoachHub.Domain.Automations;
 using CoachHub.Domain.FoodTracking;
 using CoachHub.Domain.Assessments;
 using CoachHub.Domain.Auditing;
@@ -278,6 +279,9 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
             dbContext.Set<CheckInSchedule>().Remove(schedule);
         }
         client.SetCheckInState(null, client.CheckInAwaitingReview);
+        // Automatic steps are the previous coach's own messages and templates, so they end with the move (P31).
+        dbContext.RemoveRange(await dbContext.Set<AutomationRun>().Include(run => run.Steps)
+            .Where(run => run.ClientId == client.Id).ToArrayAsync(cancellationToken));
         // The open chat is archived: readable by the client only; the new coach starts a new one (P14, owner decision).
         var openChat = await dbContext.Set<Conversation>().IgnoreQueryFilters()
             .SingleOrDefaultAsync(conversation => conversation.ClientId == client.Id && !conversation.IsArchived, cancellationToken);

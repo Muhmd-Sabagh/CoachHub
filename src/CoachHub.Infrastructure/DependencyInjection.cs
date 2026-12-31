@@ -54,6 +54,8 @@ using CoachHub.Infrastructure.Chat;
 using CoachHub.Infrastructure.CheckIns;
 using CoachHub.Infrastructure.ClientFiles;
 using CoachHub.Infrastructure.Dashboards;
+using CoachHub.Application.Automations;
+using CoachHub.Infrastructure.Automations;
 using CoachHub.Infrastructure.Notifications;
 using CoachHub.Infrastructure.FitnessTests;
 using CoachHub.Infrastructure.Progress;
@@ -141,6 +143,7 @@ public static class DependencyInjection
         services.AddHostedService<NotificationDispatcher>();
         services.AddHostedService<EventNotificationWorker>();
         services.AddHostedService<SubscriptionScheduleWorker>();
+        services.AddHostedService<AutomationWorker>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
         services.AddScoped<AdminBootstrapper>();
 
@@ -213,6 +216,7 @@ public static class DependencyInjection
         services.AddScoped<ITransactionRunner, TransactionRunner>();
         services.AddScoped<ISystemWork, SystemWork>();
         services.AddScoped<IHandoverRepository, HandoverRepository>();
+        services.AddScoped<IAutomationRepository, AutomationRepository>();
         if (fileSystem)
         {
             services.AddSingleton<MediaFolder>();

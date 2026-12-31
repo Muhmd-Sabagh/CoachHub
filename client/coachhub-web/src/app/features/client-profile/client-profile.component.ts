@@ -1,4 +1,5 @@
 import { Component, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
@@ -21,18 +22,19 @@ import { ClientTestsComponent } from '../fitness-tests/client-tests.component';
 import { ChatThreadComponent } from '../chat/chat-thread.component';
 import { ClientFilesComponent } from '../client-files/client-files.component';
 import { CoachCalendarComponent } from '../calendar/coach-calendar.component';
+import { ClientAutomationsComponent } from '../automations/client-automations.component';
 import { ClientReportsComponent } from '../reports/client-reports.component';
 import { ReferenceDataService, ReferenceRecord } from '../settings/reference-data.service';
 
-type Tab = 'overview' | 'profile' | 'workout' | 'nutrition' | 'diary' | 'progress' | 'measurements' | 'photos' | 'checkins' | 'tests' | 'calendar' | 'reports' | 'messages' | 'files';
+type Tab = 'overview' | 'profile' | 'workout' | 'nutrition' | 'diary' | 'progress' | 'measurements' | 'photos' | 'checkins' | 'tests' | 'calendar' | 'reports' | 'messages' | 'files' | 'automations';
 
 /** Everything about one client in one place (§40), starting with the structured profile (§3). */
 @Component({
-  selector: 'app-client-profile', standalone: true, imports: [FormsModule, RouterLink, StatusBadgeComponent, ...I18N_PIPES, ClientNutritionComponent, ClientTrainingComponent, ClientProgressComponent, CheckInsComponent, ClientTestsComponent, ChatThreadComponent, ClientFilesComponent, CoachCalendarComponent, ClientReportsComponent], templateUrl: './client-profile.component.html' })
+  selector: 'app-client-profile', standalone: true, imports: [FormsModule, RouterLink, StatusBadgeComponent, ...I18N_PIPES, ClientNutritionComponent, ClientTrainingComponent, ClientProgressComponent, CheckInsComponent, ClientTestsComponent, ChatThreadComponent, ClientFilesComponent, CoachCalendarComponent, ClientReportsComponent, ClientAutomationsComponent], templateUrl: './client-profile.component.html' })
 export class ClientProfileComponent implements OnInit {
   readonly tabs: Tab[] = [
     'overview', 'profile', 'workout', 'nutrition', 'diary', 'progress', 'measurements', 'photos', 'checkins', 'tests', 'calendar', 'reports',
-    'messages', 'files',
+    'messages', 'files', 'automations',
   ];
   readonly sexes = ['Female', 'Male'];
   readonly macroModes: MacroMode[] = ['GramsPerKg', 'Percentages', 'FixedGrams'];
@@ -74,6 +76,11 @@ export class ClientProfileComponent implements OnInit {
     private readonly i18n: I18nService,
   ) {
     this.id.set(route.snapshot.paramMap.get('id') ?? '');
+    // A notification opens the tab it is about, also when this client is on the screen already.
+    route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(query => {
+      const tab = this.tabs.find(x => x === query.get('tab'));
+      if (tab) this.open(tab);
+    });
   }
 
   ngOnInit(): void {
