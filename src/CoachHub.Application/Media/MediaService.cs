@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using CoachHub.Application.CoachPlans;
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Domain.Media;
 
@@ -15,7 +16,8 @@ public enum MediaUploadPolicy { Standard, Shared, Video }
 public sealed class MediaService(
     IMediaStorage storage,
     IMediaRepository repository,
-    IImageProcessor imageProcessor)
+    IImageProcessor imageProcessor,
+    IWorkspaceLimits limits)
 {
     public const long MaximumFileSizeBytes = 20 * 1024 * 1024;
     public const long MaximumSharedFileSizeBytes = 50 * 1024 * 1024;
@@ -73,6 +75,9 @@ public sealed class MediaService(
             content = rewritten;
             sizeBytes = rewritten.Length;
         }
+
+        // A coach's plan limits what their workspace stores, their clients' files included (P26).
+        if (owner.CoachId is { } coachId) await limits.EnsureStorageAsync(coachId, sizeBytes, cancellationToken);
 
         var stored = await storage.StoreAsync(
             content,

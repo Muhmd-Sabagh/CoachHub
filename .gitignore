@@ -370,3 +370,5 @@ FodyWeavers.xsd
 .angular/
 # CoachHub development media storage
 .coachhub-media/
+# Emails written to files in development (Communications:PickupFolder)
+.coachhub-mail/

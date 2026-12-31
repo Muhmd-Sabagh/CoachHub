@@ -16,6 +16,9 @@ public sealed class CoachHubDbContextTests
 
         Assert.Contains(typeof(User), entityTypes);
         Assert.Contains(typeof(CoachHub.Domain.Coaches.Coach), entityTypes);
+        Assert.Contains(typeof(CoachHub.Domain.CoachPlans.PlatformPlan), entityTypes);
+        Assert.Contains(typeof(CoachHub.Domain.CoachPlans.CoachSubscription), entityTypes);
+        Assert.Contains(typeof(CoachHub.Domain.CoachPlans.CoachPayment), entityTypes);
         Assert.Contains(typeof(CoachHub.Domain.Auth.UserSession), entityTypes);
         Assert.Contains(typeof(CoachHub.Domain.Settings.Brand), entityTypes);
         Assert.Contains(typeof(CoachHub.Domain.Settings.PlatformSettings), entityTypes);
@@ -141,7 +144,7 @@ public sealed class CoachHubDbContextTests
         // (P9, a catalog entry), WorkoutSession and PersonalRecord (P10), and six tracking entries, ProgressPhoto and
         // LifestyleTargets (P11), CheckInSchedule and CheckIn (P12), and CheckInSchedulePeriod (P22). MediaAsset, AuditEntry, Brand, FoodItem and
         // Exercise also admit platform rows.
-        Assert.Equal(43, owned.Length);
+        Assert.Equal(45, owned.Length);
         Assert.Contains(owned, type => type.ClrType == typeof(CoachHub.Domain.CheckIns.CheckIn));
         Assert.DoesNotContain(owned, type => type.ClrType == typeof(CoachHub.Domain.Progress.ProgressEntry));
         Assert.Contains(owned, type => type.ClrType == typeof(CoachHub.Domain.Progress.ProgressPhoto));

@@ -71,14 +71,18 @@ public static class AuthenticationExtensions
         services.AddAuthorization(options =>
         {
             options.AddPolicy(AuthPolicies.AdminOnly, policy => policy.RequireRole(AuthRoles.Administrator));
-            options.AddPolicy(AuthPolicies.CoachOnly, policy => policy.RequireRole(AuthRoles.Coach));
-            options.AddPolicy(AuthPolicies.CoachOrAdmin, policy => policy.RequireRole(AuthRoles.Administrator, AuthRoles.Coach));
+            // A coach whose platform plan ended can read, not write (P26).
+            options.AddPolicy(AuthPolicies.CoachOnly, policy => policy.RequireRole(AuthRoles.Coach)
+                .AddRequirements(new WorkspaceAccessRequirement()));
+            options.AddPolicy(AuthPolicies.CoachOrAdmin, policy => policy.RequireRole(AuthRoles.Administrator, AuthRoles.Coach)
+                .AddRequirements(new WorkspaceAccessRequirement()));
             // The client area also follows the subscription access rules (P16, §57).
             options.AddPolicy(AuthPolicies.ClientOnly, policy => policy.RequireRole(AuthRoles.Client)
                 .AddRequirements(new SubscriptionAccessRequirement()));
             options.AddPolicy(AuthPolicies.AnyRole, policy => policy.RequireRole(AuthRoles.All));
         });
         services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, SubscriptionAccessHandler>();
+        services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, WorkspaceAccessHandler>();
         services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, SubscriptionAccessResultHandler>();
         return services;
     }

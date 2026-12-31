@@ -1,3 +1,4 @@
+using CoachHub.API.Auth;
 using CoachHub.API.Common.Routing;
 using CoachHub.API.Media;
 using CoachHub.Application.Auth;
@@ -53,6 +54,7 @@ public sealed class ClientChatController(ChatService chat) : ControllerBase
     }
 
     [HttpPost("read")]
+    [AllowedWhenReadOnly]
     public async Task<IActionResult> Read(Guid clientId, CancellationToken token)
     {
         await chat.MarkReadAsync(clientId, ChatParticipant.Coach, token);

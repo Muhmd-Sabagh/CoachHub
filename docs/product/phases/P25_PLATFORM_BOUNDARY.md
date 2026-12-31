@@ -39,7 +39,7 @@ The Administrator used to be a super-coach: every client, plan, chat and invoice
 ## Known limits
 
 - Until P29 nobody can move a client to another coach in the app.
-- Switching a coach off ends the coach's sessions, but their clients can still sign in. P26 changes this with coach subscriptions.
+- Switching a coach off ends the coach's sessions, but their clients could still sign in and write. Since P26 those clients can only read.
 - A person with direct access to the database can still read everything. The boundary is in the application.
 
 ## Verification

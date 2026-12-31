@@ -53,4 +53,9 @@ describe('PasswordRecoveryComponent', () => {
     http.expectOne('/api/v1/auth/password-reset/complete').flush(null);
     expect(http.expectOne('/api/v1/auth/login').request.body).toEqual({ login: 'mona@x.test', password: 'Strong-Passw0rd!' });
   });
+  it('welcomes a coach the platform invited in their own words (P26)', async () => {
+    const page = await open({ email: 'sam@x.test', token: 't', invite: 'coach' });
+    expect(page.textContent).toContain('Your coaching workspace is ready');
+    expect(page.textContent).not.toContain('Your coach invited you');
+  });
 });

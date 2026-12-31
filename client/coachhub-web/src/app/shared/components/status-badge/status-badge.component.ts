@@ -27,9 +27,9 @@ export class StatusBadgeComponent {
 }
 
 const tones: Record<string, 'success' | 'warning' | 'danger'> = {
-  Active: 'success', Published: 'success', OnPlan: 'success', OnTrack: 'success', Paid: 'success',
-  NeedsReview: 'warning', PartiallyPaid: 'warning', Pending: 'warning', Suspended: 'warning',
-  SubscriptionExpired: 'danger', CheckInOverdue: 'danger', Expired: 'danger', Overdue: 'danger',
+  Active: 'success', Published: 'success', OnPlan: 'success', OnTrack: 'success', Paid: 'success', Trial: 'success',
+  NeedsReview: 'warning', PartiallyPaid: 'warning', Pending: 'warning', Suspended: 'warning', PastDue: 'warning',
+  SubscriptionExpired: 'danger', CheckInOverdue: 'danger', Ended: 'danger', Expired: 'danger', Overdue: 'danger',
 };
 /** The color of a status, shared by every pill. */
 export function statusTone(value: string): 'success' | 'warning' | 'danger' | 'neutral' {

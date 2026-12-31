@@ -23,6 +23,6 @@
       <a class="user-chip" routerLink="/account" [attr.aria-label]="'shell.account' | translate"><span class="avatar" translate="no">{{ (auth.currentUser()?.displayName || auth.currentUser()?.email || 'C').charAt(0).toUpperCase() }}</span><div><strong translate="no">{{ auth.currentUser()?.displayName || auth.currentUser()?.email }}</strong><small>{{ roles() }}</small></div></a>
       <button class="icon-button" type="button" [attr.aria-label]="'shell.logout' | translate" [title]="'shell.logout' | translate" (click)="auth.logout()"><app-icon class="flip-rtl" name="signOut" /></button>
     </header>
-    <main class="page-content"><router-outlet /></main>
+    <main class="page-content">@if (auth.hasRole('Coach')) { <app-plan-banner /> }<router-outlet /></main>
   </div>
 </div>

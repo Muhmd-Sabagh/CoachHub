@@ -30,7 +30,7 @@ public sealed class SimultaneousAccountTests(CoachHubSqlApiFactory factory) : IC
     {
         using var admin = factory.CreateAdminClient();
         var responses = await Task.WhenAll(Enumerable.Range(0, Simultaneous).Select(_ => Task.Run(() => admin.PostAsJsonAsync("/api/v1/admin/coaches",
-            new CoachCreateInput("Coach", $"{Guid.NewGuid():N}@example.test", null, null)))));
+            new CoachCreateInput("Coach", $"{Guid.NewGuid():N}@example.test", null)))));
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.Created, response.StatusCode));
     }
 }

@@ -35,6 +35,10 @@ public sealed class CoachesController(ICoachAdministrationService service) : Con
         return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
     }
 
+    /// <summary>Emails the invitation again, while the coach has no password yet.</summary>
+    [HttpPost("{id:guid}/invite")]
+    public Task<CoachResponse> Invite(Guid id, CancellationToken cancellationToken) => service.InviteAsync(id, cancellationToken);
+
     [HttpPut("{id:guid}")]
     public Task<CoachResponse> Update(Guid id, CoachUpdateInput input, CancellationToken cancellationToken) =>
         service.UpdateAsync(id, input, cancellationToken);

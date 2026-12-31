@@ -31,6 +31,8 @@ public sealed class CoachHubApiFactory : WebApplicationFactory<Program>
                 ["Authentication:BootstrapAdmin:Email"] = AdminEmail,
                 ["Authentication:BootstrapAdmin:Password"] = AdminPassword,
                 ["Authentication:BootstrapAdmin:DisplayName"] = "CoachHub Administrator",
+                // No mail server and no pickup folder: tests read the outbox.
+                ["Communications:PickupFolder"] = "",
                 ["Media:StorageRoot"] = Path.Combine(Path.GetTempPath(), "coachhub-test-media")
             });
         });

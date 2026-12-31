@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using CoachHub.Application.Coaches;
+using CoachHub.Application.CoachPlans;
 using CoachHub.Application.Common;
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Models;
@@ -15,6 +16,7 @@ public sealed class ClientService(
     MediaService media,
     IClientAccounts accounts,
     ITransactionRunner transactions,
+    IWorkspaceLimits limits,
     TimeProvider timeProvider)
 {
     public async Task<PagedResult<ClientResponse>> ListAsync(
@@ -60,6 +62,7 @@ public sealed class ClientService(
             input.Phone,
             input.Email,
             input.JoinDate ?? Today());
+        await limits.EnsureClientSlotAsync(coachId, cancellationToken);
         // Together, so a refused invitation (the email belongs to another account) does not leave a client behind.
         await transactions.RunAsync(async token =>
         {
@@ -76,6 +79,7 @@ public sealed class ClientService(
     {
         Validate(input.Name, input.Phone, input.Email);
         var client = await FindRequiredAsync(id, cancellationToken);
+        if (input.IsActive && !client.IsActive) await limits.EnsureClientSlotAsync(client.CoachId, cancellationToken);
         client.Update(
             input.Name,
             input.Phone,
@@ -133,6 +137,7 @@ public sealed class ClientService(
             ?? throw new NotFoundException("Coach", input.CoachId);
         if (!target.IsActive) throw new ConflictException("The selected coach is inactive.");
         if (target.Id == client.CoachId) throw new ConflictException("The client already belongs to this coach.");
+        if (client.IsActive) await limits.EnsureClientSlotAsync(target.Id, cancellationToken);
         await repository.TransferAsync(client, target.Id, Today(), cancellationToken);
         var transferred = await FindRequiredAsync(id, cancellationToken);
         return await MapAsync(transferred, cancellationToken);

@@ -42,7 +42,10 @@ export class ShellComponent implements OnInit {
   /** The platform administrator manages coaches and the platform, never a coach's clients (P25). */
   private readonly adminNavGroups: NavGroup[] = [
     { items: [{ route: '/dashboard', label: 'nav.dashboard', icon: 'dashboard' }] },
-    { label: 'nav.groupCoaches', items: [{ route: '/coaches', label: 'nav.coaches', icon: 'whistle' }] },
+    { label: 'nav.groupCoaches', items: [
+      { route: '/coaches', label: 'nav.coaches', icon: 'whistle' },
+      { route: '/platform-plans', label: 'nav.platformPlans', icon: 'card' },
+    ] },
     { label: 'nav.groupLibrary', items: [
       { route: '/nutrition', label: 'nav.nutrition', icon: 'food' },
       { route: '/training', label: 'nav.training', icon: 'dumbbell' },

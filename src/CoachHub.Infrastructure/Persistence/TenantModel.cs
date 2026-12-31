@@ -69,6 +69,11 @@ internal static class TenantModel
             return CatalogFilter(entity, tenant, unrestricted, sameCoach);
         }
 
+        if (typeof(IPlatformManaged).IsAssignableFrom(clrType))
+        {
+            return PlatformManagedFilter(entity, tenant, unrestricted, clientScoped, sameCoach);
+        }
+
         Expression body = Expression.OrElse(
             unrestricted,
             Expression.AndAlso(sameCoach, Expression.OrElse(Expression.Not(clientScoped), ownRecord)));
@@ -77,6 +82,18 @@ internal static class TenantModel
             var platform = Expression.Property(tenant, nameof(CoachHubDbContext.TenantPlatform));
             body = Expression.OrElse(body, Expression.AndAlso(platform, platformRow));
         }
+        return Expression.Lambda(body, entity);
+    }
+
+    /// <summary>
+    /// What the platform keeps about its coaches (<see cref="IPlatformManaged"/>, P26): <c>Unrestricted || administrator
+    /// || (CoachId == current coach &amp;&amp; !client scope)</c>.
+    /// </summary>
+    private static LambdaExpression PlatformManagedFilter(
+        ParameterExpression entity, Expression tenant, Expression unrestricted, Expression clientScoped, Expression sameCoach)
+    {
+        var platform = Expression.Property(tenant, nameof(CoachHubDbContext.TenantPlatform));
+        var body = Expression.OrElse(unrestricted, Expression.OrElse(platform, Expression.AndAlso(sameCoach, Expression.Not(clientScoped))));
         return Expression.Lambda(body, entity);
     }
 

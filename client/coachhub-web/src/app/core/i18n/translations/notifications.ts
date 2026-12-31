@@ -23,6 +23,8 @@ export const notifications = defineTranslations({
     'enum.notificationEvent.NewMessage': 'New message',
     'enum.notificationEvent.SubscriptionEndingSoon': 'Subscription ends soon',
     'enum.notificationEvent.SubscriptionExpired': 'Subscription ended',
+    'enum.notificationEvent.PlatformPlanEnding': 'My platform plan ends soon',
+    'enum.notificationEvent.PlatformPlanEnded': 'My platform plan is due or ended',
   },
   ar: {
     'notifications.title': 'الإشعارات',
@@ -45,5 +47,7 @@ export const notifications = defineTranslations({
     'enum.notificationEvent.NewMessage': 'رسالة جديدة',
     'enum.notificationEvent.SubscriptionEndingSoon': 'الاشتراك ينتهي قريبًا',
     'enum.notificationEvent.SubscriptionExpired': 'انتهاء الاشتراك',
+    'enum.notificationEvent.PlatformPlanEnding': 'باقتي في المنصة تنتهي قريبًا',
+    'enum.notificationEvent.PlatformPlanEnded': 'باقتي في المنصة مستحقة أو منتهية',
   },
 });

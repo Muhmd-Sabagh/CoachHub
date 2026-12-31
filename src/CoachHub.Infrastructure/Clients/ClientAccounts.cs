@@ -45,7 +45,7 @@ public sealed class ClientAccounts(
     RoleManager<Role> roles,
     NotificationService notifications,
     SessionService sessions,
-    IOptions<AuthExperienceOptions> experience) : IClientAccounts
+    InvitationLinks invitations) : IClientAccounts
 {
     public async Task<ClientAccountResponse> GetAsync(Guid clientId, CancellationToken cancellationToken) =>
         Map(await FindAsync(clientId, cancellationToken));
@@ -54,14 +54,11 @@ public sealed class ClientAccounts(
     {
         if (string.IsNullOrWhiteSpace(client.Email))
             throw Validation("email", "An email address is needed to invite the client.");
-        var resetUrl = experience.Value.PasswordResetUrl;
-        if (string.IsNullOrWhiteSpace(resetUrl)) throw new InvalidOperationException("The password reset URL is not configured.");
 
         var user = await FindAsync(client.Id, cancellationToken);
         if (user is null)
         {
-            if (await IsTakenAsync(client.Email, null))
-                throw new ConflictException("Another account already uses this email address.");
+            await invitations.EnsureFreeAsync(client.Email, null);
             user = new User
             {
                 UserName = client.Email,
@@ -81,8 +78,7 @@ public sealed class ClientAccounts(
             throw new ConflictException("The client already set a password; they can use “Forgot password” if needed.");
         }
 
-        var token = await users.GenerateUserTokenAsync(user, InvitationTokenProviderOptions.ProviderName, InvitationTokenProviderOptions.Purpose);
-        var link = $"{resetUrl}?email={Uri.EscapeDataString(user.Email!)}&token={Uri.EscapeDataString(token)}&invite=1";
+        var link = await invitations.CreateAsync(user);
         // The client chose no language yet, so the invitation follows the coach's.
         var language = user.PreferredLanguage ?? UiCulture.Current;
         // Account mail in the coach's workspace: sent under the coach's brand, never blocked by
@@ -103,7 +99,7 @@ public sealed class ClientAccounts(
         user.IsActive = client.IsActive;
         if (client.Email is { } email && !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
         {
-            if (await IsTakenAsync(email, user.Id)) throw new ConflictException("Another account already uses this email address.");
+            await invitations.EnsureFreeAsync(email, user.Id);
             // The sign-in name follows the email when it was the email.
             if (string.Equals(user.UserName, user.Email, StringComparison.OrdinalIgnoreCase)) user.UserName = email;
             user.Email = email;
@@ -112,11 +108,6 @@ public sealed class ClientAccounts(
         if (wasActive && !user.IsActive)
             await sessions.RevokeAllAsync(user.Id, null, SessionEndReason.AccountDisabled, cancellationToken);
     }
-
-    /// <summary>Signing in accepts an email or a user name, so neither may match another account's.</summary>
-    private async Task<bool> IsTakenAsync(string email, Guid? exceptUserId) =>
-        await users.FindByEmailAsync(email) is { } byEmail && byEmail.Id != exceptUserId ||
-        await users.FindByNameAsync(email) is { } byName && byName.Id != exceptUserId;
 
     private Task<User?> FindAsync(Guid clientId, CancellationToken cancellationToken) =>
         users.Users.SingleOrDefaultAsync(user => user.ClientId == clientId, cancellationToken);

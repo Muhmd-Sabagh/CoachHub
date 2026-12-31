@@ -60,10 +60,10 @@ Use the platform secret store and ASP.NET Core double-underscore configuration k
 | Bootstrap credentials | matching bootstrap keys | Supply only during a supervised first start, then remove and rotate |
 | Media storage | `Media__Provider`, then `Media__StorageRoot` and `Media__CapacityGigabytes`, or the bucket's name and keys | Private only; see "Production media provider" above |
 | Link-signing key certificate | `DataProtection__CertificatePath`, `DataProtection__CertificatePassword` | Path and password of a PKCS #12 file with its private key. Recommended; see "Link-signing keys" below |
-| Password reset URL | `Authentication__Experience__PasswordResetUrl` | Trusted HTTPS Angular reset route. Client invitations (D5) and links in notification emails use it too, so it must be the production origin. Start-up fails while it is missing, not HTTPS, local, or still the shipped placeholder |
+| Password reset URL | `Authentication__Experience__PasswordResetUrl` | Trusted HTTPS Angular reset route. Invitations (D5, P26) and links in notification emails use it too, so it must be the production origin. Start-up fails while it is missing, not HTTPS, local, or still the shipped placeholder |
 | Platform domain | `Branding__PlatformDomain` | The platform's own domain (e.g. `coachhub.example`); a host `coacha.coachhub.example` then shows coach A's brand before sign-in. Optional; custom domains work without it |
 | Trusted proxies | `ReverseProxy__KnownProxies__0`, `ReverseProxy__KnownNetworks__0`, `ReverseProxy__ForwardLimit` | The addresses or CIDR ranges of the load balancer/gateway in front of the API, and the number of proxy hops (default 1). See below |
-| SMTP | `Communications__FromEmail`, host/user/password keys | **Required.** Client invitations and password resets are emails, so without SMTP no client can get in and nobody can reset a password. The API starts without it but logs an error |
+| SMTP | `Communications__FromEmail`, host/user/password keys | **Required.** Invitations and password resets are emails, so without SMTP no coach or client can get in and nobody can reset a password. The API starts without it but logs an error |
 | WhatsApp | phone-number ID/access-token keys | Required only when WhatsApp delivery is enabled |
 
 ## Link-signing keys
@@ -72,7 +72,7 @@ Invitation links (7 days) and password-reset links (1 day) are signed with ASP.N
 
 - **Encryption.** Without a certificate the keys are readable in the database and in **every backup of it**, and the API logs a warning at start-up. Someone who holds such a copy could forge a reset link. Set the certificate to encrypt new keys; a certificate that can't be read stops start-up.
 - **Set the certificate before the first start.** Keys that were already stored unencrypted stay that way until they are deleted.
-- **Keep the certificate safe and unchanged.** Losing or replacing it makes the stored keys unreadable: the API creates a new key, and every invitation or reset link still pending stops working. Invite those clients again.
+- **Keep the certificate safe and unchanged.** Losing or replacing it makes the stored keys unreadable: the API creates a new key, and every invitation or reset link still pending stops working. Invite those people again.
 - **Restores.** A restored backup keeps its links working only with the same certificate.
 
 ## Reverse proxy, TLS and WebSockets
@@ -118,7 +118,7 @@ Invitation links (7 days) and password-reset links (1 day) are signed with ASP.N
    - Afterwards `/health/ready` must answer `200`.
 5. Deploy to staging with production-equivalent identity, database permissions, proxy headers, WebSockets and private media settings.
    - **Legacy catalog (first deployment only).** Import foods and exercises as an Administrator: `./scripts/migration/Import-LegacyCatalog.ps1 -ApiBaseUrl https://<staging host> -MediaRoot <legacy media folder>` with `COACHHUB_ACCESS_TOKEN` set to an Administrator's access token. Expect 91 foods and 156 exercises with zero `Invalid` rows. Run it a second time: every row must report `AlreadyImported`. Keep the receipt (`artifacts/migration/legacy-catalog-receipt.json`) with the release record.
-6. Run the browser smoke test (`scripts/smoke`, see its README) against staging with a throwaway administrator and a client who accepted their invitation (`SMOKE_CLIENT_EMAIL`, `SMOKE_CLIENT_PASSWORD`), because staging sends real mail. It must report no stuck screens, no horizontal scrolling, no console errors, no API 5xx and no accessibility findings, in English and Arabic at phone and desktop widths. The only expected findings are Coach B's 404s on Coach A's client.
+6. Run the browser smoke test (`scripts/smoke`, see its README) against staging with a throwaway administrator, two coaches and a client who accepted their invitations (`SMOKE_COACH_A_…`, `SMOKE_COACH_B_…` and `SMOKE_CLIENT_EMAIL`, `…_PASSWORD`), because staging sends real mail. It must report no stuck screens, no horizontal scrolling, no console errors, no API 5xx and no accessibility findings, in English and Arabic at phone and desktop widths. The only expected findings are Coach B's 404s on Coach A's client.
 7. **Manual staging pass** (the smoke test only opens screens):
    - Administrator: create two coaches, give each a subdomain on the Coaches page, and confirm the dashboard shows counts and the menu has nothing about clients (D8). Each coach sets their brand, and the login page shows it on their host.
    - Coach A: create a client and invite them, build and deliver a diet and a workout plan (save in place and as a new version, D4), schedule a check-in, assign a test, add training days and an event.

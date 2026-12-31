@@ -1,5 +1,6 @@
 using CoachHub.Domain.Auditing;
 using CoachHub.Domain.Clients;
+using CoachHub.Domain.CoachPlans;
 using CoachHub.Domain.Common;
 
 namespace CoachHub.Application.Dashboards;
@@ -100,9 +101,15 @@ public sealed record PlatformUsage(
     int PlansDelivered,
     int FormSubmissions);
 
+/// <summary>How many coaches have a plan status today.</summary>
+public sealed record PlanStatusCount(CoachPlanStatus Status, int Count);
+
+/// <summary>What coaches paid the platform in the period, in one currency (D6, D8). Voided payments don't count.</summary>
+public sealed record PlatformRevenueLine(string CurrencyCode, int Payments, decimal Amount);
+
 /// <summary>
-/// The administrator dashboard (§48, P25): counts across the platform. It never names a client, and what clients pay
-/// their coaches is the coaches' own business, so it isn't here.
+/// The administrator dashboard (§48, P25): counts across the platform. It never names a client. Its revenue is
+/// what coaches pay the platform (P26); what clients pay their coaches is the coaches' own business, so it isn't here.
 /// </summary>
 public sealed record AdminDashboard(
     DateOnly From,
@@ -114,6 +121,9 @@ public sealed record AdminDashboard(
     int ActiveUsers,
     NewUsers NewUsers,
     long StorageBytes,
+    IReadOnlyList<PlanStatusCount> Plans,
+    int PlansEndingSoon,
+    IReadOnlyList<PlatformRevenueLine> Revenue,
     IReadOnlyList<DailyActivity> UserActivity,
     PlatformUsage Usage);
 

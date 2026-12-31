@@ -59,6 +59,7 @@ export const enumValues = {
     'Currency', 'Equipment', 'ExerciseCategory', 'ExerciseEquipment', 'ExerciseSecondaryMuscle', 'FoodCategory',
     'FoodUnit', 'FormAnswer', 'FormQuestion', 'FormSection', 'FormVersion', 'LegacyExerciseImportRecord',
     'LegacyFoodImportRecord', 'MuscleGroup', 'NotificationPreference', 'PaymentAccount', 'QuestionOption', 'SubscriptionAccessRule',
+    'PlatformPlan', 'CoachSubscription', 'CoachPayment',
   ],
   assessmentFormType: ['InitialAssessment', 'UpdateAssessment', 'CheckIn'],
   formVersionStatus: ['Draft', 'Published'],
@@ -68,7 +69,8 @@ export const enumValues = {
     'WeightKg', 'BodyFatPercent', 'WaistCm', 'ChestCm', 'ArmCm', 'ThighCm', 'HipCm', 'NeckCm', 'CalfCm', 'Steps', 'SleepHours', 'WaterMl',
     'FrontPhoto', 'SidePhoto', 'BackPhoto',
   ],
-  notificationEvent: ['NewWorkout', 'NewDiet', 'NewProgram', 'ProgramUpdated', 'CheckInRequired', 'CheckInReviewed', 'NewMessage', 'SubscriptionEndingSoon', 'SubscriptionExpired'],
+  notificationEvent: ['NewWorkout', 'NewDiet', 'NewProgram', 'ProgramUpdated', 'CheckInRequired', 'CheckInReviewed', 'NewMessage', 'SubscriptionEndingSoon', 'SubscriptionExpired', 'PlatformPlanEnding', 'PlatformPlanEnded'],
+  coachPlanStatus: ['None', 'Trial', 'Active', 'PastDue', 'Ended', 'Suspended'],
 } as const;
 
 export type EnumName = keyof typeof enumValues;
