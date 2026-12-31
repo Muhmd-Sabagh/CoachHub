@@ -6,8 +6,7 @@ namespace CoachHub.Application.Training;
 
 /// <summary>
 /// An exercise as entered (§17). The primary muscle group is required; secondary groups and equipment are
-/// reference data. <paramref name="CoachId"/> is for administrators creating a coach's custom exercise;
-/// without it an administrator creates a platform exercise, and a coach always creates their own.
+/// reference data. An administrator creates a platform exercise, a coach their own.
 /// </summary>
 public sealed record ExerciseInput(
     string NameEn,
@@ -25,8 +24,7 @@ public sealed record ExerciseInput(
     string? CoachingCuesEn = null,
     string? CoachingCuesAr = null,
     string? CommonMistakesEn = null,
-    string? CommonMistakesAr = null,
-    Guid? CoachId = null);
+    string? CommonMistakesAr = null);
 
 public sealed record ExerciseResponse(
     Guid Id,

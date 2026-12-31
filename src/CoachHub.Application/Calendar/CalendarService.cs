@@ -1,7 +1,7 @@
+using CoachHub.Application.Coaches;
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Localization;
 using CoachHub.Application.Common.Models;
-using CoachHub.Application.Common.Tenancy;
 using CoachHub.Application.WorkoutTracking;
 using CoachHub.Domain.Calendar;
 using CoachHub.Domain.CheckIns;
@@ -15,7 +15,7 @@ namespace CoachHub.Application.Calendar;
 /// follow-ups. The coach edits the training weekdays and the events; the client reads their calendar, which never
 /// shows follow-ups or events not shared with them.
 /// </summary>
-public sealed class CalendarService(ICalendarRepository repository, ICurrentUser currentUser, TimeProvider timeProvider)
+public sealed class CalendarService(ICalendarRepository repository, CoachOwnership ownership, TimeProvider timeProvider)
 {
     public const int MaximumRangeDays = 62;
 
@@ -102,8 +102,8 @@ public sealed class CalendarService(ICalendarRepository repository, ICurrentUser
         }
         else
         {
-            // An event of the coach's own; administrators always name a client.
-            coachId = currentUser.CoachId ?? throw Validation("clientId", "Choose the client the event is for.");
+            // An event of the coach's own.
+            coachId = ownership.ForNewRecord();
         }
         var item = DomainValidation.Run(() => CalendarEvent.Create(coachId, input.ClientId, input.Kind, input.Title, input.Notes, input.Date,
             input.StartTime, input.EndTime, input.VisibleToClient, timeProvider.GetUtcNow()), "title");

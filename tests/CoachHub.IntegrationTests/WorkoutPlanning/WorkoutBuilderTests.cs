@@ -140,7 +140,7 @@ public sealed class WorkoutBuilderTests(CoachHubSqlApiFactory factory) : IClassF
         var other = await ReadAsync<ExerciseResponse>(await coachA.PostAsJsonAsync("/api/v1/training/exercises", Exercise("A's other lift", category)));
         var client = await ReadAsync<ClientResponse>(await coachA.PostAsJsonAsync("/api/v1/clients", new ClientCreateInput("Moving lifter", null, null, null)));
         var plan = await ReadAsync<WorkoutPlanResponse>(await coachA.PostAsJsonAsync("/api/v1/workout-plans", Simple(mine.Id) with { ClientId = client.Id }));
-        (await admin.PostAsJsonAsync($"/api/v1/clients/{client.Id}/transfer", new ClientTransferInput(coachBId))).EnsureSuccessStatusCode();
+        await factory.TransferClientAsync(client.Id, coachBId);
 
         var moved = (await coachB.GetFromJsonAsync<WorkoutPlanResponse>($"/api/v1/workout-plans/{plan.Id}"))!;
         Assert.Equal("A's lift", moved.Days[0].Exercises[0].ExerciseNameEn);

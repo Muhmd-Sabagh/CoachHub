@@ -1,29 +1,19 @@
 namespace CoachHub.Application.Auth;
 
-/// <summary>A login account. Every account has exactly one role: Administrator, Coach, or Client.</summary>
+/// <summary>An Administrator's login account.</summary>
 public sealed record AccountResponse(
     Guid Id,
     string Email,
     string UserName,
     string DisplayName,
-    bool IsActive,
-    string Role,
-    Guid? CoachId,
-    Guid? ClientId);
+    bool IsActive);
 
 /// <summary>
-/// Creates an Administrator or Client account. Coach accounts are created together with their
-/// coach through coach administration.
+/// Creates an Administrator account. Coach accounts are created together with their coach, and a client's login by
+/// their coach's invitation.
 /// </summary>
 /// <param name="UserName">Optional login name; defaults to the email address.</param>
-/// <param name="ClientId">Required for, and only allowed on, Client accounts.</param>
-public sealed record CreateAccountInput(
-    string Email,
-    string? UserName,
-    string DisplayName,
-    string? Password,
-    string Role,
-    Guid? ClientId);
+public sealed record CreateAccountInput(string Email, string? UserName, string DisplayName, string? Password);
 
 public sealed record UpdateAccountInput(string DisplayName, bool IsActive);
 public sealed record PasswordResetRequest(string Email);

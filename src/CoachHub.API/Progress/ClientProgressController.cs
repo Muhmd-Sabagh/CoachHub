@@ -14,7 +14,7 @@ namespace CoachHub.API.Progress;
 /// Read-only except the client's daily targets, which the coach sets. Another coach's client is not found.
 /// </summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/clients/{clientId:guid}/progress")]
 public sealed class ClientProgressController(ProgressService progress, ProgressDashboardService dashboard, AdherenceService adherence) : ControllerBase
 {

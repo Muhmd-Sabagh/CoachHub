@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, WritableSignal, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AppConfigService } from '../../core/config/app-config.service';
@@ -21,7 +21,7 @@ interface Resource {
   standalone: false,
 })
 export class ReferenceDataComponent implements OnInit {
-  readonly resources: Resource[] = [
+  private readonly allResources: Resource[] = [
     { key: 'packages', kind: 'package', owner: 'coach' },
     { key: 'currencies', kind: 'currency', owner: 'platform' },
     { key: 'payment-accounts', kind: 'payment', owner: 'coach' },
@@ -30,7 +30,9 @@ export class ReferenceDataComponent implements OnInit {
     { key: 'equipment', kind: 'bilingual', owner: 'platform' },
     { key: 'muscle-groups', kind: 'bilingual', owner: 'platform' },
   ];
-  readonly resource = signal(this.resources[0]);
+  /** Packages and payment accounts are how a coach sells to clients, so administrators don't have them (P25). */
+  readonly resources: Resource[];
+  readonly resource: WritableSignal<Resource>;
   readonly page = signal<PagedResult<ReferenceRecord>>(emptyPage());
   readonly search = signal('');
   readonly appliedSearch = signal('');
@@ -48,16 +50,14 @@ export class ReferenceDataComponent implements OnInit {
     private readonly data: ReferenceDataService,
     private readonly auth: AuthService,
     private readonly i18n: I18nService,
-  ) {}
+  ) {
+    this.resources = this.allResources.filter(item => item.owner === 'platform' || !auth.isAdmin());
+    this.resource = signal(this.resources[0]);
+  }
   resourceKey(resource: Resource): TranslationKey { return `ref.resource.${resource.key}`; }
   addKey(resource: Resource): TranslationKey { return `ref.add.${resource.key}`; }
-  /** Coaches create their own packages and accounts; administrators create platform data. */
-  get canCreate(): boolean {
-    return this.resource().owner === 'platform' ? this.auth.isAdmin() : this.auth.isCoach();
-  }
-  get canModify(): boolean {
-    return this.resource().owner === 'platform' ? this.auth.isAdmin() : this.auth.isCoach() || this.auth.isAdmin();
-  }
+  /** Coaches manage their own packages and accounts; administrators the platform's data. */
+  get canModify(): boolean { return this.resource().owner === 'platform' ? this.auth.isAdmin() : this.auth.isCoach(); }
   ngOnInit(): void {
     this.load();
   }

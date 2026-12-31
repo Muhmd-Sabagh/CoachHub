@@ -18,7 +18,6 @@ public sealed record DietPlanInput(
     Guid? ClientId,
     IReadOnlyCollection<DietPlanNoteInput> Notes,
     IReadOnlyCollection<DietPlanVariantInput> Variants,
-    Guid? CoachId = null,
     DateOnly? StartDate = null,
     DateOnly? EndDate = null,
     PlanRevisionStatus Status = PlanRevisionStatus.Active,
@@ -119,12 +118,12 @@ public enum BiologicalSex { Male, Female }
 public enum EnergyGoal { LoseWeight, Maintain, GainWeight }
 /// <summary>
 /// An ad-hoc calculation (§14, §15) with the coach's coefficients. Without <paramref name="Macros"/> the
-/// coach's g/kg defaults apply. <paramref name="CoachId"/> lets an administrator use a coach's settings.
+/// coach's g/kg defaults apply.
 /// </summary>
 public sealed record EnergyCalculatorInput(
     int Age, BiologicalSex Sex, decimal WeightKg, decimal HeightCm,
     ActivityLevel ActivityLevel, EnergyGoal Goal,
-    MacroPreferences? Macros = null, Guid? CoachId = null);
+    MacroPreferences? Macros = null);
 /// <summary>
 /// Calorie and macro targets with the inputs and coefficients used: the activity factor and the
 /// deficit (negative) or surplus percentage applied to maintenance.

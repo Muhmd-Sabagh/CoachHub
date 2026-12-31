@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using CoachHub.Application.Auth;
 using CoachHub.Application.Auth.Sessions;
+using CoachHub.Application.Clients;
 using CoachHub.Domain.Coaches;
 using CoachHub.Infrastructure.Auth.Persistence;
 using CoachHub.Infrastructure.Persistence;
@@ -49,6 +50,18 @@ public static class TestIdentities
         db.Add(coach);
         await db.SaveChangesAsync();
         return coach.Id;
+    }
+
+    /// <summary>
+    /// Moves a client to another coach (§56) as the platform's own work. Administrators can't reach a client since P25,
+    /// and the coaches' own handover comes in P29.
+    /// </summary>
+    public static async Task<ClientResponse> TransferClientAsync(
+        this WebApplicationFactory<Program> factory, Guid clientId, Guid coachId)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ClientService>()
+            .TransferAsync(clientId, new ClientTransferInput(coachId), CancellationToken.None);
     }
 
     public const string AccountPassword = "Account-Password!123";

@@ -39,15 +39,15 @@ public sealed class SettingsController(SettingsService settings) : ControllerBas
     public Task<SubscriptionSettingsResponse> UpdateSubscriptions(SubscriptionSettingsInput input, CancellationToken cancellationToken) =>
         settings.UpdateSubscriptionsAsync(input, cancellationToken);
 
-    /// <summary>The caller's coaching defaults; an Administrator passes <paramref name="coachId"/>.</summary>
+    /// <summary>The caller's coaching defaults.</summary>
     [HttpGet("coach")]
-    [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
-    public Task<CoachSettingsResponse> Coach([FromQuery] Guid? coachId, CancellationToken cancellationToken) =>
-        settings.GetCoachAsync(coachId, cancellationToken);
+    [Authorize(Policy = AuthPolicies.CoachOnly)]
+    public Task<CoachSettingsResponse> Coach(CancellationToken cancellationToken) =>
+        settings.GetCoachAsync(cancellationToken);
 
     [HttpPut("coach")]
-    [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+    [Authorize(Policy = AuthPolicies.CoachOnly)]
     public Task<CoachSettingsResponse> UpdateCoach(
-        [FromQuery] Guid? coachId, CoachSettingsInput input, CancellationToken cancellationToken) =>
-        settings.UpdateCoachAsync(coachId, input, cancellationToken);
+        CoachSettingsInput input, CancellationToken cancellationToken) =>
+        settings.UpdateCoachAsync(input, cancellationToken);
 }

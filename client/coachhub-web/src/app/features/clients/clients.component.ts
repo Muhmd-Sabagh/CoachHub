@@ -1,11 +1,9 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
-import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { emptyPage, PagedResult } from '../../shared/models/paged-result';
 import { apiErrorMessage } from '../../shared/services/api-error';
-import { Coach, CoachesService } from '../coaches/coaches.service';
 import { ReferenceDataService, ReferenceRecord } from '../settings/reference-data.service';
 import { Client, ClientDetail, ClientsService, Subscription } from './clients.service';
 import { addDays, isoDate } from '../nutrition-tracking/nutrition-tracking.service';
@@ -39,12 +37,9 @@ export class ClientsComponent implements OnInit {
   readonly packages = signal<ReferenceRecord[]>([]);
   readonly currencies = signal<ReferenceRecord[]>([]);
   readonly accounts = signal<ReferenceRecord[]>([]);
-  readonly coaches = signal<Coach[]>([]);
-  readonly transferCoachId = signal('');
   readonly suspending = signal<Subscription | null>(null);
   readonly suspension = signal({ reason: '', resumesOn: '' });
   readonly tomorrow = addDays(isoDate(new Date()), 1);
-  readonly isAdmin: boolean;
   readonly editor = signal(this.emptyClient());
   readonly subscription = signal(this.emptySubscription());
   readonly renewal = signal(this.emptyRenewal());
@@ -53,12 +48,9 @@ export class ClientsComponent implements OnInit {
     route: ActivatedRoute,
     private readonly data: ClientsService,
     private readonly refs: ReferenceDataService,
-    private readonly coachDirectory: CoachesService,
-    auth: AuthService,
     private readonly reports: ReportsService,
     private readonly i18n: I18nService,
   ) {
-    this.isAdmin = auth.isAdmin();
     this.subscriptionsWorkspace = route.snapshot.data['workspace'] === 'subscriptions';
     this.search.set(route.snapshot.queryParamMap.get('search') ?? '');
     this.appliedSearch.set(this.search());
@@ -77,33 +69,7 @@ export class ClientsComponent implements OnInit {
       this.accounts.set(x.accounts.items);
     });
     this.data.durationPresets().subscribe({ next: (x) => (this.durationPresets.set(x.durationPresets)), error: () => undefined });
-    if (this.isAdmin) {
-      this.coachDirectory.list({ pageSize: 100, isActive: true }).subscribe((p) => (this.coaches.set(p.items)));
-    }
     this.load();
-  }
-  coachName(id: string | undefined): string {
-    return this.coaches().find((coach) => coach.id === id)?.displayName ?? '—';
-  }
-  transfer(): void {
-    this.error.set('');
-    const detail = this.detail();
-    if (!detail || !this.transferCoachId()) return;
-    const id = detail.client.id;
-    const coach = this.coachName(this.transferCoachId());
-    if (!confirm(this.i18n.translate('clients.confirmTransfer', { client: detail.client.name, coach }))) return;
-    this.saving.set(true);
-    this.data
-      .transfer(id, this.transferCoachId())
-      .pipe(finalize(() => (this.saving.set(false))))
-      .subscribe({
-        next: () => {
-          this.transferCoachId.set('');
-          this.data.get(id).subscribe((d) => (this.detail.set(d)));
-          this.load();
-        },
-        error: (e) => (this.error.set(apiErrorMessage(e))),
-      });
   }
   applySearch(): void {
     this.appliedSearch.set(this.search().trim());
@@ -150,7 +116,6 @@ export class ClientsComponent implements OnInit {
       email: c.email ?? '',
       joinDate: c.joinDate,
       isActive: c.isActive,
-      coachId: c.coachId,
       invite: false,
     });
     this.editorOpen.set(true);
@@ -163,7 +128,6 @@ export class ClientsComponent implements OnInit {
       phone: this.editor().phone || null,
       email: this.editor().email || null,
       joinDate: this.editor().joinDate || null,
-      coachId: this.isAdmin ? this.editor().coachId || null : null,
       invite: this.editor().invite && !!this.editor().email,
     };
     const update = {
@@ -343,7 +307,6 @@ export class ClientsComponent implements OnInit {
       email: '',
       joinDate: isoDate(new Date()),
       isActive: true,
-      coachId: '',
       invite: true,
     };
   }

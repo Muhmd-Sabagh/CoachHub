@@ -18,7 +18,7 @@ internal sealed class FakeCurrentUser(
     public Guid? ClientId => clientId;
     public bool IsAdministrator => isAdministrator;
 
-    public static FakeCurrentUser Administrator() => new(TenantScope.Unrestricted, isAdministrator: true);
+    public static FakeCurrentUser Administrator() => new(TenantScope.Platform, isAdministrator: true);
     public static FakeCurrentUser ForCoach(Guid coachId) => new(TenantScope.Coach, coachId);
 }
 
@@ -34,5 +34,5 @@ internal static class TestTenancy
 
     /// <summary>Ownership as seen by a signed-in coach: new records belong to <see cref="CoachId"/>.</summary>
     public static CoachOwnership CoachOwnership() =>
-        new(FakeCurrentUser.ForCoach(CoachId), new FakeCoachRepository());
+        new(FakeCurrentUser.ForCoach(CoachId));
 }

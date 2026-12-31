@@ -15,8 +15,7 @@ public sealed class PaymentAccountService(IReferenceRepository<PaymentAccount> r
         ThrowValidation(errors);
     }
     protected override string UniquenessKey(PaymentAccountInput input) => input.Name;
-    protected override async Task<Guid?> ResolveOwnerAsync(PaymentAccountInput input, CancellationToken cancellationToken) =>
-        await ownership.ForNewRecordAsync(input.CoachId, cancellationToken);
+    protected override Guid? ResolveOwner() => ownership.ForNewRecord();
     protected override Guid? OwnerOf(PaymentAccount entity) => entity.CoachId;
     protected override PaymentAccount Create(PaymentAccountInput input, Guid? ownerCoachId) =>
         PaymentAccount.Create(ownerCoachId!.Value, input.Name, input.Details, input.IsActive);

@@ -16,7 +16,7 @@ namespace CoachHub.API.Calendar;
 /// and the coach's events. Only coaches add events (owner decision 2026-10-22).
 /// </summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/calendar")]
 public sealed class CalendarController(CalendarService calendar) : ControllerBase
 {
@@ -41,7 +41,7 @@ public sealed class CalendarController(CalendarService calendar) : ControllerBas
 
 /// <summary>A client's calendar as the coach sees and edits it (§45), including the training weekdays.</summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/clients/{clientId:guid}/calendar")]
 public sealed class ClientCalendarController(CalendarService calendar) : ControllerBase
 {

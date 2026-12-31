@@ -9,15 +9,16 @@ describe('ShellComponent menu', () => {
     return new ShellComponent(auth, none, none, none, none).navGroups.flatMap(group => group.items.map(item => item.route));
   }
 
-  it('shows the coaches page to administrators only', () => {
-    expect(routes('Administrator')).toContain('/coaches');
-    expect(routes('Coach')).not.toContain('/coaches');
+  it('gives administrators the platform and none of the coach pages (P25)', () => {
+    expect(routes('Administrator')).toEqual(
+      ['/dashboard', '/coaches', '/nutrition', '/training', '/fitness-tests', '/accounts', '/audit', '/settings']);
   });
 
-  it('lists every other page once for both roles', () => {
+  it('lists every coach page once', () => {
     const coach = routes('Coach');
     expect(coach).toHaveLength(14);
     expect(new Set(coach).size).toBe(14);
-    expect(routes('Administrator').filter(route => route !== '/coaches')).toEqual(coach);
+    expect(coach).not.toContain('/coaches');
+    expect(coach).not.toContain('/accounts');
   });
 });

@@ -1,8 +1,5 @@
 <section class="dashboard-hero"><div><p class="eyebrow">{{ 'ops.eyebrow' | translate }}</p><h1>{{ 'ops.title' | translate }}</h1><p>{{ 'ops.intro' | translate }}</p></div></section>
 @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
 <app-billing />
-<section class="report-columns">
-  @if (isAdmin) { <app-account-form [clients]="clients()" [accounts]="accounts()" (changed)="loadAccounts()" /> }
-  <app-reminder-form [clients]="clients()" />
-</section>
+<app-reminder-form [clients]="clients()" />
 <app-plan-delivery [clients]="clients()" />

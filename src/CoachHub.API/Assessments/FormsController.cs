@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CoachHub.API.Assessments;
 
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/assessment-forms")]
 public sealed class FormsController(FormAdminService service, AssessmentAdminQueryService queries) : ControllerBase
 {

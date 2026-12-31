@@ -6,8 +6,7 @@ namespace CoachHub.Application.Nutrition;
 
 /// <summary>
 /// A food as entered (§5). Nutrients are per 100 base units; fiber and sugar in grams, sodium in
-/// milligrams. <paramref name="CoachId"/> is for administrators creating a coach's custom food;
-/// without it an administrator creates a platform food, and a coach always creates their own.
+/// milligrams. An administrator creates a platform food, a coach their own.
 /// </summary>
 public sealed record FoodInput(
     string NameEn,
@@ -26,8 +25,7 @@ public sealed record FoodInput(
     decimal? ServingSize = null,
     string? PieceNameEn = null,
     string? PieceNameAr = null,
-    IReadOnlyList<FoodUnitInput>? Units = null,
-    Guid? CoachId = null);
+    IReadOnlyList<FoodUnitInput>? Units = null);
 
 /// <summary>A named unit worth <paramref name="BaseQuantity"/> base units; send the id to keep an existing unit.</summary>
 public sealed record FoodUnitInput(Guid? Id, string NameEn, string? NameAr, decimal BaseQuantity);

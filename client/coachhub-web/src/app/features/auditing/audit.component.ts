@@ -3,11 +3,21 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { emptyPage, PagedResult } from '../../shared/models/paged-result';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
+import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { allPages } from '../../shared/utilities/all-pages';
 import { localDateTimeToIso } from '../../shared/utilities/local-date-time';
 import { Client, ClientsService } from '../clients/clients.service';
 import { AuditRecord, AuditService } from './audit.service';
+
+const coachEntityTypes = [
+  'Client', 'ClientTransfer', 'Subscription', 'Invoice', 'Payment', 'FormDefinition', 'FormSubmission', 'DietPlan', 'Meal', 'WorkoutPlan',
+  'WorkoutDay', 'FoodItem', 'Exercise', 'Package', 'MediaAsset', 'User', 'UserSession',
+];
+const adminEntityTypes = [
+  'Coach', 'User', 'UserSession', 'FoodItem', 'Exercise', 'TestDefinition', 'FoodCategory', 'ExerciseCategory', 'Equipment', 'MuscleGroup',
+  'Currency', 'Brand', 'PlatformSettings', 'SubscriptionAccessRule', 'MediaAsset', 'DataExport',
+];
 
 @Component({
   selector: 'app-audit',
@@ -33,10 +43,17 @@ export class AuditComponent implements OnInit {
   readonly clients = signal<Client[]>([]);
   private readonly clientNames = computed(() => new Map(this.clients().map(client => [client.id, client.name])));
 
-  constructor(private readonly data: AuditService, private readonly clientsApi: ClientsService) {}
+  /** Administrators read what administrators did, so there is no client and only one role to filter by (P25). */
+  readonly isAdmin: boolean;
+  readonly entityTypes: string[];
+
+  constructor(private readonly data: AuditService, private readonly clientsApi: ClientsService, auth: AuthService) {
+    this.isAdmin = auth.isAdmin();
+    this.entityTypes = this.isAdmin ? adminEntityTypes : coachEntityTypes;
+  }
 
   ngOnInit(): void {
-    allPages(pageNumber => this.clientsApi.list({ pageNumber, pageSize: 100, sortBy: 'name' }))
+    if (!this.isAdmin) allPages(pageNumber => this.clientsApi.list({ pageNumber, pageSize: 100, sortBy: 'name' }))
       .subscribe({ next: clients => this.clients.set(clients), error: e => this.error.set(apiErrorMessage(e)) });
     this.load(1);
   }
@@ -76,10 +93,6 @@ export class AuditComponent implements OnInit {
     if (this.page().pageNumber < this.page().totalPages) this.load(this.page().pageNumber + 1);
   }
 
-  readonly entityTypes = [
-    'Client', 'ClientTransfer', 'Subscription', 'Invoice', 'Payment', 'FormDefinition', 'FormSubmission', 'DietPlan', 'Meal', 'WorkoutPlan',
-    'WorkoutDay', 'FoodItem', 'Exercise', 'Package', 'MediaAsset', 'User', 'UserSession',
-  ];
   readonly operations = ['Create', 'Update', 'Delete'];
   readonly actorKinds = ['Administrator', 'Coach', 'Client', 'System'];
 

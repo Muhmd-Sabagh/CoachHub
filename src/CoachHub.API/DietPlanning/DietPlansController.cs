@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CoachHub.API.DietPlanning;
 
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/diet-plans")]
 public sealed class DietPlansController(DietPlanService service) : ControllerBase
 {
@@ -69,7 +69,7 @@ public sealed class DietPlansController(DietPlanService service) : ControllerBas
 }
 
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/nutrition-calculator")]
 public sealed class NutritionCalculatorController(NutritionTargetService targets) : ControllerBase
 {

@@ -2,10 +2,9 @@ import { Component, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { TranslationKey } from '../../core/i18n/translations';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { AdminDashboard, CoachDashboard, DashboardService } from './dashboard.service';
-import { PlatformExport, ReportsService, saveFile } from '../reports/reports.service';
+import { fileSize } from '../../shared/utilities/file-size';
 
 @Component({ selector: 'app-dashboard', templateUrl: './dashboard.component.html', standalone: false })
 export class DashboardComponent implements OnInit {
@@ -16,15 +15,16 @@ export class DashboardComponent implements OnInit {
   readonly admin = signal<AdminDashboard | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
-  readonly platformExports: PlatformExport[] = ['Coaches', 'Clients', 'Subscriptions', 'Revenue'];
+  readonly isAdmin: boolean;
 
   constructor(
     readonly auth: AuthService,
     readonly i18n: I18nService,
     private readonly router: Router,
     private readonly data: DashboardService,
-    private readonly reports: ReportsService,
-  ) {}
+  ) {
+    this.isAdmin = auth.isAdmin();
+  }
 
   ngOnInit(): void {
     this.load();
@@ -35,7 +35,7 @@ export class DashboardComponent implements OnInit {
     this.error.set('');
     const done = () => this.loading.set(false);
     const failed = (e: unknown) => { this.error.set(apiErrorMessage(e)); done(); };
-    if (this.auth.isAdmin()) {
+    if (this.isAdmin) {
       this.data.admin(this.from, this.to).subscribe({ next: x => { this.admin.set(x); done(); }, error: failed });
     } else {
       this.data.coach(this.from, this.to).subscribe({ next: x => { this.coach.set(x); done(); }, error: failed });
@@ -46,12 +46,7 @@ export class DashboardComponent implements OnInit {
     void this.router.navigate(['/clients'], { queryParams: term ? { search: term } : {} });
   }
 
-  exportKey(dataset: PlatformExport): TranslationKey { return `export.${dataset}`; }
-
-  /** Platform CSV exports (§51); revenue follows the selected period. */
-  exportPlatform(dataset: PlatformExport): void {
-    this.reports.platformExport(dataset, this.from, this.to).subscribe({ next: file => saveFile(file), error: e => this.error.set(apiErrorMessage(e)) });
-  }
+  size(bytes: number): string { return fileSize(bytes, this.i18n); }
 
   maxActive(): number { return Math.max(1, ...(this.admin()?.userActivity.map(x => x.activeUsers) ?? [1])); }
 

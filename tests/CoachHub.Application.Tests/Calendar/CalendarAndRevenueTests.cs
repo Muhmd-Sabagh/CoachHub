@@ -103,8 +103,6 @@ public sealed class CalendarAndRevenueTests
         var byCurrency = RevenueCalculator.ByCurrency(rows);
         Assert.Equal([("EGP", 3, 1, 1800m, 200m, 1600m), ("USD", 1, 1, 50m, 80m, -30m)],
             byCurrency.Select(x => (x.CurrencyCode, x.Payments, x.Refunds, x.Settled, x.Refunded, x.Net)));
-        var byCoach = RevenueCalculator.ByCoach(rows);
-        Assert.Equal([("Alex", "EGP", 1300m), ("Bea", "EGP", 300m), ("Bea", "USD", -30m)], byCoach.Select(x => (x.Label, x.CurrencyCode, x.Net)));
         Assert.Empty(RevenueCalculator.ByCurrency([]));
     }
 }

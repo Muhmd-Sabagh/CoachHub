@@ -58,7 +58,7 @@ public sealed class ControllerAuthorizationTests
     [Fact]
     public void Every_authorization_attribute_names_a_known_role_policy()
     {
-        string[] known = [AuthPolicies.AdminOnly, AuthPolicies.CoachOrAdmin, AuthPolicies.ClientOnly, AuthPolicies.AnyRole];
+        string[] known = [AuthPolicies.AdminOnly, AuthPolicies.CoachOnly, AuthPolicies.CoachOrAdmin, AuthPolicies.ClientOnly, AuthPolicies.AnyRole];
         var offending = new List<string>();
 
         foreach (var controller in ApiControllers())

@@ -71,6 +71,7 @@ public static class AuthenticationExtensions
         services.AddAuthorization(options =>
         {
             options.AddPolicy(AuthPolicies.AdminOnly, policy => policy.RequireRole(AuthRoles.Administrator));
+            options.AddPolicy(AuthPolicies.CoachOnly, policy => policy.RequireRole(AuthRoles.Coach));
             options.AddPolicy(AuthPolicies.CoachOrAdmin, policy => policy.RequireRole(AuthRoles.Administrator, AuthRoles.Coach));
             // The client area also follows the subscription access rules (P16, §57).
             options.AddPolicy(AuthPolicies.ClientOnly, policy => policy.RequireRole(AuthRoles.Client)

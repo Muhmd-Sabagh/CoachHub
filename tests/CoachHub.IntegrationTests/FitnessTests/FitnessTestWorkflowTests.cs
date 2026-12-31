@@ -173,8 +173,7 @@ public sealed class FitnessTestWorkflowTests(CoachHubSqlApiFactory factory) : IC
         Assert.Equal(HttpStatusCode.Forbidden, (await setup.Coach.GetAsync("/api/v1/me/fitness-tests")).StatusCode);
 
         // Transfer (D7): results follow the client and stay readable; the old coach's custom test assignment ends.
-        using var admin = factory.CreateAdminClient();
-        (await admin.PostAsJsonAsync($"/api/v1/clients/{setup.ClientId}/transfer", new ClientTransferInput(setup.OtherCoachId))).EnsureSuccessStatusCode();
+        await factory.TransferClientAsync(setup.ClientId, setup.OtherCoachId);
         Assert.Equal(HttpStatusCode.NotFound, (await setup.Coach.GetAsync(path)).StatusCode);
         var moved = (await setup.OtherCoach.GetFromJsonAsync<ClientTestsResponse>(path))!;
         var reach = moved.Tests.Single(x => x.TestDefinitionId == custom.Id);
@@ -185,7 +184,7 @@ public sealed class FitnessTestWorkflowTests(CoachHubSqlApiFactory factory) : IC
         Assert.Equal(HttpStatusCode.Conflict, (await setup.Coach.DeleteAsync($"/api/v1/fitness-tests/{custom.Id}")).StatusCode);
 
         // Deleting the client removes its tests' results and assignments.
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/clients/{setup.ClientId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await setup.OtherCoach.DeleteAsync($"/api/v1/clients/{setup.ClientId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await setup.Coach.DeleteAsync($"/api/v1/fitness-tests/{custom.Id}")).StatusCode);
     }
 

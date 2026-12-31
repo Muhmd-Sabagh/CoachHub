@@ -9,7 +9,7 @@ public sealed class FormAdminService(IFormRepository repository, CoachOwnership 
     public async Task<FormVersionResponse> CreateAsync(CreateFormInput input, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(input.Name)) throw Validation("name", "A form name is required.");
-        var coachId = await ownership.ForNewRecordAsync(input.CoachId, cancellationToken);
+        var coachId = ownership.ForNewRecord();
         var definition = FormDefinition.Create(coachId, input.Name, input.FormType);
         var draft = FormVersion.CreateDraft(definition.Id, 1);
         await repository.AddFormAsync(definition, draft, cancellationToken);

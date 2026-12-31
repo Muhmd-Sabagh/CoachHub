@@ -1,6 +1,6 @@
 # CoachHub Product Roadmap: Phases to Implement docs/product/REQUIREMENTS.md
 
-**Status:** Approved by the owner on 2026-10-12. P0–P18, P10A, P18A and P19–P22 are delivered, and P23's repository work is done; staging and the owner's sign-off remain. Extended on 2026-10-22 with **P18A and P19–P23** ([Completion](#completion-p18a-p19p23)), which close the gaps found when the delivered product was compared with the requirements. [REQUIREMENTS.md](REQUIREMENTS.md) remains the source of truth. This roadmap fixes phase scope and order. Each phase is refined against the code when it starts, and its outcome is recorded in `docs/product/phases/`.
+**Status:** Approved by the owner on 2026-10-12. P0–P18, P10A, P18A and P19–P22 are delivered, and P23's repository work is done; staging and the owner's sign-off remain. Extended on 2026-12-31 with **P25–P30** ([Platform and tenants](#platform-and-tenants-p25p30)), which run before the release. Extended on 2026-10-22 with **P18A and P19–P23** ([Completion](#completion-p18a-p19p23)), which close the gaps found when the delivered product was compared with the requirements. [REQUIREMENTS.md](REQUIREMENTS.md) remains the source of truth. This roadmap fixes phase scope and order. Each phase is refined against the code when it starts, and its outcome is recorded in `docs/product/phases/`.
 
 ## Context
 
@@ -33,6 +33,13 @@ Owner decisions for the completion phases (2026-10-22):
 - **Recording these decisions.** P19 starts by adding the fixed roles and the no-cross-coach-access rule to REQUIREMENTS.md *Confirmed clarifications*.
 - **Arabic is part of every phase from P19 on.** Each phase ships the screens and server text it creates or touches in English and Arabic. P19 builds the localisation foundation and translates the client area; P21 translates the remaining staff screens.
 
+Owner decisions for the platform phases (2026-12-31, D8):
+
+- **The Administrator runs the platform, not the coaching.** They manage coaches, coach plans and defaults, and never see a coach's clients.
+- **Coaches pay for a plan**, separate from what clients pay the coach. The Administrator records payments by hand.
+- **Coaches can change the default foods and exercises** for their own workspace, without copies in the database.
+- **Module permissions per coach are postponed** (P27).
+
 ## Conventions for every phase
 
 - **Branch** `phase/pNN-<slug>` from `master` → PR → CI `Release readiness` must pass before merge.
@@ -62,6 +69,7 @@ Fixes        P10A (any time before P18; recommended before P11)
 Cleanup      P18A (first; before P19 so legacy screens are removed rather than translated)
 Completion   P18A → P19 → P20 → P22 → P23
              P19 → P21 (may run alongside P20 and P22; must finish before P23)
+Platform     P25 → P26 → P28 → P29 → P30 (P27 is postponed)
 ```
 
 ---
@@ -520,6 +528,44 @@ A one-week trial as a gym coach found six things missing:
 
 P24 is finished before P23's staging pass, so staging tests the version that launches.
 
+## Platform and tenants (P25–P30)
+
+Approved by the owner on 2026-12-31. One pull request per phase, in this order. P30 includes the staging pass and sign-off that P23 left open.
+
+### P25: Platform boundary (M), covering D8, §2, §48, §52, §56, §58, §62
+
+**Delivered 2026-12-31** (see `docs/product/phases/P25_PLATFORM_BOUNDARY.md`).
+
+- An access level for administrators in the data layer that matches platform rows only.
+- Everything about clients is coach-only in the API.
+- The Administrator's own menu, a dashboard of counts, platform-only audit, and no client accounts, exports or transfer.
+
+### P26: Coach accounts, plans and subscriptions (L), covering D8, §47, §48
+
+- The Administrator invites a coach by email; the coach sets their own password.
+- Platform plans, a subscription per coach, and payments recorded by hand.
+- When a plan ends: 7 days of grace, then read-only for the coach and their clients. Reminders before it ends.
+- Platform revenue on the Administrator's dashboard.
+- Switching a coach off also stops their clients' sign-in, which it doesn't do today.
+
+### P27: Module permissions per coach (postponed)
+
+The owner postponed it on 2026-12-31. It needs a new decision before it starts.
+
+### P28: Default foods and exercises, changed per coach (L), covering D8, §5, §17
+
+- A coach changes or hides a default food or exercise for their own workspace. Only the changed fields are stored, one row per coach and entry.
+- Categories, muscle groups, equipment and the starter fitness tests stay with the Administrator.
+
+### P29: Coach's rules and client handover (M), covering D7, D8, §47, §56, §57
+
+- Each coach sets what expired clients may do, starting from the Administrator's default.
+- A coach hands a client over to another coach; the new coach and the client accept.
+
+### P30: Full test and release (M)
+
+- A full test as Administrator, coach and client, in both languages, on phone and desktop, then staging and the owner's sign-off.
+
 ### Backlog (not scheduled)
 
 These are recorded but not planned. Each needs an owner decision before it becomes a phase.
@@ -539,7 +585,6 @@ These are recorded but not planned. Each needs an owner decision before it becom
 - **Health providers.** The first `IHealthDataProvider` implementation (§31, §32, §54).
 - **Found in P18A, not covered by P19–P23:**
   - **Coach image uploads.** An administrator can upload food and exercise pictures; a coach needs `POST /media/library`, planned for after the release (`docs/product/phases/FRONTEND_FIXES.md`).
-  - **The Administrator's coach picker** for packages and payment accounts; the API already accepts `coachId` (P1).
   - **The previous coach's view** of a transferred client's commercial history (D7, P1).
   - **A client history tab** on the client profile, from the audit trail (§58, P3).
   - **Coach notifications** of personal records and completed workouts (P10). §42 doesn't list them.
@@ -561,7 +606,7 @@ These are recorded but not planned. Each needs an owner decision before it becom
 2. In `client/coachhub-web`: `npm test -- --watch=false` and `npm run build`.
 3. `./scripts/Verify-Release.ps1` passes locally and in the PR CI.
 4. Required tests for each phase:
-   - **Tenant-isolation tests:** another tenant's data returns 404; client cross-access is denied; Admin sees everything.
+   - **Tenant-isolation tests:** another tenant's data returns 404; client cross-access is denied; the Administrator is refused at every client address (`AdministratorSurfaceTests`).
    - **Ownership tests on media and files.**
    - **Domain tests** for every calculation: BMR/TDEE/macro modes, equivalence quantity, volume/e1RM/PR, adherence, statistics.
    - **`ControllerAuthorizationTests`** kept in sync with any change to the anonymous surface.
@@ -571,4 +616,4 @@ These are recorded but not planned. Each needs an owner decision before it becom
 
 ## Next step
 
-P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23; the release now waits on staging and the owner's sign-off.
+P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23. P25 was delivered on 2026-12-31; P26 is next, and the release waits on P30.

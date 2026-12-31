@@ -22,9 +22,6 @@ public static class RevenueCalculator
     public static IReadOnlyList<RevenueLine> ByCurrency(IEnumerable<RevenueRow> rows) =>
         By(rows, row => (row.CurrencyId.ToString(), row.CurrencyId, row.CurrencyCode));
 
-    public static IReadOnlyList<RevenueLine> ByCoach(IEnumerable<RevenueRow> rows) =>
-        By(rows, row => ($"{row.CoachId}", row.CoachId, row.CoachName));
-
     public static IReadOnlyList<RevenueLine> ByPackage(IEnumerable<RevenueRow> rows) =>
         By(rows, row => (row.PackageId?.ToString() ?? "none", row.PackageId, row.PackageName));
 
@@ -33,8 +30,8 @@ public static class RevenueCalculator
 }
 
 /// <summary>
-/// The coach dashboard (§38) and the administrator dashboard (§48), both reporting revenue (D6). Tenant filters
-/// keep a coach to their own business; administrators see the platform.
+/// The coach dashboard (§38), with revenue (D6) and within the coach's tenant, and the administrator dashboard (§48),
+/// which only counts.
 /// </summary>
 public sealed class DashboardService(IDashboardRepository repository, TimeProvider timeProvider)
 {
@@ -51,14 +48,10 @@ public sealed class DashboardService(IDashboardRepository repository, TimeProvid
             figures.OverdueInvoices.Sum(x => x.Count), figures.OverdueInvoices);
     }
 
-    public async Task<AdminDashboard> AdminAsync(DashboardQuery query, CancellationToken cancellationToken)
+    public Task<AdminDashboard> AdminAsync(DashboardQuery query, CancellationToken cancellationToken)
     {
         var (from, to, today) = Period(query);
-        var figures = await repository.AdminAsync(from, to, today, cancellationToken);
-        var revenue = await repository.RevenueRowsAsync(from, to, cancellationToken);
-        return new AdminDashboard(from, to, today, figures.Clients, figures.Coaches, figures.ActiveCoaches, figures.ActiveUsers,
-            figures.NewUsers, figures.ExpiredSubscriptions, RevenueCalculator.ByCurrency(revenue), RevenueCalculator.ByCoach(revenue),
-            figures.UserActivity, figures.Usage);
+        return repository.AdminAsync(from, to, today, cancellationToken);
     }
 
     private (DateOnly From, DateOnly To, DateOnly Today) Period(DashboardQuery query)

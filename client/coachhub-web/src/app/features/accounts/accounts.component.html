@@ -1,0 +1,41 @@
+<section class="dashboard-hero">
+  <div>
+    <p class="eyebrow">{{ 'coaches.eyebrow' | translate }}</p>
+    <h1>{{ 'accounts.title' | translate }}</h1>
+    <p>{{ 'accounts.intro' | translate }}</p>
+  </div>
+</section>
+@if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+@if (message()) { <p class="success-message" role="status">{{ message() }}</p> }
+
+<section class="card workbench">
+  <div class="section-heading"><h2>{{ 'accounts.add' | translate }}</h2></div>
+  <form class="form-grid" #form="ngForm" (ngSubmit)="create()">
+    <label><span>{{ 'coaches.displayName' | translate }}</span><input name="displayName" maxlength="200" [(ngModel)]="draft().displayName" required /></label>
+    <label><span>{{ 'coaches.email' | translate }}</span><input type="email" name="email" [(ngModel)]="draft().email" required email /></label>
+    <label><span>{{ 'coaches.userName' | translate }}</span><input name="userName" autocomplete="off" [(ngModel)]="draft().userName" [placeholder]="'coaches.userNameHint' | translate" /></label>
+    <label><span>{{ 'coaches.password' | translate }}</span><input type="password" name="password" autocomplete="new-password" [(ngModel)]="draft().password" [placeholder]="'coaches.passwordHint' | translate" /></label>
+    <div class="form-actions"><button class="button button-primary" type="submit" [disabled]="busy() || form.invalid">{{ 'accounts.add' | translate }}</button></div>
+  </form>
+</section>
+
+<section class="card workbench">
+  <div class="section-heading"><h2>{{ 'accounts.all' | translate }}</h2></div>
+  <div class="table-scroll">
+    <table class="list-table">
+      <thead><tr><th>{{ 'accounts.name' | translate }}</th><th>{{ 'coaches.login' | translate }}</th><th>{{ 'common.status' | translate }}</th><th></th></tr></thead>
+      <tbody>
+        @for (account of accounts(); track account.id) {
+          <tr>
+            <td><strong translate="no">{{ account.displayName }}</strong></td>
+            <td translate="no" [attr.data-label]="'coaches.login' | translate">{{ account.userName || account.email }}</td>
+            <td [attr.data-label]="'common.status' | translate">{{ (account.isActive ? 'common.active' : 'common.inactive') | translate }}</td>
+            <td>@if (isOwn(account)) { <span class="muted">{{ 'accounts.you' | translate }}</span> } @else { <button class="link-button" type="button" [disabled]="busy()" (click)="toggle(account)">{{ (account.isActive ? 'coaches.deactivate' : 'coaches.activate') | translate }}</button> }</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4">{{ (loading() ? 'common.loading' : 'accounts.none') | translate }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

@@ -29,10 +29,7 @@ public sealed class TestDefinitionService(
     public async Task<TestDefinitionResponse> CreateAsync(TestDefinitionInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        // An administrator creates platform tests unless they name a coach; a coach creates their own.
-        Guid? owner = currentUser.IsAdministrator && input.CoachId is null
-            ? null
-            : await ownership.ForNewRecordAsync(input.CoachId, cancellationToken);
+        var owner = ownership.ForNewCatalogEntry();
         var test = DomainValidation.Run(() => TestDefinition.Create(owner, Values(input)), "test");
         repository.Add(test);
         await repository.SaveChangesAsync(cancellationToken);
@@ -88,7 +85,7 @@ public sealed class TestDefinitionService(
         input.Kind, input.NameEn, input.NameAr, input.Unit, input.HigherIsBetter, input.GoodThreshold, input.PoorThreshold,
         input.InstructionsEn, input.InstructionsAr, input.YouTubeUrl, input.IsActive);
 
-    /// <summary>A visible test the caller may change: administrators any, a coach only their own.</summary>
+    /// <summary>A visible test the caller may change: administrators the platform's, a coach only their own.</summary>
     private async Task<TestDefinition> FindWritableAsync(Guid id, CancellationToken cancellationToken)
     {
         var test = await FindRequiredAsync(id, cancellationToken);

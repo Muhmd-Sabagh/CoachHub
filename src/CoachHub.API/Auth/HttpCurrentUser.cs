@@ -25,7 +25,7 @@ public sealed class HttpCurrentUser(IHttpContextAccessor httpContextAccessor) : 
         {
             var context = httpContextAccessor.HttpContext;
             if (context is null) return TenantScope.Unrestricted;
-            if (IsAdministrator) return TenantScope.Unrestricted;
+            if (IsAdministrator) return TenantScope.Platform;
             if (IsAuthenticated && Principal!.IsInRole(AuthRoles.Coach) && CoachId.HasValue) return TenantScope.Coach;
             if (IsAuthenticated && Principal!.IsInRole(AuthRoles.Client) && CoachId.HasValue && ClientId.HasValue)
                 return TenantScope.Client;

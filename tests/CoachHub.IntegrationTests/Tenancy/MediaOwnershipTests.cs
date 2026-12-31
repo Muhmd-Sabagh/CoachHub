@@ -57,7 +57,7 @@ public sealed class MediaOwnershipTests(CoachHubSqlApiFactory factory) : IClassF
         Assert.Equal(HttpStatusCode.OK, (await coachA.Http.GetAsync(MediaUrl(avatar.Id))).StatusCode);
         Assert.Equal(HttpStatusCode.OK,
             (await factory.CreateClientAreaClient(coachIdA, clientOfA.Id).GetAsync(MediaUrl(avatar.Id))).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await factory.CreateAdminClient().GetAsync(MediaUrl(avatar.Id))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateAdminClient().GetAsync(MediaUrl(avatar.Id))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await coachB.GetAsync(MediaUrl(avatar.Id))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
             (await factory.CreateClientAreaClient(clientOfB.CoachId, clientOfB.Id).GetAsync(MediaUrl(avatar.Id))).StatusCode);
@@ -156,10 +156,8 @@ public sealed class MediaOwnershipTests(CoachHubSqlApiFactory factory) : IClassF
         var account = await factory.CreateSignedInAccountAsync(AuthRoles.Client, client.CoachId, client.Id);
         var avatar = await UploadAvatarAsync(account.Http);
 
-        var transfer = await factory.CreateAdminClient().PostAsJsonAsync(
-            $"/api/v1/clients/{client.Id}/transfer", new ClientTransferInput(coachIdB));
+        await factory.TransferClientAsync(client.Id, coachIdB);
 
-        Assert.Equal(HttpStatusCode.OK, transfer.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await coachB.GetAsync(MediaUrl(avatar.Id))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await coachA.GetAsync(MediaUrl(avatar.Id))).StatusCode);
     }

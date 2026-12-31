@@ -7,7 +7,7 @@
       <label><span>{{ 'common.client' | translate }}</span>
         <select name="filterClient" [(ngModel)]="filterClientId" (ngModelChange)="load()">
           <option value="">{{ 'common.all' | translate }}</option>
-          @for (c of clients(); track c.id) { <option [value]="c.id" translate="no">{{ withCoach(c.name, c.coachId) }}</option> }
+          @for (c of clients(); track c.id) { <option [value]="c.id" translate="no">{{ c.name }}</option> }
         </select></label>
       <label class="checkbox-row"><input type="checkbox" name="filterOverdue" [(ngModel)]="filterOverdue" (ngModelChange)="load()" />{{ 'billing.overdueOnly' | translate }}</label>
     </div>
@@ -65,7 +65,7 @@
     <form class="form-grid" #form="ngForm" (ngSubmit)="issue(d)">
       <label><span>{{ 'common.client' | translate }}</span><select name="client" [ngModel]="d.clientId" (ngModelChange)="chooseClient($event)" required>
         <option value="">{{ 'common.select' | translate }}</option>
-        @for (c of clients(); track c.id) { <option [value]="c.id" translate="no">{{ withCoach(c.name, c.coachId) }}</option> }
+        @for (c of clients(); track c.id) { <option [value]="c.id" translate="no">{{ c.name }}</option> }
       </select></label>
       <label><span>{{ 'billing.subscription' | translate }}</span><select name="subscription" [ngModel]="d.subscriptionId" (ngModelChange)="chooseSubscription($event)" [disabled]="!subscriptions().length">
         <option value="">{{ 'common.none' | translate }}</option>
@@ -102,7 +102,7 @@
         <small>{{ 'billing.atMost' | translate: { amount: (d.invoice.balance | localNumber: '1.2-2') } }}</small></label>
       <label><span>{{ 'billing.account' | translate }}</span><select name="account" [(ngModel)]="d.paymentAccountId">
         <option value="">{{ 'common.none' | translate }}</option>
-        @for (x of choices(accounts(), d.paymentAccountId); track x.id) { <option [value]="x.id" translate="no">{{ withCoach(x.name, x.coachId) }}</option> }
+        @for (x of choices(accounts(), d.paymentAccountId); track x.id) { <option [value]="x.id" translate="no">{{ x.name }}</option> }
       </select></label>
       <label class="span-2"><span>{{ 'billing.reference' | translate }}</span><input name="reference" maxlength="200" [(ngModel)]="d.reference" /></label>
       <footer class="modal-actions span-2">

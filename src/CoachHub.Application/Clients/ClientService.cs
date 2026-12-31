@@ -53,7 +53,7 @@ public sealed class ClientService(
         Validate(input.Name, input.Phone, input.Email);
         if (input.Invite && string.IsNullOrWhiteSpace(input.Email))
             throw Validation("email", "An email address is needed to invite the client.");
-        var coachId = await ownership.ForNewRecordAsync(input.CoachId, cancellationToken);
+        var coachId = ownership.ForNewRecord();
         var client = Client.Create(
             coachId,
             input.Name,

@@ -76,10 +76,10 @@ public sealed class SettingsService(
             .ToArray(),
         platform.OverdueSuspensionDays);
 
-    /// <summary>A coach reads their own defaults; an Administrator names the coach.</summary>
-    public async Task<CoachSettingsResponse> GetCoachAsync(Guid? coachId, CancellationToken cancellationToken)
+    /// <summary>A coach reads their own defaults.</summary>
+    public async Task<CoachSettingsResponse> GetCoachAsync(CancellationToken cancellationToken)
     {
-        var owner = await ownership.ForNewRecordAsync(coachId, cancellationToken);
+        var owner = ownership.ForNewRecord();
         var stored = await settings.FindCoachAsync(owner, cancellationToken);
         return Map(stored ?? CoachSettings.CreateDefault(owner, timeProvider.GetUtcNow()), stored is not null);
     }
@@ -88,9 +88,9 @@ public sealed class SettingsService(
     public async Task<CoachSettings> CoachAsync(Guid coachId, CancellationToken cancellationToken) =>
         await settings.FindCoachAsync(coachId, cancellationToken) ?? CoachSettings.CreateDefault(coachId, timeProvider.GetUtcNow());
 
-    public async Task<CoachSettingsResponse> UpdateCoachAsync(Guid? coachId, CoachSettingsInput input, CancellationToken cancellationToken)
+    public async Task<CoachSettingsResponse> UpdateCoachAsync(CoachSettingsInput input, CancellationToken cancellationToken)
     {
-        var owner = await ownership.ForNewRecordAsync(coachId, cancellationToken);
+        var owner = ownership.ForNewRecord();
         var stored = await settings.FindCoachAsync(owner, cancellationToken);
         var target = stored ?? CoachSettings.CreateDefault(owner, timeProvider.GetUtcNow());
         if (input.ActivityFactors is null || input.AdherenceWeights is null)

@@ -37,6 +37,9 @@ public sealed record BrandInput(
 /// <summary>Future host resolution (§63): coacha.platform.com or www.coacha.com.</summary>
 public sealed record BrandHostsInput(string? Subdomain, string? CustomDomain);
 
+/// <summary>A coach's web addresses as the Administrator sees them.</summary>
+public sealed record BrandHosts(string? Subdomain, string? CustomDomain);
+
 /// <summary>The brand a user sees: the coach's brand over the platform brand over built-in defaults.</summary>
 public sealed record EffectiveBrand(
     Guid? CoachId,

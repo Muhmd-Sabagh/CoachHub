@@ -12,7 +12,7 @@ namespace CoachHub.API.FoodTracking;
 /// Read-only; the client keeps the diary. Another coach's client is not found.
 /// </summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/clients/{clientId:guid}/nutrition")]
 public sealed class ClientNutritionController(FoodTrackingService tracking) : ControllerBase
 {

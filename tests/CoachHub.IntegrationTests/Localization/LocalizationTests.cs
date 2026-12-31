@@ -93,7 +93,7 @@ public sealed class LocalizationTests(CoachHubApiFactory factory) : IClassFixtur
         var taken = await RefusedAsync(HttpMethod.Post, currencies, new { code = "QZZ", name = "Pound" }, HttpStatusCode.Conflict);
         Assert.Equal("An entry with this name or code already exists.", taken.GetProperty("detail").GetString());
 
-        var missing = await RefusedAsync(HttpMethod.Get, $"/api/v1/clients/{Guid.NewGuid()}", null, HttpStatusCode.NotFound);
+        var missing = await ProblemAsync(await SendAsync(await factory.CreateCoachClientAsync(), HttpMethod.Get, $"/api/v1/clients/{Guid.NewGuid()}", "en"), HttpStatusCode.NotFound);
         Assert.Equal("Client was not found.", missing.GetProperty("detail").GetString());
 
         var reset = await RefusedAsync(HttpMethod.Post, "/api/v1/auth/password-reset/request", new { email = "bad" }, HttpStatusCode.BadRequest);

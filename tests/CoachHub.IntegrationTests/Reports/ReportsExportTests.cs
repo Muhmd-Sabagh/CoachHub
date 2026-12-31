@@ -3,11 +3,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using CoachHub.Application.Auth;
-using CoachHub.Application.Billing;
 using CoachHub.Application.Clients;
 using CoachHub.Application.FitnessTests;
 using CoachHub.Application.Progress;
-using CoachHub.Application.ReferenceData;
 using CoachHub.Application.Reports;
 using CoachHub.Domain.Auditing;
 using CoachHub.Domain.FitnessTests;
@@ -15,7 +13,6 @@ using CoachHub.Infrastructure.FitnessTests;
 using CoachHub.Infrastructure.Persistence;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
-using CoachHub.IntegrationTests.ReferenceData;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -96,29 +93,9 @@ public sealed class ReportsExportTests(CoachHubSqlApiFactory factory) : IClassFi
         Assert.Equal(HttpStatusCode.BadRequest, (await s.Coach.GetAsync($"/api/v1/exports/clients/{s.ClientId}/Everything")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await s.Portal.GetAsync("/api/v1/exports/clients")).StatusCode);
 
-        // Platform exports are the Administrator's; the revenue ledger nets to revenue (D6).
-        Assert.Equal(HttpStatusCode.Forbidden, (await s.Coach.GetAsync("/api/v1/exports/platform/Coaches")).StatusCode);
-        Assert.Contains(s.CoachName, await CsvAsync(admin, "/api/v1/exports/platform/Coaches"));
-        Assert.Contains(s.OtherClientName, await CsvAsync(admin, "/api/v1/exports/platform/Clients"));
-        var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput(TestCurrencies.NextCode(), "Export currency", "$", true)));
-        var package = await ReadAsync<PackageResponse>(await s.Coach.PostAsJsonAsync("/api/v1/reference-data/packages", new PackageInput("Pack " + s.Tag, null, null, true)));
-        var subscription = await ReadAsync<SubscriptionResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/clients/{s.ClientId}/subscriptions",
-            new SubscriptionInput(package.Id, Today, 3, 300, currency.Id, null, 0)));
-        var invoice = await ReadAsync<InvoiceResponse>(await s.Coach.PostAsJsonAsync("/api/v1/billing/invoices",
-            new InvoiceInput(s.ClientId, subscription.Id, currency.Id, 300, null)));
-        Assert.Equal(currency.Code, invoice.CurrencyCode);
-        invoice = await ReadAsync<InvoiceResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/billing/invoices/{invoice.Id}/payments", new PaymentInput(null, 300, "TX-9")));
-        var subscriptions = await CsvAsync(admin, "/api/v1/exports/platform/Subscriptions");
-        Assert.Contains($",Pack {s.Tag},{Today:yyyy-MM-dd},{Today.AddMonths(3):yyyy-MM-dd},3,Active,Paid,300,{currency.Code},0,", subscriptions);
-        // Payment status comes from the invoice: fully paid before the refund.
-        await ReadAsync<InvoiceResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/billing/invoices/payments/{invoice.Payments[0].Id}/refunds", new RefundInput(50, "Partial")));
-        var ledger = (await CsvAsync(admin, $"/api/v1/exports/platform/Revenue?from={Today.AddDays(-1):yyyy-MM-dd}&to={Today:yyyy-MM-dd}"))
-            .Split("\r\n").Where(x => x.Contains(currency.Code)).ToArray();
-        Assert.Equal(2, ledger.Length);
-        Assert.Contains(ledger, x => x.Contains(",Payment,") && x.Contains($",{currency.Code},300,") && x.EndsWith(",TX-9"));
-        Assert.Contains(ledger, x => x.Contains(",Refund,") && x.Contains($",{currency.Code},-50,"));
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync($"/api/v1/exports/platform/Revenue?from={Today:yyyy-MM-dd}&to={Today.AddDays(-5):yyyy-MM-dd}")).StatusCode);
+        // A client's data is their coach's: an administrator exports none of it (P25).
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/v1/exports/clients")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync($"/api/v1/exports/clients/{s.ClientId}/All")).StatusCode);
 
         // Every export is in the audit trail (D2).
         using var scope = factory.Services.CreateScope();
@@ -126,7 +103,6 @@ public sealed class ReportsExportTests(CoachHubSqlApiFactory factory) : IClassFi
         var audited = await db.Set<AuditEntry>().Where(x => x.EntityType == "DataExport").ToArrayAsync();
         Assert.Contains(audited, x => x.ClientId == s.ClientId && x.CoachId == s.CoachId && x.ChangesJson!.Contains("All"));
         Assert.Contains(audited, x => x.ChangesJson!.Contains("ClientList") && x.CoachId == s.CoachId);
-        Assert.Contains(audited, x => x.ChangesJson!.Contains("PlatformRevenue"));
     }
 
     [Fact]

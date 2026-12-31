@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using CoachHub.Application.Auditing;
 using CoachHub.Application.Clients;
+using CoachHub.Application.Coaches;
 using CoachHub.Application.Common.Models;
 using CoachHub.Application.WorkoutPlanning;
 using CoachHub.IntegrationTests.Auth;
@@ -36,7 +37,7 @@ public sealed class AuditTenancyTests(CoachHubSqlApiFactory factory) : IClassFix
     }
 
     [Fact]
-    public async Task A_coach_reads_only_their_own_tenants_trail_and_administrators_read_all()
+    public async Task A_coach_reads_only_their_own_tenants_trail_and_administrators_none_of_it()
     {
         var coachA = await factory.CreateCoachClientAsync();
         var coachB = await factory.CreateCoachClientAsync();
@@ -44,7 +45,13 @@ public sealed class AuditTenancyTests(CoachHubSqlApiFactory factory) : IClassFix
 
         Assert.Empty((await AuditAsync(coachB, $"clientId={clientOfA.Id}")).Items);
         Assert.NotEmpty((await AuditAsync(coachA, $"clientId={clientOfA.Id}")).Items);
-        Assert.NotEmpty((await AuditAsync(factory.CreateAdminClient(), $"clientId={clientOfA.Id}")).Items);
+        // P25: an administrator's trail holds what administrators did, never what happened in a coach's workspace.
+        var admin = factory.CreateAdminClient();
+        Assert.Empty((await AuditAsync(admin, $"clientId={clientOfA.Id}")).Items);
+        Assert.Empty((await AuditAsync(admin, $"coachId={clientOfA.CoachId}")).Items);
+        (await admin.PutAsJsonAsync($"/api/v1/admin/coaches/{clientOfA.CoachId}", new CoachUpdateInput("Renamed coach", true))).EnsureSuccessStatusCode();
+        Assert.All((await AuditAsync(admin, "")).Items, entry => Assert.Equal(("Administrator", (Guid?)null), (entry.ActorKind, entry.ClientId)));
+        Assert.Single((await AuditAsync(admin, $"entityType=Coach&entityId={clientOfA.CoachId}")).Items);
         Assert.Equal(HttpStatusCode.Forbidden,
             (await factory.CreateClientAreaClient(clientOfA.CoachId, clientOfA.Id).GetAsync("/api/v1/audit-entries")).StatusCode);
     }
@@ -71,21 +78,21 @@ public sealed class AuditTenancyTests(CoachHubSqlApiFactory factory) : IClassFix
     {
         var coachA = await factory.CreateCoachClientAsync();
         var coachIdB = await factory.CreateCoachAsync();
-        var admin = factory.CreateAdminClient();
+        var coachB = factory.CreateCoachClient(coachIdB);
         var client = await CreateClientAsync(coachA, "Moving client");
 
-        var transfer = await admin.PostAsJsonAsync($"/api/v1/clients/{client.Id}/transfer", new ClientTransferInput(coachIdB));
-        Assert.Equal(HttpStatusCode.OK, transfer.StatusCode);
-        var recorded = Assert.Single((await AuditAsync(admin, $"entityType=ClientTransfer&entityId={client.Id}")).Items);
-        Assert.Equal("Administrator", recorded.ActorKind);
+        await factory.TransferClientAsync(client.Id, coachIdB);
+        var recorded = Assert.Single((await AuditAsync(coachB, $"entityType=ClientTransfer&entityId={client.Id}")).Items);
+        Assert.Equal("System", recorded.ActorKind);
         Assert.Equal(coachIdB, recorded.CoachId);
         Assert.Equal(client.CoachId, Assert.Single(recorded.Changes, change => change.Property == "CoachId").From!.Value.GetGuid());
         Assert.Contains(recorded.Changes, change => change.Property == "WorkoutPlansMoved");
 
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/clients/{client.Id}")).StatusCode);
-        var deletion = Assert.Single((await AuditAsync(admin, $"entityType=Client&entityId={client.Id}&operation=Delete")).Items);
+        Assert.Equal(HttpStatusCode.NoContent, (await coachB.DeleteAsync($"/api/v1/clients/{client.Id}")).StatusCode);
+        var deletion = Assert.Single((await AuditAsync(coachB, $"entityType=Client&entityId={client.Id}&operation=Delete")).Items);
         Assert.Equal("Moving client", Assert.Single(deletion.Changes, change => change.Property == "Name").From!.Value.GetString()![..13]);
-        Assert.True((await AuditAsync(admin, $"clientId={client.Id}")).TotalCount >= 3);
+        // The coach who created the client keeps that part of the history.
+        Assert.Single((await AuditAsync(coachA, $"entityType=Client&entityId={client.Id}&operation=Create")).Items);
     }
 
     private static async Task<PagedResult<AuditRecord>> AuditAsync(HttpClient http, string query) =>

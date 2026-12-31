@@ -3,6 +3,8 @@
 **Roadmap:** [ROADMAP.md](../ROADMAP.md) § P1 · **Branch:** `phase/p01-tenancy` · **Status:** Merged (PR #2).
 **Covers:** D1, D7 (new), §2, §52, §56, §62.
 
+> **Superseded in part by D8 (P25):** the Administrator no longer sees client data, and the transfer endpoint is gone. See [P25_PLATFORM_BOUNDARY.md](P25_PLATFORM_BOUNDARY.md).
+
 ## Purpose
 
 CoachHub becomes a multi-coach platform. Every coach is a tenant whose clients and data are isolated from every other coach. Administrators run the platform, coaches run their own workspace, and clients see only their own records. The roles are Administrator, Coach and Client; the global `Staff` role and its permission claims are gone.

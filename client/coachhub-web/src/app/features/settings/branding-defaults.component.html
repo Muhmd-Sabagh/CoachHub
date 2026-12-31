@@ -4,14 +4,6 @@
     <h1>{{ 'brand.title' | translate }}</h1>
     <p>{{ (isAdmin ? 'brand.adminIntro' : 'brand.coachIntro') | translate }}</p>
   </div>
-  @if (isAdmin) {
-    <label class="filter-row"><span>{{ 'brand.editing' | translate }}</span>
-      <select name="target" [(ngModel)]="target" (ngModelChange)="load()">
-        <option value="">{{ 'brand.platform' | translate }}</option>
-        @for (coach of coaches(); track coach.id) { <option [value]="coach.id" translate="no">{{ coach.displayName }}</option> }
-      </select>
-    </label>
-  }
 </section>
 @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
 @if (message()) { <p class="success-message" role="status">{{ message() }}</p> }
@@ -50,17 +42,6 @@
     }
   </div>
 </section>
-
-@if (isAdmin && isCoachScope) {
-  <section class="card workbench">
-    <div class="section-heading"><h2>{{ 'brand.hosts' | translate }}</h2><span>{{ 'brand.hostsHint' | translate }}</span></div>
-    <form class="form-grid" (ngSubmit)="saveHosts()">
-      <label><span>{{ 'brand.subdomain' | translate }}</span><input name="subdomain" [(ngModel)]="hosts().subdomain" placeholder="coacha" maxlength="63" dir="ltr" /></label>
-      <label><span>{{ 'brand.customDomain' | translate }}</span><input name="customDomain" [(ngModel)]="hosts().customDomain" placeholder="www.coacha.com" maxlength="253" dir="ltr" /></label>
-      <div class="form-actions"><button class="button button-secondary" type="submit" [disabled]="saving()">{{ 'brand.saveHosts' | translate }}</button></div>
-    </form>
-  </section>
-}
 
 @if (defaults(); as d) {
   <section class="card workbench">

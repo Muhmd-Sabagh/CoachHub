@@ -25,7 +25,7 @@ public sealed record AuditQuery
     /// <summary>The affected client (§58).</summary>
     public Guid? ClientId { get; init; }
 
-    /// <summary>The coach whose data changed. Only meaningful to administrators; coaches see their own tenant.</summary>
+    /// <summary>The coach the entry is about. Only meaningful to administrators; coaches see their own tenant.</summary>
     public Guid? CoachId { get; init; }
     public AuditOperation? Operation { get; init; }
     public AuditActorKind? ActorKind { get; init; }

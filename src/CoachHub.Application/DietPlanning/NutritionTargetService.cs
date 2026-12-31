@@ -4,7 +4,6 @@ using CoachHub.Application.Coaches;
 using CoachHub.Application.Common.Models;
 using CoachHub.Application.Settings;
 using CoachHub.Domain.Clients;
-using CoachHub.Domain.Settings;
 
 namespace CoachHub.Application.DietPlanning;
 
@@ -27,7 +26,7 @@ public sealed class NutritionTargetService(
         if (errors.Count > 0) throw new ValidationException(errors);
         var macros = input.Macros is null ? null : DomainValidation.Run(() => input.Macros.Normalize(), "macros");
 
-        var coach = await CoachSettingsAsync(input.CoachId, cancellationToken);
+        var coach = await settings.CoachAsync(ownership.ForNewRecord(), cancellationToken);
         return EnergyCalculator.Calculate(
             new EnergyProfile(input.Age, input.Sex, input.WeightKg, input.HeightCm, input.ActivityLevel, input.Goal),
             macros, coach);
@@ -72,8 +71,4 @@ public sealed class NutritionTargetService(
         FitnessGoal.BuildMuscle => EnergyGoal.GainWeight,
         _ => EnergyGoal.Maintain
     };
-
-    /// <summary>A coach uses their own settings; an administrator names an existing coach whose settings apply.</summary>
-    private async Task<CoachSettings> CoachSettingsAsync(Guid? requestedCoachId, CancellationToken cancellationToken) =>
-        await settings.CoachAsync(await ownership.ForNewRecordAsync(requestedCoachId, cancellationToken), cancellationToken);
 }

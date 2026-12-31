@@ -70,37 +70,43 @@ public sealed class BrandingController(BrandingService branding) : ControllerBas
     public Task<BrandResponse> RemovePlatformImage(BrandImage image, CancellationToken cancellationToken) =>
         branding.RemovePlatformImageAsync(image, cancellationToken);
 
-    /// <summary>The caller's own brand; an Administrator passes <paramref name="coachId"/>.</summary>
+    /// <summary>The coach's own brand.</summary>
     [HttpGet("coach")]
-    [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
-    public Task<BrandResponse> Coach([FromQuery] Guid? coachId, CancellationToken cancellationToken) =>
-        branding.GetCoachAsync(coachId, cancellationToken);
+    [Authorize(Policy = AuthPolicies.CoachOnly)]
+    public Task<BrandResponse> Coach(CancellationToken cancellationToken) =>
+        branding.GetCoachAsync(cancellationToken);
 
     [HttpPut("coach")]
-    [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
-    public Task<BrandResponse> UpdateCoach([FromQuery] Guid? coachId, BrandInput input, CancellationToken cancellationToken) =>
-        branding.UpdateCoachAsync(coachId, input, cancellationToken);
+    [Authorize(Policy = AuthPolicies.CoachOnly)]
+    public Task<BrandResponse> UpdateCoach(BrandInput input, CancellationToken cancellationToken) =>
+        branding.UpdateCoachAsync(input, cancellationToken);
+
+    /// <summary>A coach's current subdomain and custom domain.</summary>
+    [HttpGet("coach/hosts")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
+    public Task<BrandHosts> Hosts([FromQuery] Guid coachId, CancellationToken cancellationToken) =>
+        branding.GetHostsAsync(coachId, cancellationToken);
 
     /// <summary>Subdomain and custom domain: platform infrastructure, so Administrators only.</summary>
     [HttpPut("coach/hosts")]
     [Authorize(Policy = AuthPolicies.AdminOnly)]
-    public Task<BrandResponse> SetHosts([FromQuery] Guid coachId, BrandHostsInput input, CancellationToken cancellationToken) =>
+    public Task<BrandHosts> SetHosts([FromQuery] Guid coachId, BrandHostsInput input, CancellationToken cancellationToken) =>
         branding.SetHostsAsync(coachId, input, cancellationToken);
 
     [HttpPut("coach/images/{image}")]
-    [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+    [Authorize(Policy = AuthPolicies.CoachOnly)]
     [UploadLimit(BrandingService.MaximumImageBytes)]
     public async Task<BrandResponse> SetCoachImage(
-        BrandImage image, [FromQuery] Guid? coachId, [FromForm] IFormFile file, CancellationToken cancellationToken)
+        BrandImage image, [FromForm] IFormFile file, CancellationToken cancellationToken)
     {
         await using var content = file.OpenReadStream();
-        return await branding.SetCoachImageAsync(coachId, image, Upload(file, content), cancellationToken);
+        return await branding.SetCoachImageAsync(image, Upload(file, content), cancellationToken);
     }
 
     [HttpDelete("coach/images/{image}")]
-    [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
-    public Task<BrandResponse> RemoveCoachImage(BrandImage image, [FromQuery] Guid? coachId, CancellationToken cancellationToken) =>
-        branding.RemoveCoachImageAsync(coachId, image, cancellationToken);
+    [Authorize(Policy = AuthPolicies.CoachOnly)]
+    public Task<BrandResponse> RemoveCoachImage(BrandImage image, CancellationToken cancellationToken) =>
+        branding.RemoveCoachImageAsync(image, cancellationToken);
 
     private static BrandImageUpload Upload(IFormFile file, Stream content) =>
         new(content, file.FileName, file.ContentType, file.Length);

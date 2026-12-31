@@ -4,7 +4,7 @@ CoachHub is a multi-coach online coaching platform: a .NET 10 modular monolith A
 
 ## Source of truth
 
-**[docs/product/REQUIREMENTS.md](docs/product/REQUIREMENTS.md) is the product source of truth.** Its decisions D1–D6 override every other document.
+**[docs/product/REQUIREMENTS.md](docs/product/REQUIREMENTS.md) is the product source of truth.** Its decisions D1–D8 override every other document.
 
 | Decision | Rule |
 |---|---|
@@ -14,8 +14,9 @@ CoachHub is a multi-coach online coaching platform: a .NET 10 modular monolith A
 | **D4** | Plans are **versioned**. On save, the coach chooses "save in place" or "save as new version". |
 | **D5** | Clients log in. **Code-based public forms are retired.** |
 | **D6** | Dashboards report **revenue** (per currency, with a defined recognition rule). |
+| **D8** | The Administrator runs the **platform** (coaches, their plans, defaults) and never sees a coach's clients: counts only. |
 
-**[docs/product/ROADMAP.md](docs/product/ROADMAP.md)** sets the approved phase order (P0–P18, then P18A and P19–P23) and per-phase scope. Work one phase at a time on a `phase/pNN-<slug>` branch and record each phase in `docs/product/phases/PNN_<NAME>.md`.
+**[docs/product/ROADMAP.md](docs/product/ROADMAP.md)** sets the approved phase order (P0–P18, then P18A, P19–P24 and P25–P30; P27 is postponed) and per-phase scope. Work one phase at a time on a `phase/pNN-<slug>` branch and record each phase in `docs/product/phases/PNN_<NAME>.md`.
 
 The owner settled these on 2026-10-12, in addition to D1–D6:
 
@@ -27,16 +28,21 @@ The owner settled these on 2026-10-12, in addition to D1–D6:
 And on 2026-10-22:
 
 - The roles stay fixed (Administrator, Coach, Client) for this release; there are no configurable roles or permissions.
-- No cross-coach access: a coach never sees another coach's clients or data, and the Administrator cannot grant it. This replaces the §62 clause "unless the Admin grants permission"; moving a client stays a transfer (§56).
+- No cross-coach access: a coach never sees another coach's clients or data, and the Administrator cannot grant it. This replaces the §62 clause "unless the Admin grants permission"; moving a client becomes a handover between coaches (P29).
 - Arabic is part of every phase from P19 on, with Western digits.
 
 And on 2026-11-02:
 
 - Units are metric only: no inches, feet, pounds or fluid ounces, and no units setting. Abbreviations are kg, g, cm, m, ml in English and كجم, جم, سم, م, مل in Arabic.
 
+And on 2026-12-31 (D8; the plan is P25–P30 in the roadmap):
+
+- One platform Administrator, and the coaches are the tenants. Nothing about clients reaches the Administrator.
+- Coaches pay for a platform plan, recorded by hand (P26). Coaches change default foods and exercises for themselves without copies (P28). Module permissions per coach are postponed (P27).
+
 `docs/archive/` holds the legacy migration-phase docs and the first conventions (P18A). They are history; where they conflict with REQUIREMENTS.md, the roadmap or this file, the current documents win.
 
-When a requirement is ambiguous, or a change would contradict D1–D6, stop and ask. Don't pick an interpretation silently.
+When a requirement is ambiguous, or a change would contradict D1–D8, stop and ask. Don't pick an interpretation silently.
 
 ## Commands
 
@@ -101,12 +107,17 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 - **Bilingual fields:** `NameEn` is required and `NameAr` is optional. The UI supports EN and AR (RTL).
 - **External providers** sit behind Application interfaces: `IMediaStorage` (S3 / FileSystem), `INotificationSender` (Email / WhatsApp), `IPlanPdfRenderer` (QuestPDF). Keep future integrations (health APIs, payments, AI) behind ports the same way.
 
-## Rules for new work (from D1–D6)
+## Rules for new work (from D1–D8)
+
+- **Platform boundary (D8)** — implemented in P25; see `docs/product/phases/P25_PLATFORM_BOUNDARY.md`.
+  - An administrator's scope is `TenantScope.Platform`: the query filters match only rows without a coach and a client. Numbers across coaches (dashboard, coach list) use a commented, standalone `IgnoreQueryFilters()` query and return counts, never names or rows.
+  - Anything about clients is `CoachOnly`. `CoachOrAdmin` is only for the areas both use (default foods, exercises, fitness tests, reference data, audit); the list is pinned in `AdministratorSurfaceTests`, which also calls every client address as an administrator and expects a refusal.
+  - Never add a coach picker or a `coachId` input for the Administrator to act inside a coach's workspace. Coach web addresses are the one exception (`admin/coaches`).
 
 - **Tenancy (D1, D7)** — implemented in P1; see `docs/product/phases/P01_TENANCY.md`.
   - A coach-owned entity implements `ITenantOwned` (or `IOptionalTenantOwned`) from `Domain/Common/TenantOwnership.cs` and takes `coachId` in its `Create` factory. `TenantModel` then adds its `Coach` foreign key and global query filter automatically; never filter by coach by hand.
-  - `ICurrentUser.Scope` (Application) drives the filters: Administrator and system work are `Unrestricted`, a coach sees their tenant, a client sees only their own rows, anonymous callers see nothing. `CoachHubDbContext` also rejects cross-tenant writes on save.
-  - New records: use `CoachOwnership.ForNewRecordAsync` (coach = self; Administrator must name an active coach). Records derived from another record take that record's `CoachId`, and references must stay within one coach (`CoachOwnership.EnsureSameCoach`).
+  - `ICurrentUser.Scope` (Application) drives the filters: system work is `Unrestricted`, an administrator sees platform rows only (`Platform`, D8), a coach sees their tenant, a client sees only their own rows, anonymous callers see nothing. `CoachHubDbContext` also rejects cross-tenant writes on save.
+  - New records: use `CoachOwnership.ForNewRecord` (the signed-in coach; nobody else may) or `ForNewCatalogEntry` (a platform row for the Administrator). Records derived from another record take that record's `CoachId`, and references must stay within one coach (`CoachOwnership.EnsureSameCoach`).
   - Use `IgnoreQueryFilters()` only for deliberate cross-tenant reads (global uniqueness checks, transfer, identity lookups) and comment why. It lifts the filters of the **whole query**, so only use it in a standalone query, never on a join or subquery of a query that reads tenant data (P7 fixed a leak caused by this).
   - Catalog entries (`ICatalogEntry`, P7: foods; P9: exercises): platform rows (no coach) are visible to every signed-in user; a coach's rows to that coach and their clients. A plan may keep the previous coach's entries after a transfer (`FindReferenced*Async`).
   - Commercial records keep the selling coach forever; coaching records follow the client on transfer (D7).
@@ -128,7 +139,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 - **Audit (D2)** — implemented in P3; see `docs/product/phases/P03_AUDIT.md`.
   - `CoachHubDbContext` captures every tracked change automatically (`Infrastructure/Auditing/AuditCapture.cs`): real actor role, coach, affected client, and previous/new values. Do not write audit rows by hand except for operations that bypass change tracking (`ExecuteUpdate`/`ExecuteDelete`): record those with `CoachHubDbContext.RecordAudit`.
   - Mark secrets and pure bookkeeping fields `[AuditIgnore]` (`Domain/Common`). Never let password hashes, tokens, access codes or one-time links reach the trail.
-  - Coaches read their own tenant's trail; administrators read all; clients never.
+  - Coaches read their own tenant's trail; administrators read what administrators changed, except entries about a client (D8); clients never.
 - **Food tracking (§7–§11)** — implemented in P8; see `docs/product/phases/P08_FOOD_TRACKING.md`.
   - The diary (`FoodLogEntry`) is written by the client only, under `/api/v1/me/nutrition`; coaches read it under `/clients/{id}/nutrition`. Entries keep their own name, unit label and nutrients (actual nutrition stays apart from the plan, §9); plan rows are referenced by ID only, without foreign keys.
   - The plan for a day is the version in force that day (`NutritionAdherence.InForce`), the variant and meal options the client chose (`NutritionDay`), and `DietPlanFigures` for planned totals. Use `DietPlanFigures` for any planned value so the editor, diary and analytics agree.
@@ -157,7 +168,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
   - Domain events: entities `Raise` an `IDomainEvent`; `CoachHubDbContext` dispatches them after a successful `SaveChangesAsync` to `IDomainEventHandler<T>` registrations (`IDomainEventDispatcher`). Handlers are side effects: a failure is logged, never fails the save.
   - Event notifications go through `NotificationCenter`: an `InApp` `Notification` per recipient account (pushed live), plus an email copy through the outbox when the account's `NotificationPreference` wants it. `EventKey` makes an occurrence notify once. Time-based events come from `EventNotificationScanner` (hourly worker).
   - Outbox attempts and retries are planned by `Notification` (`Start`, `MarkFailed`, `NextAttemptAt`); a row left in `Processing` by a restart is retried when its lease ends. Keep any send timeout below `Notification.AttemptLease`.
-  - Chat: one open `Conversation` per client; on transfer it is archived (client-only, read-only) and the new coach starts a new one. Coach and administrator endpoints never return archived conversations; administrators read but do not write.
+  - Chat: one open `Conversation` per client; on transfer it is archived (client-only, read-only) and the new coach starts a new one. Coach endpoints never return archived conversations; administrators have no access to chats (D8).
   - Live delivery is the SignalR `RealtimeHub` at `/api/v1/realtime` (AnyRole), behind `IRealtimePublisher`. It only pushes; all writes stay on REST endpoints. Only that path accepts the access token from the query string.
   - Shared files (`ClientFile`) and chat attachments use `MediaUploadPolicy.Shared` (also video, Office documents, text; 50 MB). Other uploads keep images and PDF at 20 MB. Delete chats and shared files before a client's media.
 - **Calendars and dashboards (§38, §45, §46, §48, D6)** — implemented in P15; see `docs/product/phases/P15_CALENDARS_DASHBOARDS.md`.
@@ -172,7 +183,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 - **Billing concurrency** — `Invoice` carries a `rowversion` that guards its payments and refunds too, and invoice numbers are unique per coach. Anything that changes an invoice, or numbers a new one, runs inside `IBillingRepository.RetryOnConflictAsync` and loads what it changes inside the operation. Amounts have at most two decimals (`Domain/Common/Money.cs`).
 - **Reports and data export (§44, §51)** — implemented in P17; see `docs/product/phases/P17_REPORTS_EXPORT.md`.
   - Reports are the progress dashboard (`ProgressDashboardService`) for a Monday–Sunday week or a calendar month (`ReportPeriods`) plus the period's check-ins, never private notes; PDF through `IReportPdfRenderer` (QuestPDF, `PdfFonts`) with the coach's brand.
-  - CSV goes through `Csv` (UTF-8 BOM, RFC 4180 quoting, formula-injection guard). Exports run under the tenant filters and are recorded in the audit trail (`DataExport`). Platform exports are AdminOnly.
+  - CSV goes through `Csv` (UTF-8 BOM, RFC 4180 quoting, formula-injection guard). Exports run under the tenant filters and are recorded in the audit trail (`DataExport`). The Administrator's only export is the list of coaches (`admin/coaches/export`).
 - **PDFs** carry the coach's brand (`PdfBrand`, colours through `PdfColors`) and lay Arabic pages out right to left (`PdfLayout`); write signed numbers and ranges through `PdfLayout.Figure`.
 - **Concurrent saves:** a taken unique value, a stale row or a deadlock answers 409 (`DatabaseConflicts`), never 500. A foreign key that refuses a save is still a 500, so check references and deletes in the service first.
 - **Calculations** belong in Application or Domain as pure, unit-tested code. That covers BMR/TDEE, macro modes, volume, e1RM and adherence. Formulas that must be swappable sit behind a strategy (for example, e1RM uses Epley by default). Coefficients come from coach or platform settings, not constants.
@@ -205,14 +216,14 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 
 The codebase implements phases 0–21 of the legacy migration, reworked by product phases P0–P18. Known gaps against REQUIREMENTS.md:
 
-- product phases P0–P18, P10A, P18A (cleanup), P19 (localisation; the client area in Arabic) P20 (photo privacy, check-in search, uploaded videos, tests in the dashboard and reports, metric units), P21 (every staff screen, server message, PDF label and CSV header in Arabic) and P22 (tracking correctness and subscription operations) are delivered. P23's repository work is done (dependencies, runtime requirement, re-review, query plans, runbook; `docs/product/phases/P23_RELEASE_READINESS.md`). P24 (the coach trial's six features, `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`) is delivered too. What remains is staging and the owner's production sign-off (`docs/deployment/PRODUCTION_SIGNOFF.md`).
+- product phases P0–P18, P10A, P18A (cleanup), P19 (localisation; the client area in Arabic) P20 (photo privacy, check-in search, uploaded videos, tests in the dashboard and reports, metric units), P21 (every staff screen, server message, PDF label and CSV header in Arabic) and P22 (tracking correctness and subscription operations) are delivered. P23's repository work is done (dependencies, runtime requirement, re-review, query plans, runbook; `docs/product/phases/P23_RELEASE_READINESS.md`). P24 (the coach trial's six features, `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`) and P25 (platform boundary) are delivered too. What remains is P26, P28, P29 and P30 (see the roadmap), then staging and the owner's production sign-off (`docs/deployment/PRODUCTION_SIGNOFF.md`).
 - Scale-out (more than one API instance) is backlog: SignalR has no backplane.
 
 Treat these as planned rework, not conventions to preserve.
 
 ## Security invariants (keep)
 
-- `tests/CoachHub.IntegrationTests/Security/ControllerAuthorizationTests.cs` pins the anonymous API surface (every anonymous action must be rate-limited) and requires every `[Authorize]` to use an `AuthPolicies` role policy: `AdminOnly`, `CoachOrAdmin`, `ClientOnly` or `AnyRole` (self-service).
+- `tests/CoachHub.IntegrationTests/Security/ControllerAuthorizationTests.cs` pins the anonymous API surface (every anonymous action must be rate-limited) and requires every `[Authorize]` to use an `AuthPolicies` role policy: `AdminOnly`, `CoachOnly`, `CoachOrAdmin`, `ClientOnly` or `AnyRole` (self-service).
 - Platform catalogs (foods, exercises, currencies, categories, equipment, muscle groups) and `/media` writes are `AdminOnly`; coaches read them. Coaches also write their own custom foods (P7) and exercises (P9); `FoodService` and `ExerciseService` check ownership.
 - Branding (P4): brands are read across tenants on purpose (public data); writes pass the save guard. Subdomains and custom domains are Administrator-only. Brand images are coach-library or platform media.
 - Settings (P4): calculations read coach defaults from `SettingsService.CoachAsync`, never constants. The nutrition engine (P7) is `EnergyCalculator` with one `IMacroStrategy` per macro mode.

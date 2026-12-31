@@ -177,15 +177,14 @@ public sealed class ProgressTrackingTests(CoachHubSqlApiFactory factory) : IClas
         Assert.Equal(HttpStatusCode.Forbidden, (await setup.Coach.GetAsync($"{Me}/photos")).StatusCode);
 
         // Progress, photos and their images follow the client to a new coach (D7).
-        using var admin = factory.CreateAdminClient();
-        (await admin.PostAsJsonAsync($"/api/v1/clients/{setup.ClientId}/transfer", new ClientTransferInput(setup.OtherCoachId))).EnsureSuccessStatusCode();
+        await factory.TransferClientAsync(setup.ClientId, setup.OtherCoachId);
         Assert.Equal(2, (await setup.OtherCoach.GetFromJsonAsync<ProgressPhotoResponse[]>($"/api/v1/clients/{setup.ClientId}/progress/photos"))!.Length);
         Assert.Equal(HttpStatusCode.OK, (await setup.OtherCoach.GetAsync($"/api/v1/media/{latest.MediaId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await setup.Coach.GetAsync($"/api/v1/clients/{setup.ClientId}/progress/photos")).StatusCode);
 
         // Deleting the client removes their photos and images with them.
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/clients/{setup.ClientId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/v1/media/{latest.MediaId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await setup.OtherCoach.DeleteAsync($"/api/v1/clients/{setup.ClientId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await setup.OtherCoach.GetAsync($"/api/v1/media/{latest.MediaId}")).StatusCode);
     }
 
     private static string Day(int offset) => Today.AddDays(offset).ToString("yyyy-MM-dd");

@@ -2,11 +2,11 @@
 
 **Status:** Approved product direction, adopted 2026-10-12.
 
-**Source:** `Online_Coaching_Platform_Requirements_EN.txt` (owner-supplied), plus the owner's architecture decisions D1–D6 below.
+**Source:** `Online_Coaching_Platform_Requirements_EN.txt` (owner-supplied), plus the owner's architecture decisions D1–D8 below.
 
 ## Precedence
 
-1. **Decisions D1–D7** (this section) win over everything else, including the requirement text they refine.
+1. **Decisions D1–D8** (this section) win over everything else, including the requirement text they refine.
 2. **Requirements §1–§63** (below) define the target product.
 3. **`docs/archive/` (the legacy migration phases and first conventions) and `docs/deployment`** describe how the system was built and is deployed. Where they conflict with 1 or 2, they are historical context, not constraints. Update or annotate them when the affected area is reworked.
 
@@ -21,8 +21,8 @@ Anything not covered here keeps the engineering conventions in `CLAUDE.md`.
 The platform serves an unlimited number of coaches. **Each coach is a tenant**: clients, plans, check-in forms, custom foods/exercises, settings, files, and branding belong to exactly one coach.
 
 - Every coach-owned record carries a tenant key (the coach). Data isolation is enforced centrally (e.g. EF Core global query filters plus authorization checks), not per-endpoint by convention.
-- A coach sees and manages only their own clients. Clients can be transferred between coaches by an Admin (§56).
-- Admin / Owner sits above tenants and can see and manage all coaches and clients (§2, §56, §62).
+- A coach sees and manages only their own clients. A client can move to another coach (§56, D7).
+- Admin / Owner manages the coaches and the platform, and never sees a coach's clients (D8).
 - Shared platform catalogs (foods, exercises) remain possible; coach-created custom items are tenant-owned (§5, §17).
 - Branding (logo, favicon, brand name, colors, login/dashboard/email branding) is configured per coach; clients see their coach's branding. Platform-level branding is the default. The design must not block per-coach subdomains or custom domains later (§63).
 - Supersedes the single `CoachHub:CoachName` configuration and the global `Staff` permission model.
@@ -73,15 +73,30 @@ Clients authenticate with their own account. Check-ins and assessments are submi
 
 ### D6 — Report revenue
 
-Admin and coach dashboards report **revenue** (§48), replacing the earlier "commercial activity, not revenue" framing. Revenue figures stay separated by currency and must define recognition clearly (e.g. settled payments minus refunds in the period).
+The coach dashboard reports the coach's **revenue** from clients, replacing the earlier "commercial activity, not revenue" framing. The Admin dashboard reports the **platform's own revenue**, which is what coaches pay for their plan (D8, from P26), and never a coach's income from clients. Revenue figures stay separated by currency and must define recognition clearly (e.g. settled payments minus refunds in the period).
 
 ### D7 — Coaches are independent businesses
 
 Decided 2026-10-12, during P1. Each coach runs their own business on the platform.
 
-- **Coach-owned commercial records.** Packages, payment accounts, subscriptions, renewals, invoices, payments and refunds belong to the coach who sold them. That ownership never changes, and revenue is reported per coach. The Admin sees totals across coaches.
-- **Client transfer (§56).** The client record, plans assigned to the client, form submissions and delivered plans move to the new coach. The client's past subscriptions, invoices and payments stay in the previous coach's books, and the new coach starts a new subscription.
+- **Coach-owned commercial records.** Packages, payment accounts, subscriptions, renewals, invoices, payments and refunds belong to the coach who sold them. That ownership never changes, and revenue is reported to that coach only (D6, D8).
+- **Client transfer (§56).** The client record, plans assigned to the client, form submissions and delivered plans move to the new coach. The client's past subscriptions, invoices and payments stay in the previous coach's books, and the new coach starts a new subscription. The Admin doesn't move clients (D8); a handover from one coach to another, accepted by the new coach and the client, comes in P29.
 - **Platform catalogs** (currencies, food and exercise categories, platform foods and exercises) are shared and Admin-managed.
+
+### D8 — The Admin runs the platform, not the coaching
+
+Decided 2026-12-31. CoachHub is a multi-tenant product with one platform owner. The tenants are the coaches, and the clients belong to the coaches.
+
+- **The Admin manages** coaches and their accounts, the plans coaches pay for (P26), the default foods, exercises and fitness tests, the shared reference data (categories, muscle groups, equipment, currencies), the platform brand and settings, and other administrators.
+- **The Admin never sees** a coach's clients or anything about them: names, profiles, plans, tracking, photos, files, chats, check-ins, subscriptions, invoices or reports. The API refuses the request, and the data layer returns nothing even if an endpoint forgets to. The Admin sees numbers only, such as how many clients a coach has and how much storage they use.
+- **The audit trail** shows the Admin what administrators changed. Each coach reads the trail of their own workspace.
+- **Client accounts** come only from the coach's invitation.
+- **Two kinds of subscription.** What a coach pays for the platform is separate from what a client pays the coach. Coach payments are recorded by hand by the Admin. When a coach's plan ends there are 7 days of grace, and then the coach and their clients can read but not write (P26).
+- **Default foods and exercises** belong to the Admin. A coach can change them for their own workspace without a copy of the list (P28).
+- **Rules for expired clients** are the coach's, starting from the Admin's default (P29).
+- **Module permissions per coach** are postponed. The owner will consider them later.
+
+This replaces every clause below that gives the Admin access to clients (§2, §47, §48, §52, §56, §57, §58, §62).
 
 ---
 
@@ -96,7 +111,7 @@ The owner confirmed these readings of the source text on 2026-10-12. They are bi
 The owner settled these on 2026-10-22. They are binding too:
 
 - **§2 "Role-based permissions" and §49 "Roles / Permissions".** For this release the roles are fixed: Administrator, Coach and Client. There are no configurable roles or permissions.
-- **§62 "unless the Admin grants permission".** There is no cross-coach access. A coach never sees another coach's clients or their data, and the Administrator cannot grant it. Moving a client to another coach remains a transfer (§56).
+- **§62 "unless the Admin grants permission".** There is no cross-coach access. A coach never sees another coach's clients or their data, and the Administrator cannot grant it. Moving a client to another coach remains a transfer (§56; since D8 a handover between the coaches).
 - **§1, §49 Language.** Every screen is bilingual (English and Arabic, right to left). Arabic text uses Western digits (0–9). The terms are in `docs/design/ARABIC_GLOSSARY.md`.
 
 The owner settled this on 2026-11-02:
@@ -143,7 +158,7 @@ The platform must be responsive and work very well on phones because most client
 
 ### Admin
 - Manage coaches.
-- Manage clients.
+- ~~Manage clients.~~ Coaches manage their clients (D8).
 - Manage subscriptions.
 - Manage content.
 - Manage the Food Database.
@@ -209,7 +224,7 @@ A food database containing:
 - Sugar
 - Sodium
 
-The Admin/Coach must be able to:
+The Admin (default foods) and the Coach (their own workspace, D8) must be able to:
 
 - Add food
 - Edit food
@@ -399,7 +414,7 @@ Each exercise includes:
 - Common Mistakes
 - Difficulty
 
-The Coach/Admin can add new exercises.
+The Coach/Admin can add new exercises: the Admin to the default list, a coach to their own workspace (D8).
 
 ## 18. Client Workout Tracking
 
@@ -797,20 +812,20 @@ Saved:
 - Status
 - Payment Status
 
-When a subscription expires, access can be restricted according to the Admin's settings.
+When a subscription expires, access can be restricted. The Admin sets the default rules, and each coach can set their own (D8, P29).
 
-## 48. Admin Dashboard
+## 48. Admin Dashboard (see D8)
 
-The Admin can view:
+The Admin can view, as numbers only and never by client name:
 
 - Number of clients
 - Number of coaches
 - Active Users
 - New Users
-- Expired Subscriptions
-- Revenue (see D6)
+- Expired Subscriptions (the coaches' plans, P26)
+- Revenue (what coaches pay the platform, see D6; P26)
 - User Activity
-- Platform Usage
+- Platform Usage, including storage
 
 ## 49. Settings
 
@@ -867,7 +882,7 @@ Ability to export the following to PDF / CSV as needed:
 - Audit logs
 - Client data isolation
 - Coach can only access assigned clients
-- Admin full access
+- Admin manages the platform and has no access to client data (D8)
 
 ## 53. Responsive Web Design
 
@@ -905,8 +920,8 @@ All of this must appear in the Client Progress Dashboard.
 
 - The platform supports an unlimited number of coaches.
 - Each coach can view and manage only their assigned clients.
-- A client can be transferred from one coach to another.
-- The Admin can view and manage all coaches and clients.
+- A client can be handed over from one coach to another (D7, P29).
+- The Admin can view and manage all coaches, and not their clients (D8).
 - New coaches can be added without major changes to the database architecture.
 - All client data is linked to the responsible coach while maintaining data isolation.
 
@@ -922,7 +937,7 @@ Each client has a subscription linked to their account. The subscription include
 
 Subscription statuses: **Active, Expired, Suspended, Pending**.
 
-- When a subscription expires, access rules defined by the Admin are applied.
+- When a subscription expires, access rules are applied: the Admin's default, or the coach's own (D8, P29).
 - Clients can be allowed to keep their historical data after their subscription expires.
 - Access to selected features can be restricted based on subscription status.
 - Subscription expiration must not delete client data.
@@ -941,12 +956,12 @@ Examples:
 
 - A coach edited a Diet.
 - A coach changed a Workout.
-- An Admin deactivated a client.
+- An Admin deactivated a coach.
 - A coach edited client information.
 - A subscription changed.
 - A Food/Exercise was deleted or edited.
 
-The Admin can review the Audit Logs.
+The Admin can review what administrators changed. A coach reviews the log of their own workspace (D8).
 
 ## 59. Program Versioning & History (see D4)
 
@@ -991,7 +1006,7 @@ Unnecessary data duplication must be avoided, with clear IDs and relationships b
 
 - A client cannot access another client's data.
 - A coach cannot access another coach's clients unless the Admin grants permission. (Settled 2026-10-22: no such grant exists; see *Confirmed clarifications*.)
-- The Admin has full administrative permissions.
+- The Admin has full permissions over the platform and none over a coach's clients (D8).
 - Files, photos, and progress data are protected by the same permission system.
 - Every API endpoint must verify the user's permissions before returning data.
 

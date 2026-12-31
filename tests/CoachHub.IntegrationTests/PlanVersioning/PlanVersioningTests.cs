@@ -235,8 +235,7 @@ public sealed class PlanVersioningTests(CoachHubSqlApiFactory factory) : IClassF
         Assert.Equal(HttpStatusCode.NotFound, (await coachB.GetAsync($"/api/v1/diet-plans/{plan.Id}/pdf/preview?version=1")).StatusCode);
 
         using var admin = factory.CreateAdminClient();
-        var history = await admin.GetFromJsonAsync<PlanRevisionInfo[]>($"/api/v1/diet-plans/{plan.Id}/revisions");
-        Assert.Single(history!);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync($"/api/v1/diet-plans/{plan.Id}/revisions")).StatusCode);
     }
 
     private async Task<(FoodResponse Oats, FoodResponse Eggs)> FoodsAsync()
@@ -266,7 +265,7 @@ public sealed class PlanVersioningTests(CoachHubSqlApiFactory factory) : IClassF
             v.Meals.Select(m => new MealInput(m.Id, m.NameEn, m.NameAr, m.Order, m.Notes,
                 m.FoodItems.Select(f => new MealFoodItemInput(f.Id, foodId, grams, f.Order, f.Notes)).ToArray())).ToArray(),
             [])).ToArray(),
-        null, plan.Revision.StartDate, plan.Revision.EndDate, plan.Revision.Status, plan.Revision.VersionNumber);
+        plan.Revision.StartDate, plan.Revision.EndDate, plan.Revision.Status, plan.Revision.VersionNumber);
 
     private static WorkoutPlanInput Workout(Guid clientId, Guid exerciseId, int sets) => new(
         "Program", null, clientId,

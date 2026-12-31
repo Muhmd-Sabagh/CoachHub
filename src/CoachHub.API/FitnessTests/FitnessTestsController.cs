@@ -62,7 +62,7 @@ public sealed class FitnessTestsController(TestDefinitionService tests) : Contro
 /// coach's classification. Another coach's client is not found.
 /// </summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/clients/{clientId:guid}/fitness-tests")]
 public sealed class ClientFitnessTestsController(FitnessTestService tests) : ControllerBase
 {

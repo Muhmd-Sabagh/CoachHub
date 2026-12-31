@@ -13,7 +13,7 @@ namespace CoachHub.API.ClientFiles;
 /// is not found.
 /// </summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/clients/{clientId:guid}/files")]
 public sealed class ClientFilesController(ClientFileService files) : ControllerBase
 {

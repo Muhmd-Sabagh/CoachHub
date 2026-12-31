@@ -102,9 +102,6 @@
       </header>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <form class="form-grid" (ngSubmit)="save()">
-        @if (isAdmin && !editingId()) {
-          <label><span>{{ 'clients.coachRequired' | translate }}</span><select name="coachId" [(ngModel)]="editor().coachId" required><option value="">{{ 'common.chooseCoach' | translate }}</option>@for (coach of coaches(); track coach.id) {<option [value]="coach.id" translate="no">{{ coach.displayName }}</option>}</select></label>
-        }
         <label><span>{{ 'clients.nameRequired' | translate }}</span><input name="name" [(ngModel)]="editor().name" required /></label
         ><label
           ><span>{{ 'clients.joinDate' | translate }}</span
@@ -151,14 +148,6 @@
           <span>{{ 'clients.subscription' | translate }}</span><app-status-badge [value]="d.client.subscriptionStatus" enumName="subscriptionStatus" />
         </div>
       </div>
-      @if (isAdmin) {
-        <form class="filter-row" (ngSubmit)="transfer()">
-          <label><span>{{ 'common.coach' | translate }}</span><strong translate="no">{{ coachName(d.client.coachId) }}</strong></label>
-          <label><span>{{ 'clients.transferTo' | translate }}</span><select name="transferCoachId" [(ngModel)]="transferCoachId"><option value="">{{ 'common.chooseCoach' | translate }}</option>@for (coach of coaches(); track coach.id) {@if (coach.id !== d.client.coachId) {<option [value]="coach.id" translate="no">{{ coach.displayName }}</option>}}</select></label>
-          <button class="button button-secondary" type="submit" [disabled]="!transferCoachId() || saving()">{{ 'clients.transfer' | translate }}</button>
-        </form>
-        <p class="muted">{{ 'clients.transferHint' | translate }}</p>
-      }
       <div class="section-heading toolbar">
         <h3>{{ 'clients.subscriptions' | translate }}</h3>
         <button class="button button-primary" (click)="addSubscription()">{{ 'clients.addSubscription' | translate }}</button>

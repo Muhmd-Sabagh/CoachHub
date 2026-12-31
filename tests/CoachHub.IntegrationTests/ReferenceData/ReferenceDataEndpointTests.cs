@@ -84,20 +84,15 @@ public sealed class ReferenceDataEndpointTests(CoachHubApiFactory factory) : ICl
     }
 
     [Fact]
-    public async Task Administrator_must_name_the_coach_that_owns_a_package()
+    public async Task Administrators_neither_read_nor_create_a_coachs_packages_and_payment_accounts()
     {
         var admin = factory.CreateAdminClient();
-        var coachId = await factory.CreateCoachAsync();
-
-        var withoutCoach = await admin.PostAsJsonAsync(
-            "/api/v1/reference-data/packages", new PackageInput("Admin package " + Guid.NewGuid().ToString("N"), null, null));
-        Assert.Equal(HttpStatusCode.BadRequest, withoutCoach.StatusCode);
-
-        var withCoach = await admin.PostAsJsonAsync(
-            "/api/v1/reference-data/packages",
-            new PackageInput("Admin package " + Guid.NewGuid().ToString("N"), null, null, CoachId: coachId));
-        Assert.Equal(HttpStatusCode.Created, withCoach.StatusCode);
-        Assert.Equal(coachId, (await withCoach.Content.ReadFromJsonAsync<PackageResponse>())!.CoachId);
+        foreach (var kind in new[] { "packages", "payment-accounts" })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync($"/api/v1/reference-data/{kind}")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden,
+                (await admin.PostAsJsonAsync($"/api/v1/reference-data/{kind}", new PackageInput("Admin's", null, null))).StatusCode);
+        }
     }
 
     [Fact]

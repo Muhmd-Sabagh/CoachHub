@@ -1,7 +1,7 @@
 <section class="page-heading">
   <p class="eyebrow">{{ 'audit.eyebrow' | translate }}</p>
   <h1>{{ 'audit.title' | translate }}</h1>
-  <p>{{ 'audit.intro' | translate }}</p>
+  <p>{{ (isAdmin ? 'audit.adminIntro' : 'audit.intro') | translate }}</p>
 </section>
 
 <section class="card workbench">
@@ -27,6 +27,7 @@
           @for (op of operations; track op) { <option [value]="op">{{ op | enumLabel: 'auditOperation' }}</option> }
         </select>
       </label>
+      @if (!isAdmin) {
       <label>
         <span>{{ 'audit.actor' | translate }}</span>
         <select name="actorKind" [(ngModel)]="actorKind">
@@ -40,6 +41,7 @@
           @if (clientId() && !clientName(clientId())) { <option [value]="clientId()">{{ 'audit.formerClient' | translate: { id: clientId().slice(0, 8) } }}</option> }
           @for (c of clients(); track c.id) { <option [value]="c.id" translate="no">{{ c.name }}{{ c.email ? ' · ' + c.email : '' }}</option> }
         </select></label>
+      }
       <label><span>{{ 'common.from' | translate }}</span><input type="datetime-local" name="from" [(ngModel)]="occurredFrom" /></label>
       <label><span>{{ 'common.to' | translate }}</span><input type="datetime-local" name="to" [(ngModel)]="occurredTo" /></label>
       <button class="button button-primary">{{ 'common.search' | translate }}</button>
@@ -57,7 +59,7 @@
           <th>{{ 'audit.operation' | translate }}</th>
           <th>{{ 'audit.entity' | translate }}</th>
           <th>{{ 'audit.actor' | translate }}</th>
-          <th>{{ 'audit.client' | translate }}</th>
+          @if (!isAdmin) { <th>{{ 'audit.client' | translate }}</th> }
           <th>{{ 'audit.changes' | translate }}</th>
         </tr>
       </thead>
@@ -74,11 +76,11 @@
               <strong translate="no">{{ actor(entry) }}</strong>
               <small>{{ entry.actorKind === 'PublicClient' ? ('audit.publicClient' | translate) : (entry.actorKind | enumLabel: 'actorKind') }}</small>
             </td>
-            <td>
+            @if (!isAdmin) { <td>
               @if (entry.clientId) {
                 <button class="link-button" type="button" (click)="showClient(entry.clientId)" [title]="'audit.showClient' | translate" >@if (clientName(entry.clientId); as name) { <span translate="no">{{ name }}</span> } @else { {{ 'audit.formerClient' | translate: { id: entry.clientId.slice(0, 8) } }} }</button>
               } @else { — }
-            </td>
+            </td> }
             <td>
               @if (entry.changes.length) {
                 <button class="link-button" type="button" (click)="toggle(entry)" [attr.aria-expanded]="expanded() === entry.id">

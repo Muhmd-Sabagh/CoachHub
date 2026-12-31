@@ -28,7 +28,7 @@ public sealed class WorkoutPlanService(
     }
 
     public async Task<WorkoutPlanResponse> CreateAsync(WorkoutPlanInput input, CancellationToken cancellationToken) =>
-        await CreateForCoachAsync(await ResolveCoachAsync(input.ClientId, input.CoachId, cancellationToken), input, cancellationToken);
+        await CreateForCoachAsync(await ResolveCoachAsync(input.ClientId, cancellationToken), input, cancellationToken);
 
     private async Task<WorkoutPlanResponse> CreateForCoachAsync(Guid coachId, WorkoutPlanInput input, CancellationToken cancellationToken)
     {
@@ -166,7 +166,7 @@ public sealed class WorkoutPlanService(
                     exercise.Block, exercise.SetGroupId)).ToArray(),
             source.SetGroups.Where(x => x.WorkoutDayId == day.Id).Select(group =>
                 new WorkoutSetGroupInput(group.Id, group.Type, group.RestSeconds, group.Notes)).ToArray())).ToArray(),
-        null, source.Revision.StartDate, source.Revision.EndDate,
+        source.Revision.StartDate, source.Revision.EndDate,
         source.Revision.IsArchived ? PlanRevisionStatus.Active : source.Revision.Status);
 
     /// <summary>The same content under fresh identifiers, for copies and new versions.</summary>
@@ -281,17 +281,12 @@ public sealed class WorkoutPlanService(
         aggregate.Exercises.Select(x => x.ExerciseId).ToHashSet();
 
     /// <summary>A client-assigned plan belongs to the client's coach; a template to the creating coach.</summary>
-    private async Task<Guid> ResolveCoachAsync(Guid? clientId, Guid? requestedCoachId, CancellationToken cancellationToken)
+    private async Task<Guid> ResolveCoachAsync(Guid? clientId, CancellationToken cancellationToken)
     {
         if (clientId is { } id)
-        {
-            var clientCoachId = await repository.FindClientCoachIdAsync(id, cancellationToken)
+            return await repository.FindClientCoachIdAsync(id, cancellationToken)
                 ?? throw Validation("clientId", "The selected client does not exist.");
-            if (requestedCoachId.HasValue && requestedCoachId.Value != clientCoachId)
-                throw Validation("coachId", "The client belongs to another coach.");
-            return clientCoachId;
-        }
-        return await ownership.ForNewRecordAsync(requestedCoachId, cancellationToken);
+        return ownership.ForNewRecord();
     }
 
     private async Task ValidateClientAsync(Guid planCoachId, Guid? clientId, CancellationToken cancellationToken)
