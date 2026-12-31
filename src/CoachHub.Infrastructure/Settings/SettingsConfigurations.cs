@@ -64,6 +64,35 @@ public sealed class SubscriptionAccessRuleConfiguration : IEntityTypeConfigurati
     }
 }
 
+public sealed class CoachClientRulesConfiguration : IEntityTypeConfiguration<CoachClientRules>
+{
+    public void Configure(EntityTypeBuilder<CoachClientRules> builder)
+    {
+        builder.ToTable("CoachClientRules");
+        builder.HasKey(rules => rules.Id);
+        builder.HasIndex(rules => rules.CoachId).IsUnique();
+        builder.Ignore(rules => rules.IsEmpty);
+        builder.Property(rules => rules.DurationPresetList).HasMaxLength(100);
+        // Read on every client request, with the platform's.
+        builder.HasMany(rules => rules.AccessRules).WithOne().HasForeignKey(rule => rule.CoachClientRulesId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(rules => rules.AccessRules).AutoInclude().UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+public sealed class CoachAccessRuleConfiguration : IEntityTypeConfiguration<CoachAccessRule>
+{
+    public void Configure(EntityTypeBuilder<CoachAccessRule> builder)
+    {
+        builder.ToTable("CoachAccessRules");
+        builder.HasKey(rule => rule.Id);
+        builder.Property(rule => rule.Id).ValueGeneratedNever();
+        builder.Property(rule => rule.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(rule => rule.Feature).HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(rule => rule.Access).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.HasIndex(rule => new { rule.CoachClientRulesId, rule.Status, rule.Feature }).IsUnique();
+    }
+}
+
 public sealed class CoachSettingsConfiguration : IEntityTypeConfiguration<CoachSettings>
 {
     public void Configure(EntityTypeBuilder<CoachSettings> builder)

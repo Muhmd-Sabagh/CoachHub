@@ -3,7 +3,7 @@
 A headless Chromium run (Playwright) over the CoachHub web app, added in P10A and extended in P18.
 
 **What it does:**
-1. Seeds a running API with two coaches, a client and some client data. Every login comes from an invitation, the client's from the coach (P25) and the coaches' from the Administrator (P26): the script receives the emails itself and sets the passwords from their links. Coach A also changes a default food and hides a default exercise (P28).
+1. Seeds a running API with two coaches, a client and some client data. Every login comes from an invitation, the client's from the coach (P25) and the coaches' from the Administrator (P26): the script receives the emails itself and sets the passwords from their links. Coach A also changes a default food and hides a default exercise (P28), sets one rule of their own for clients, and offers the client to Coach B, which stays unanswered (P29).
 2. Signs in as the Administrator, Coach A, Coach B and the client, at phone (390 px) and desktop (1366 px) widths, in English and in Arabic (right to left).
 3. Opens every screen of the role, including each tab of a client profile. For the Administrator it also opens the coach's addresses and expects to land on the dashboard (P25).
 4. Records, per page:

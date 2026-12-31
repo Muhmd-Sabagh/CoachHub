@@ -18,6 +18,8 @@ public sealed class ClientFeatureCoverageTests
         "MyAccessController",
         // The subscription and invoices themselves, which the client must see to renew.
         "MyHomeController",
+        // Agreeing to another coach, which a client without a subscription may do too (P29).
+        "MyHandoversController",
     ];
 
     [Fact]

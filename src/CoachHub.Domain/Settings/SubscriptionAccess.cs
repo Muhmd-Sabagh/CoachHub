@@ -4,7 +4,7 @@ using CoachHub.Domain.Common;
 
 namespace CoachHub.Domain.Settings;
 
-/// <summary>A part of the client area the Administrator can restrict by subscription status (§57).</summary>
+/// <summary>A part of the client area that can be restricted by subscription status (§57).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ClientFeature>))]
 public enum ClientFeature
 {
@@ -29,7 +29,7 @@ public enum FeatureAccess
     Blocked
 }
 
-/// <summary>One cell of the Administrator's access rules: a feature's access for a subscription status.</summary>
+/// <summary>One cell of the Administrator's access rules, which each coach starts from (P29): a feature's access for a subscription status.</summary>
 public sealed class SubscriptionAccessRule : Entity
 {
     private SubscriptionAccessRule() { }

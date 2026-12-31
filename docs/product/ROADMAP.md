@@ -563,6 +563,8 @@ The owner postponed it on 2026-12-31. It needs a new decision before it starts.
 
 ### P29: Coach's rules and client handover (M), covering D7, D8, §47, §56, §57
 
+**Delivered 2026-12-31** (see `docs/product/phases/P29_COACH_RULES_HANDOVER.md`).
+
 - Each coach sets what expired clients may do, starting from the Administrator's default.
 - A coach hands a client over to another coach; the new coach and the client accept.
 
@@ -620,4 +622,4 @@ These are recorded but not planned. Each needs an owner decision before it becom
 
 ## Next step
 
-P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23. P25, P26 and P28 were delivered on 2026-12-31; P29 is next, and the release waits on P30.
+P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23. P25, P26, P28 and P29 were delivered on 2026-12-31; P30 is next, and the release waits on it.

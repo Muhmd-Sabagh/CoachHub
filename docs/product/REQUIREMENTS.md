@@ -80,7 +80,7 @@ The coach dashboard reports the coach's **revenue** from clients, replacing the 
 Decided 2026-10-12, during P1. Each coach runs their own business on the platform.
 
 - **Coach-owned commercial records.** Packages, payment accounts, subscriptions, renewals, invoices, payments and refunds belong to the coach who sold them. That ownership never changes, and revenue is reported to that coach only (D6, D8).
-- **Client transfer (§56).** The client record, plans assigned to the client, form submissions and delivered plans move to the new coach. The client's past subscriptions, invoices and payments stay in the previous coach's books, and the new coach starts a new subscription. The Admin doesn't move clients (D8); a handover from one coach to another, accepted by the new coach and the client, comes in P29.
+- **Client transfer (§56).** The client record, plans assigned to the client, form submissions and delivered plans move to the new coach. The client's past subscriptions, invoices and payments stay in the previous coach's books, and the new coach starts a new subscription. The Admin doesn't move clients (D8); a coach hands a client over to another coach, and it takes effect when the client and then the new coach accept (P29).
 - **Platform catalogs** (currencies, food and exercise categories, platform foods and exercises) are shared and Admin-managed.
 
 ### D8 — The Admin runs the platform, not the coaching

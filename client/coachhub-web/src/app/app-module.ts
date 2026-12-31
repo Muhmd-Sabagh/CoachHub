@@ -24,6 +24,8 @@ import { SearchFilterComponent } from './shared/components/search-filter/search-
 import { StatusBadgeComponent } from './shared/components/status-badge/status-badge.component';
 import { MoneyInputDirective } from './shared/directives/money-input.directive';
 import { MediaVideoComponent } from './shared/components/media-video/media-video.component';
+import { HandoverDialogComponent } from './features/clients/handover-dialog.component';
+import { HandoversComponent } from './features/clients/handovers.component';
 import { DialogDirective } from './shared/directives/dialog.directive';
 import { SearchSelectComponent } from './shared/components/search-select/search-select.component';
 import { MediaImageComponent } from './shared/components/media-image/media-image.component';
@@ -47,7 +49,7 @@ import { NotificationBellComponent } from './features/notifications/notification
     PaginationComponent,
     SearchFilterComponent,
   ],
-  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, IconComponent, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, PlanBannerComponent, PlanCopyComponent, SearchSelectComponent, StatusBadgeComponent, ...I18N_PIPES],
+  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, HandoverDialogComponent, HandoversComponent, IconComponent, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, PlanBannerComponent, PlanCopyComponent, SearchSelectComponent, StatusBadgeComponent, ...I18N_PIPES],
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideMissingPageFileReload(),

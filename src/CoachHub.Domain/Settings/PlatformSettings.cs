@@ -42,7 +42,7 @@ public sealed class PlatformSettings : Entity
 
     public const int MaximumOverdueSuspensionDays = 90;
 
-    /// <summary>The Administrator's access rules (§57); cells without a rule use <see cref="SubscriptionAccessDefaults"/>.</summary>
+    /// <summary>The Administrator's access rules (§57), the starting point of every coach's (P29); cells without a rule use <see cref="SubscriptionAccessDefaults"/>.</summary>
     public IReadOnlyCollection<SubscriptionAccessRule> AccessRules => _accessRules;
 
     public IReadOnlyList<int> DurationPresets => DurationPresetList.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
@@ -59,22 +59,8 @@ public sealed class PlatformSettings : Entity
         IReadOnlyCollection<(SubscriptionStatus Status, ClientFeature Feature, FeatureAccess Access)> rules,
         DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(durationPresets);
-        ArgumentNullException.ThrowIfNull(rules);
-        if (durationPresets.Count is 0 or > MaximumDurationPresets)
-            throw new ArgumentException($"Offer between 1 and {MaximumDurationPresets} durations.", nameof(durationPresets));
-        if (durationPresets.Any(x => x is < 1 or > 120) || durationPresets.Distinct().Count() != durationPresets.Count)
-            throw new ArgumentException("Durations are distinct numbers of months from 1 to 120.", nameof(durationPresets));
-        foreach (var rule in rules)
-        {
-            if (!SubscriptionAccessDefaults.RestrictableStatuses.Contains(rule.Status))
-                throw new ArgumentException("Rules apply to expired, suspended, pending or missing subscriptions.", nameof(rules));
-            if (!Enum.IsDefined(rule.Feature) || !Enum.IsDefined(rule.Access)) throw new ArgumentException("Unknown feature or access.", nameof(rules));
-        }
-        if (rules.Select(x => (x.Status, x.Feature)).Distinct().Count() != rules.Count)
-            throw new ArgumentException("Each status and feature has one rule.", nameof(rules));
-
-        DurationPresetList = string.Join(',', durationPresets.Order());
+        DurationPresetList = PresetList(durationPresets);
+        ValidateRules(rules);
         _accessRules.RemoveAll(existing => !rules.Any(x => x.Status == existing.Status && x.Feature == existing.Feature));
         foreach (var rule in rules)
         {
@@ -91,11 +77,37 @@ public sealed class PlatformSettings : Entity
     /// <summary>Turns automatic suspension for overdue invoices on (days after the due date, 0–90) or off (null).</summary>
     public void SetOverdueSuspension(int? days, DateTimeOffset now)
     {
-        if (days is < 0 or > MaximumOverdueSuspensionDays)
-            throw new ArgumentException($"Use 0 to {MaximumOverdueSuspensionDays} days, or leave it empty to turn it off.", nameof(days));
-        OverdueSuspensionDays = days;
+        OverdueSuspensionDays = ValidOverdueDays(days);
         UpdatedAt = now;
     }
+
+    // Shared with a coach's own rules (CoachClientRules).
+    internal static string PresetList(IReadOnlyCollection<int> durationPresets)
+    {
+        ArgumentNullException.ThrowIfNull(durationPresets);
+        if (durationPresets.Count is 0 or > MaximumDurationPresets)
+            throw new ArgumentException($"Offer between 1 and {MaximumDurationPresets} durations.", nameof(durationPresets));
+        if (durationPresets.Any(x => x is < 1 or > 120) || durationPresets.Distinct().Count() != durationPresets.Count)
+            throw new ArgumentException("Durations are distinct numbers of months from 1 to 120.", nameof(durationPresets));
+        return string.Join(',', durationPresets.Order());
+    }
+
+    internal static void ValidateRules(IReadOnlyCollection<(SubscriptionStatus Status, ClientFeature Feature, FeatureAccess Access)> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        foreach (var rule in rules)
+        {
+            if (!SubscriptionAccessDefaults.RestrictableStatuses.Contains(rule.Status))
+                throw new ArgumentException("Rules apply to expired, suspended, pending or missing subscriptions.", nameof(rules));
+            if (!Enum.IsDefined(rule.Feature) || !Enum.IsDefined(rule.Access)) throw new ArgumentException("Unknown feature or access.", nameof(rules));
+        }
+        if (rules.Select(x => (x.Status, x.Feature)).Distinct().Count() != rules.Count)
+            throw new ArgumentException("Each status and feature has one rule.", nameof(rules));
+    }
+
+    internal static int? ValidOverdueDays(int? days) => days is < 0 or > MaximumOverdueSuspensionDays
+        ? throw new ArgumentException($"Use 0 to {MaximumOverdueSuspensionDays} days, or leave it empty to turn it off.", nameof(days))
+        : days;
 
     public static PlatformSettings CreateDefault(DateTimeOffset now) => new() { Id = SingletonId, UpdatedAt = now };
 

@@ -142,6 +142,10 @@ async function seed() {
   await call(coachToken, 'POST', `/api/v1/clients/${client.id}/chat/messages`, { text: 'Hi! (smoke test)', mediaIds: [] });
   await call(coachToken, 'PUT', `/api/v1/clients/${client.id}/calendar/training-days`, { weekdays: ['Monday', 'Wednesday', 'Friday'] });
   await call(coachToken, 'POST', '/api/v1/calendar/events', { clientId: client.id, kind: 'Event', title: 'Smoke event', date: today, visibleToClient: true });
+  // Coach A's own rules for clients, and an open offer to hand the client to coach B, still waiting for the client (P29).
+  const rules = await call(coachToken, 'GET', '/api/v1/settings/subscriptions');
+  await call(coachToken, 'PUT', '/api/v1/settings/subscriptions', { ...rules, rules: rules.rules.map((x) => (x.status === 'Expired' && x.feature === 'Files' ? { ...x, access: 'Blocked' } : x)) });
+  await call(coachToken, 'POST', `/api/v1/clients/${client.id}/handover`, { coachEmail: coachB.email, message: 'Smoke handover' });
   return { coachA, coachB, clientLogin, clientId: client.id };
 }
 

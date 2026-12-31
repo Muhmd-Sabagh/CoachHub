@@ -26,7 +26,7 @@ public sealed record MyAccessResponse(
 public sealed record AccessDecision(bool Allowed, string? Message, string? Code = null);
 
 /// <summary>
-/// Applies the Administrator's access rules (§47, §57) to the client area. Reading needs Full or Read-only access;
+/// Applies the access rules (§47, §57) to the client area: the coach's own over the Administrator's default (P29). Reading needs Full or Read-only access;
 /// writing needs Full. While the coach's own workspace is read-only (P26), so is everything for their clients.
 /// Rules never delete data; restoring access shows everything again.
 /// </summary>
@@ -37,12 +37,12 @@ public sealed class SubscriptionAccessService(IClientRepository clients, Setting
         var client = await clients.FindAsync(clientId, cancellationToken) ?? throw new NotFoundException("Client", clientId);
         var today = Today();
         var status = client.GetSubscriptionStatus(today);
-        var platform = await settings.PlatformAsync(cancellationToken);
+        var rules = await settings.ClientRulesAsync(client.CoachId, cancellationToken);
         var coachReadOnly = !await limits.CanWriteAsync(client.CoachId, cancellationToken);
         var current = client.Subscriptions.Where(x => x.StatusOn(today) == status).OrderByDescending(x => x.EndDate).FirstOrDefault();
         return new MyAccessResponse(status, current?.StartDate, current?.EndDate,
             Enum.GetValues<ClientFeature>().Select(feature => new FeatureAccessResponse(feature,
-                platform.AccessFor(status, feature) is var access && coachReadOnly && access == FeatureAccess.Full ? FeatureAccess.ReadOnly : access)).ToArray(),
+                rules.AccessFor(status, feature) is var access && coachReadOnly && access == FeatureAccess.Full ? FeatureAccess.ReadOnly : access)).ToArray(),
             coachReadOnly);
     }
 
@@ -54,7 +54,7 @@ public sealed class SubscriptionAccessService(IClientRepository clients, Setting
         var status = client.GetSubscriptionStatus(Today());
         if (write && !await limits.CanWriteAsync(client.CoachId, cancellationToken))
             return new AccessDecision(false, Messages.Text("access.coachReadOnly", UiCulture.Current), "access.coachReadOnly");
-        var access = (await settings.PlatformAsync(cancellationToken)).AccessFor(status, feature);
+        var access = (await settings.ClientRulesAsync(client.CoachId, cancellationToken)).AccessFor(status, feature);
         return access switch
         {
             FeatureAccess.Full => new AccessDecision(true, null),

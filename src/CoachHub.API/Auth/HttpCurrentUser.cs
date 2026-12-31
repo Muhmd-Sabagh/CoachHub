@@ -7,7 +7,7 @@ using CoachHub.Application.Common.Tenancy;
 namespace CoachHub.API.Auth;
 
 /// <summary>Resolves the caller and their tenant scope from the request's JWT claims.</summary>
-public sealed class HttpCurrentUser(IHttpContextAccessor httpContextAccessor) : ICurrentUser
+public sealed class HttpCurrentUser(IHttpContextAccessor httpContextAccessor, SystemWorkScope systemWork) : ICurrentUser
 {
     private ClaimsPrincipal? Principal => httpContextAccessor.HttpContext?.User;
     private bool IsAuthenticated => Principal?.Identity?.IsAuthenticated == true;
@@ -24,7 +24,7 @@ public sealed class HttpCurrentUser(IHttpContextAccessor httpContextAccessor) : 
         get
         {
             var context = httpContextAccessor.HttpContext;
-            if (context is null) return TenantScope.Unrestricted;
+            if (context is null || systemWork.IsActive) return TenantScope.Unrestricted;
             if (IsAdministrator) return TenantScope.Platform;
             if (IsAuthenticated && Principal!.IsInRole(AuthRoles.Coach) && CoachId.HasValue) return TenantScope.Coach;
             if (IsAuthenticated && Principal!.IsInRole(AuthRoles.Client) && CoachId.HasValue && ClientId.HasValue)

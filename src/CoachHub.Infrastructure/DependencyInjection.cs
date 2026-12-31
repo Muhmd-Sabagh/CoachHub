@@ -4,6 +4,7 @@ using CoachHub.Application.Auth;
 using CoachHub.Application.Auth.Sessions;
 using CoachHub.Application.Billing;
 using CoachHub.Application.Coaches;
+using CoachHub.Application.Common.Tenancy;
 using CoachHub.Application.Communications;
 using CoachHub.Application.Clients;
 using CoachHub.Application.DietPlanning;
@@ -210,6 +211,8 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
         services.AddScoped<ITransactionRunner, TransactionRunner>();
+        services.AddScoped<ISystemWork, SystemWork>();
+        services.AddScoped<IHandoverRepository, HandoverRepository>();
         if (fileSystem)
         {
             services.AddSingleton<MediaFolder>();

@@ -37,6 +37,14 @@ describe('Clients screen (P24)', () => {
     expect(http.expectOne(x => x.url === '/api/v1/clients').request.params.has('endsSoon')).toBe(false);
   });
 
+  it("opens the new client form from the dashboard's quick action", () => {
+    TestBed.configureTestingModule({
+      imports: [AppModule],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ActivatedRoute, useValue: { snapshot: { data: {}, queryParamMap: convertToParamMap({ action: 'new' }) } } }],
+    });
+    expect(TestBed.createComponent(ClientsComponent).componentInstance.editorOpen()).toBe(true);
+  });
+
   it('fills a new sale and a renewal from the package, but never an existing sale', () => {
     TestBed.configureTestingModule({
       imports: [AppModule],

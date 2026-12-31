@@ -1,6 +1,7 @@
 using CoachHub.Application.Coaches;
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Tenancy;
+using CoachHub.Domain.Clients;
 using CoachHub.Domain.Progress;
 using CoachHub.Domain.Settings;
 
@@ -46,19 +47,60 @@ public sealed class SettingsService(
         return Map(target, true);
     }
 
-    /// <summary>Duration presets and access rules (§47, §57); coaches read them, the Administrator sets them.</summary>
+    /// <summary>The rules in force for a coach's clients (P29): the coach's own over the Administrator's default.</summary>
+    public async Task<ClientRules> ClientRulesAsync(Guid coachId, CancellationToken cancellationToken) =>
+        new(await PlatformAsync(cancellationToken), await settings.FindClientRulesAsync(coachId, cancellationToken));
+
+    /// <summary>
+    /// Duration presets and access rules (§47, §57): the Administrator's are the default for every coach, and a coach
+    /// sees and sets their own (P29).
+    /// </summary>
     public async Task<SubscriptionSettingsResponse> GetSubscriptionsAsync(CancellationToken cancellationToken) =>
-        MapSubscriptions(await PlatformAsync(cancellationToken));
+        IsPlatform
+            ? MapSubscriptions(await PlatformAsync(cancellationToken))
+            : MapSubscriptions(await ClientRulesAsync(ownership.ForNewRecord(), cancellationToken));
+
+    /// <summary>The coach follows the Administrator's default again.</summary>
+    public async Task<SubscriptionSettingsResponse> ResetClientRulesAsync(CancellationToken cancellationToken)
+    {
+        var rules = await ClientRulesAsync(ownership.ForNewRecord(), cancellationToken);
+        if (rules.Own is not null)
+        {
+            settings.Remove(rules.Own);
+            await settings.SaveChangesAsync(cancellationToken);
+        }
+        return MapSubscriptions(rules with { Own = null });
+    }
+
+    private bool IsPlatform => currentUser.Scope == TenantScope.Platform;
+
+    private async Task<SubscriptionSettingsResponse> UpdateClientRulesAsync(
+        SubscriptionSettingsInput input, (SubscriptionStatus Status, ClientFeature Feature, FeatureAccess Access)[] rules, CancellationToken cancellationToken)
+    {
+        var coachId = ownership.ForNewRecord();
+        var current = await ClientRulesAsync(coachId, cancellationToken);
+        var own = current.Own ?? CoachClientRules.Create(coachId, timeProvider.GetUtcNow());
+        DomainValidation.Run(() => own.Set(
+            current.Default, input.DurationPresets ?? [], rules, input.OverdueSuspensionDays, timeProvider.GetUtcNow()), "rules");
+        if (own.IsEmpty)
+        {
+            if (current.Own is not null) settings.Remove(own);
+        }
+        else if (current.Own is null) settings.Add(own);
+        await settings.SaveChangesAsync(cancellationToken);
+        return MapSubscriptions(current with { Own = own });
+    }
 
     /// <summary>Saves the presets and rules; a rule equal to its default is not stored, so later defaults still apply.</summary>
     public async Task<SubscriptionSettingsResponse> UpdateSubscriptionsAsync(SubscriptionSettingsInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var stored = await settings.FindPlatformAsync(cancellationToken);
-        var target = stored ?? PlatformSettings.CreateDefault(timeProvider.GetUtcNow());
         var rules = (input.Rules ?? []).Select(x => (x.Status, x.Feature, x.Access)).ToArray();
         if (rules.Select(x => (x.Status, x.Feature)).Distinct().Count() != rules.Length)
             throw new ValidationException(new Dictionary<string, string[]> { ["rules"] = ["Each status and feature has one rule."] });
+        if (!IsPlatform) return await UpdateClientRulesAsync(input, rules, cancellationToken);
+        var stored = await settings.FindPlatformAsync(cancellationToken);
+        var target = stored ?? PlatformSettings.CreateDefault(timeProvider.GetUtcNow());
         DomainValidation.Run(() => target.SetSubscriptionRules(input.DurationPresets ?? [],
             rules.Where(x => SubscriptionAccessDefaults.RestrictableStatuses.Contains(x.Status) ? x.Access != SubscriptionAccessDefaults.For(x.Status, x.Feature) : true).ToArray(),
             timeProvider.GetUtcNow()), "rules");
@@ -75,6 +117,15 @@ public sealed class SettingsService(
                 platform.AccessFor(status, feature), !platform.AccessRules.Any(x => x.Status == status && x.Feature == feature))))
             .ToArray(),
         platform.OverdueSuspensionDays);
+
+    private static SubscriptionSettingsResponse MapSubscriptions(ClientRules rules) => new(
+        rules.DurationPresets,
+        SubscriptionAccessDefaults.RestrictableStatuses
+            .SelectMany(status => Enum.GetValues<ClientFeature>().Select(feature => new SubscriptionAccessRuleItem(status, feature,
+                rules.AccessFor(status, feature), rules.OwnRule(status, feature) is null)))
+            .ToArray(),
+        rules.OverdueSuspensionDays,
+        rules.Own is { IsEmpty: false });
 
     /// <summary>A coach reads their own defaults.</summary>
     public async Task<CoachSettingsResponse> GetCoachAsync(CancellationToken cancellationToken)

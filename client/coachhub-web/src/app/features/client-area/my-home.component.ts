@@ -7,13 +7,14 @@ import { apiErrorMessage } from '../../shared/services/api-error';
 import { isOpen } from '../billing/billing.service';
 import { MyAccess, canRead } from './access-banner.component';
 import { MyHome, MyHomeService } from './my-home.service';
+import { MyHandoversComponent } from './my-handovers.component';
 import { MyTodayComponent } from './my-today.component';
 
 /** The client area's home page: today, subscription, delivered plans and invoices. */
 @Component({
   selector: 'app-my-home',
   standalone: true,
-  imports: [RouterLink, MyTodayComponent, ...I18N_PIPES],
+  imports: [RouterLink, MyHandoversComponent, MyTodayComponent, ...I18N_PIPES],
   template: `
     <section class="dashboard-hero">
       <div>
@@ -22,6 +23,7 @@ import { MyTodayComponent } from './my-today.component';
         @if (branding.brand().dashboardWelcome; as welcome) { <p translate="no">{{ welcome }}</p> } @else { <p>{{ 'client.home.intro' | translate }}</p> }
       </div>
     </section>
+    <app-my-handovers />
     <app-my-today (accessLoaded)="access.set($event)" />
     @if (loading()) { <p class="table-message">{{ 'client.home.loading' | translate }}</p> }
     @if (error()) { <p class="form-error">{{ error() }}</p> }
