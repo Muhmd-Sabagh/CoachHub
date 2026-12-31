@@ -11,7 +11,7 @@ public sealed class MediaServiceTests
     {
         var storage = new StubStorage();
         var repository = new StubRepository();
-        var service = new MediaService(storage, repository, new KeepImages());
+        var service = new MediaService(storage, repository, new KeepImages(), new FakeWorkspaceLimits());
         await using var content = new MemoryStream([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
 
         var result = await service.UploadAsync(
@@ -31,7 +31,7 @@ public sealed class MediaServiceTests
     public async Task Legacy_gif_image_is_supported_for_exercise_migration()
     {
         var storage = new StubStorage();
-        var service = new MediaService(storage, new StubRepository(), new KeepImages());
+        var service = new MediaService(storage, new StubRepository(), new KeepImages(), new FakeWorkspaceLimits());
         await using var content = new MemoryStream("GIF89a"u8.ToArray());
 
         await service.UploadAsync(
@@ -49,7 +49,7 @@ public sealed class MediaServiceTests
     public async Task Unsupported_content_type_is_rejected_before_storage()
     {
         var storage = new StubStorage();
-        var service = new MediaService(storage, new StubRepository(), new KeepImages());
+        var service = new MediaService(storage, new StubRepository(), new KeepImages(), new FakeWorkspaceLimits());
         await using var content = new MemoryStream([1]);
 
         var exception = await Assert.ThrowsAsync<ValidationException>(() =>
@@ -69,7 +69,7 @@ public sealed class MediaServiceTests
     public async Task Declared_content_type_must_match_the_file_signature()
     {
         var storage = new StubStorage();
-        var service = new MediaService(storage, new StubRepository(), new KeepImages());
+        var service = new MediaService(storage, new StubRepository(), new KeepImages(), new FakeWorkspaceLimits());
         await using var content = new MemoryStream("not-a-real-png"u8.ToArray());
 
         var exception = await Assert.ThrowsAsync<ValidationException>(() =>
@@ -89,7 +89,7 @@ public sealed class MediaServiceTests
     public async Task Oversized_content_is_rejected_without_allocating_the_declared_size()
     {
         var storage = new StubStorage();
-        var service = new MediaService(storage, new StubRepository(), new KeepImages());
+        var service = new MediaService(storage, new StubRepository(), new KeepImages(), new FakeWorkspaceLimits());
         await using var content = new MemoryStream("%PDF-1.7"u8.ToArray());
 
         var exception = await Assert.ThrowsAsync<ValidationException>(() =>
@@ -109,7 +109,7 @@ public sealed class MediaServiceTests
     public async Task Upload_records_the_owner_of_the_file()
     {
         var repository = new StubRepository();
-        var service = new MediaService(new StubStorage(), repository, new KeepImages());
+        var service = new MediaService(new StubStorage(), repository, new KeepImages(), new FakeWorkspaceLimits());
         await using var content = new MemoryStream([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
         var owner = MediaOwner.OfClient(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
 
@@ -125,7 +125,7 @@ public sealed class MediaServiceTests
     {
         var media = MediaAsset.Create("stored", "a.png", "image/png", 8, DateTimeOffset.UtcNow, null, null, null);
         var storage = new StubStorage();
-        var service = new MediaService(storage, new StubRepository(media, refuseDelete: true), new KeepImages());
+        var service = new MediaService(storage, new StubRepository(media, refuseDelete: true), new KeepImages(), new FakeWorkspaceLimits());
 
         await Assert.ThrowsAsync<ConflictException>(() => service.DeleteAsync(media.Id, CancellationToken.None));
 
@@ -136,7 +136,7 @@ public sealed class MediaServiceTests
     public async Task Delete_content_continues_past_storage_failures()
     {
         var storage = new StubStorage { FailOn = "first" };
-        var service = new MediaService(storage, new StubRepository(), new KeepImages());
+        var service = new MediaService(storage, new StubRepository(), new KeepImages(), new FakeWorkspaceLimits());
 
         await service.DeleteContentAsync(["first", "second"], CancellationToken.None);
 
@@ -165,7 +165,7 @@ public sealed class MediaServiceTests
     public async Task Shared_uploads_accept_videos_documents_and_text(string contentType, byte[] bytes)
     {
         var storage = new StubStorage();
-        var service = new MediaService(storage, new StubRepository(), new KeepImages());
+        var service = new MediaService(storage, new StubRepository(), new KeepImages(), new FakeWorkspaceLimits());
         await using var content = new MemoryStream(bytes);
 
         await service.UploadAsync(content, "file", contentType, content.Length, MediaOwner.Platform(null), MediaUploadPolicy.Shared, CancellationToken.None);
@@ -180,7 +180,7 @@ public sealed class MediaServiceTests
     public async Task Shared_uploads_still_check_types_and_signatures(string contentType, byte[] bytes, string field)
     {
         var storage = new StubStorage();
-        var service = new MediaService(storage, new StubRepository(), new KeepImages());
+        var service = new MediaService(storage, new StubRepository(), new KeepImages(), new FakeWorkspaceLimits());
         await using var content = new MemoryStream(bytes);
 
         var exception = await Assert.ThrowsAsync<ValidationException>(() => service.UploadAsync(
@@ -198,7 +198,7 @@ public sealed class MediaServiceTests
     public async Task Video_uploads_accept_videos_only(string contentType, byte[] bytes, string? refusedField)
     {
         var storage = new StubStorage();
-        var service = new MediaService(storage, new StubRepository(), new KeepImages());
+        var service = new MediaService(storage, new StubRepository(), new KeepImages(), new FakeWorkspaceLimits());
         await using var content = new MemoryStream(bytes);
 
         var upload = () => service.UploadAsync(content, "demo", contentType, content.Length, MediaOwner.Platform(null), MediaUploadPolicy.Video, CancellationToken.None);
@@ -218,7 +218,7 @@ public sealed class MediaServiceTests
     [Fact]
     public async Task Size_limits_depend_on_the_upload_policy()
     {
-        var service = new MediaService(new StubStorage(), new StubRepository(), new KeepImages());
+        var service = new MediaService(new StubStorage(), new StubRepository(), new KeepImages(), new FakeWorkspaceLimits());
         await using var content = new MemoryStream([0x25, 0x50, 0x44, 0x46, 0x2D]);
 
         var standard = await Assert.ThrowsAsync<ValidationException>(() => service.UploadAsync(content, "big.pdf", "application/pdf",
@@ -237,7 +237,7 @@ public sealed class MediaServiceTests
         var storage = new StubStorage();
         var repository = new StubRepository();
         var processor = new KeepImages { Output = [1, 2, 3] };
-        var service = new MediaService(storage, repository, processor);
+        var service = new MediaService(storage, repository, processor, new FakeWorkspaceLimits());
         await using var content = new MemoryStream([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
 
         await service.UploadAsync(content, "photo.png", "image/png", content.Length, MediaOwner.Platform(null), CancellationToken.None);
@@ -252,7 +252,7 @@ public sealed class MediaServiceTests
     {
         var storage = new StubStorage();
         var processor = new KeepImages { Output = [1] };
-        var service = new MediaService(storage, new StubRepository(), processor);
+        var service = new MediaService(storage, new StubRepository(), processor, new FakeWorkspaceLimits());
         await using var content = new MemoryStream("%PDF-1.7"u8.ToArray());
 
         await service.UploadAsync(content, "plan.pdf", "application/pdf", content.Length, MediaOwner.Platform(null), CancellationToken.None);

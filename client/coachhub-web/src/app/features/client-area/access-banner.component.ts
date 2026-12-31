@@ -11,6 +11,8 @@ export interface MyAccess {
   startsOn: string | null;
   endsOn: string | null;
   features: Array<{ feature: ClientFeature; access: FeatureAccess }>;
+  /** The coach's own workspace is read-only (P26), so everything here is too. */
+  coachReadOnly?: boolean;
 }
 
 /** The signed-in client's subscription status and what each part of the client area allows (§57). */
@@ -70,6 +72,7 @@ export class AccessBannerComponent implements OnInit {
   readonly message = computed(() => { const access = this.access(); return access ? restrictionText(access, this.i18n) : null; });
   /** What restores access: the coach resumes a suspension, a sold period only has to start, anything else is renewed. */
   readonly kept = computed(() => {
+    if (this.access()?.coachReadOnly) return this.i18n.translate('client.access.keptCoach');
     switch (this.access()?.subscriptionStatus) {
       case 'Suspended': return this.i18n.translate('client.access.keptSuspended');
       case 'Pending': return this.i18n.translate('client.access.opensOnStart');
@@ -78,6 +81,7 @@ export class AccessBannerComponent implements OnInit {
   });
   readonly headline = computed(() => {
     const access = this.access();
+    if (access?.coachReadOnly) return this.i18n.translate('client.access.coachReadOnly');
     const date = (value: string | null | undefined) => this.i18n.formatDate(value, 'd MMMM y');
     switch (access?.subscriptionStatus) {
       case 'Expired': return access.endsOn ? this.i18n.translate('client.access.ended', { date: date(access.endsOn) }) : this.i18n.translate('client.access.endedNoDate');

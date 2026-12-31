@@ -114,6 +114,13 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
   - Anything about clients is `CoachOnly`. `CoachOrAdmin` is only for the areas both use (default foods, exercises, fitness tests, reference data, audit); the list is pinned in `AdministratorSurfaceTests`, which also calls every client address as an administrator and expects a refusal.
   - Never add a coach picker or a `coachId` input for the Administrator to act inside a coach's workspace. Coach web addresses are the one exception (`admin/coaches`).
 
+- **Coach plans (D8)** — implemented in P26; see `docs/product/phases/P26_COACH_PLANS.md`.
+  - What coaches pay the platform (`CoachPlans` folders: `PlatformPlan`, `CoachSubscription`, `CoachPayment`) is separate from client billing. These coach rows are `IPlatformManaged`: the Administrator writes them, the coach reads their own, clients see nothing.
+  - `CoachSubscription.StatusOn` has an SQL twin, `CoachPlanQueries.WithPlanStatus`; keep them identical. The end date is the first day without the plan, then `GraceDays` (7) of full use, then read-only for the coach and their clients.
+  - Read-only is enforced by the `CoachOnly`/`CoachOrAdmin` policies (`WorkspaceAccessRequirement`) and, for clients, by `SubscriptionAccessService`. A coach POST that changes nothing declares `[AllowedWhenReadOnly]`.
+  - Anything that adds an active client or a file asks `IWorkspaceLimits` first; files go through `MediaService`, which does.
+  - Coaches and clients get their login from an invitation (`InvitationLinks`); nobody types another person's password. The exception is administrators' accounts.
+
 - **Tenancy (D1, D7)** — implemented in P1; see `docs/product/phases/P01_TENANCY.md`.
   - A coach-owned entity implements `ITenantOwned` (or `IOptionalTenantOwned`) from `Domain/Common/TenantOwnership.cs` and takes `coachId` in its `Create` factory. `TenantModel` then adds its `Coach` foreign key and global query filter automatically; never filter by coach by hand.
   - `ICurrentUser.Scope` (Application) drives the filters: system work is `Unrestricted`, an administrator sees platform rows only (`Platform`, D8), a coach sees their tenant, a client sees only their own rows, anonymous callers see nothing. `CoachHubDbContext` also rejects cross-tenant writes on save.
@@ -216,7 +223,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 
 The codebase implements phases 0–21 of the legacy migration, reworked by product phases P0–P18. Known gaps against REQUIREMENTS.md:
 
-- product phases P0–P18, P10A, P18A (cleanup), P19 (localisation; the client area in Arabic) P20 (photo privacy, check-in search, uploaded videos, tests in the dashboard and reports, metric units), P21 (every staff screen, server message, PDF label and CSV header in Arabic) and P22 (tracking correctness and subscription operations) are delivered. P23's repository work is done (dependencies, runtime requirement, re-review, query plans, runbook; `docs/product/phases/P23_RELEASE_READINESS.md`). P24 (the coach trial's six features, `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`) and P25 (platform boundary) are delivered too. What remains is P26, P28, P29 and P30 (see the roadmap), then staging and the owner's production sign-off (`docs/deployment/PRODUCTION_SIGNOFF.md`).
+- product phases P0–P18, P10A, P18A (cleanup), P19 (localisation; the client area in Arabic) P20 (photo privacy, check-in search, uploaded videos, tests in the dashboard and reports, metric units), P21 (every staff screen, server message, PDF label and CSV header in Arabic) and P22 (tracking correctness and subscription operations) are delivered. P23's repository work is done (dependencies, runtime requirement, re-review, query plans, runbook; `docs/product/phases/P23_RELEASE_READINESS.md`). P24 (the coach trial's six features, `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`), P25 (platform boundary) and P26 (coach plans) are delivered too. What remains is P28, P29 and P30 (see the roadmap), then staging and the owner's production sign-off (`docs/deployment/PRODUCTION_SIGNOFF.md`).
 - Scale-out (more than one API instance) is backlog: SignalR has no backplane.
 
 Treat these as planned rework, not conventions to preserve.

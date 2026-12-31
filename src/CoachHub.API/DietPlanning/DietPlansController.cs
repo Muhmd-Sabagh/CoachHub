@@ -1,3 +1,4 @@
+using CoachHub.API.Auth;
 using CoachHub.API.Common.Routing;
 using CoachHub.Application.Auth;
 using CoachHub.Application.Common.Models;
@@ -75,6 +76,7 @@ public sealed class NutritionCalculatorController(NutritionTargetService targets
 {
     /// <summary>Calorie and macro targets (§14, §15) with the coach's coefficients.</summary>
     [HttpPost("energy")]
+    [AllowedWhenReadOnly]
     public Task<EnergyCalculatorResponse> CalculateEnergy(EnergyCalculatorInput input, CancellationToken cancellationToken) =>
         targets.CalculateAsync(input, cancellationToken);
 }

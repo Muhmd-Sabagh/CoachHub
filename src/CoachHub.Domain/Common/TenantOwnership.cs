@@ -9,6 +9,12 @@ public interface ITenantOwned
     Guid CoachId { get; }
 }
 
+/// <summary>
+/// What the platform keeps about a coach as its customer (P26): the coach's plan and payments. The administrator writes
+/// it, the coach reads their own, and clients never see it.
+/// </summary>
+public interface IPlatformManaged : ITenantOwned;
+
 /// <summary>An entity that is either platform-level (no coach) or owned by one coach.</summary>
 public interface IOptionalTenantOwned
 {

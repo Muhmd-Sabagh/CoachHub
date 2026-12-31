@@ -21,7 +21,11 @@ public enum NotificationEvent
     CheckInReviewed,
     NewMessage,
     SubscriptionExpired,
-    SubscriptionEndingSoon
+    SubscriptionEndingSoon,
+    /// <summary>The coach's own platform plan ends within a week (P26).</summary>
+    PlatformPlanEnding,
+    /// <summary>The coach's own platform plan ended: it is due, or the workspace became read-only (P26).</summary>
+    PlatformPlanEnded
 }
 
 public sealed class Notification : Entity, IOptionalTenantOwned
@@ -207,5 +211,8 @@ public enum NotificationEmailEvents
     NewMessage = 1 << (int)NotificationEvent.NewMessage,
     SubscriptionExpired = 1 << (int)NotificationEvent.SubscriptionExpired,
     SubscriptionEndingSoon = 1 << (int)NotificationEvent.SubscriptionEndingSoon,
-    All = NewWorkout | NewDiet | NewProgram | ProgramUpdated | CheckInRequired | CheckInReviewed | NewMessage | SubscriptionExpired | SubscriptionEndingSoon
+    PlatformPlanEnding = 1 << (int)NotificationEvent.PlatformPlanEnding,
+    PlatformPlanEnded = 1 << (int)NotificationEvent.PlatformPlanEnded,
+    All = NewWorkout | NewDiet | NewProgram | ProgramUpdated | CheckInRequired | CheckInReviewed | NewMessage | SubscriptionExpired | SubscriptionEndingSoon |
+        PlatformPlanEnding | PlatformPlanEnded
 }

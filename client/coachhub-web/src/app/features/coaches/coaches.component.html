@@ -14,7 +14,13 @@
     <label><span>{{ 'coaches.displayName' | translate }}</span><input name="displayName" [(ngModel)]="editor().displayName" required maxlength="200" /></label>
     <label><span>{{ 'coaches.email' | translate }}</span><input type="email" name="email" [(ngModel)]="editor().email" required /></label>
     <label><span>{{ 'coaches.userName' | translate }}</span><input name="userName" [(ngModel)]="editor().userName" [placeholder]="'coaches.userNameHint' | translate" /></label>
-    <label><span>{{ 'coaches.password' | translate }}</span><input type="password" name="password" [(ngModel)]="editor().password" autocomplete="new-password" [placeholder]="'coaches.passwordHint' | translate" /></label>
+    <label><span>{{ 'coachPlan.plan' | translate }}</span><select name="planId" [(ngModel)]="editor().planId">
+      <option value="">{{ 'coachPlan.none' | translate }}</option>
+      @for (p of plans(); track p.id) { @if (p.isActive) { <option [value]="p.id" translate="no">{{ p | localName }}</option> } }
+    </select></label>
+    @if (editor().planId) {
+      <label><span>{{ 'coachPlan.trialDays' | translate }}</span><input type="number" min="0" max="365" name="trialDays" [(ngModel)]="editor().trialDays" required /><small>{{ 'coachPlan.trialHint' | translate }}</small></label>
+    }
     <div class="form-actions"><button class="button button-primary" type="submit" [disabled]="saving()">{{ 'coaches.add' | translate }}</button></div>
   </form>
 </section>
@@ -24,23 +30,28 @@
     <h2>{{ 'coaches.all' | translate }}</h2>
     <form class="filter-row" (ngSubmit)="load(1)">
       <label><span>{{ 'common.search' | translate }}</span><input name="search" [(ngModel)]="search" [placeholder]="'coaches.namePlaceholder' | translate" /></label>
+      <label><span>{{ 'coachPlan.plan' | translate }}</span><select name="planStatus" [(ngModel)]="planStatus" (ngModelChange)="load(1)">
+        <option value="">{{ 'common.all' | translate }}</option>
+        @for (s of statuses; track s) { <option [value]="s">{{ s | enumLabel: 'coachPlanStatus' }}</option> }
+      </select></label>
       <button class="button button-secondary" type="submit">{{ 'common.search' | translate }}</button>
       <button class="button button-secondary" type="button" (click)="export()">{{ 'coaches.export' | translate }}</button>
     </form>
   </div>
   <div class="table-scroll">
     <table class="list-table">
-      <thead><tr><th>{{ 'common.coach' | translate }}</th><th>{{ 'coaches.login' | translate }}</th><th>{{ 'coaches.clients' | translate }}</th><th>{{ 'coaches.storage' | translate }}</th><th>{{ 'coaches.lastLogin' | translate }}</th><th>{{ 'common.status' | translate }}</th><th></th></tr></thead>
+      <thead><tr><th>{{ 'common.coach' | translate }}</th><th>{{ 'coaches.login' | translate }}</th><th>{{ 'coachPlan.plan' | translate }}</th><th>{{ 'coaches.clients' | translate }}</th><th>{{ 'coaches.storage' | translate }}</th><th>{{ 'coaches.lastLogin' | translate }}</th><th></th></tr></thead>
       <tbody>
         @for (coach of page().items; track coach.id) {
           <tr>
             <td><strong translate="no">{{ coach.displayName }}</strong></td>
-            <td translate="no" [attr.data-label]="'coaches.login' | translate">{{ coach.userName || coach.email || '—' }}</td>
+            <td translate="no" [attr.data-label]="'coaches.login' | translate"><span>{{ coach.userName || coach.email || '—' }}@if (coach.invitationPending) { <small class="block muted" translate="yes">{{ 'coaches.invitationPending' | translate }}</small> }</span></td>
+            <td [attr.data-label]="'coachPlan.plan' | translate"><span><app-status-badge [value]="coach.planStatus" enumName="coachPlanStatus" />
+              @if (coach.planEndsOn; as ends) { <small class="block"><bdi translate="no">{{ { nameEn: coach.planNameEn!, nameAr: coach.planNameAr } | localName }}</bdi> · {{ ends | localDate: 'd MMM y' }}</small> }</span></td>
             <td [attr.data-label]="'coaches.clients' | translate">{{ coach.clientCount }}</td>
             <td [attr.data-label]="'coaches.storage' | translate">{{ size(coach.storageBytes) }}</td>
             <td [attr.data-label]="'coaches.lastLogin' | translate">@if (coach.lastLoginAt; as at) { {{ at | localDate: 'd MMM y, HH:mm' }} } @else { {{ 'coaches.never' | translate }} }</td>
-            <td [attr.data-label]="'common.status' | translate">{{ (coach.isActive ? 'common.active' : 'common.inactive') | translate }}</td>
-            <td class="actions"><button class="link-button" type="button" (click)="openHosts(coach)">{{ 'brand.hosts' | translate }}</button><button class="link-button" type="button" (click)="toggle(coach)">{{ (coach.isActive ? 'coaches.deactivate' : 'coaches.activate') | translate }}</button></td>
+            <td class="actions"><button class="link-button" type="button" (click)="planOf.set(coach)">{{ 'coachPlan.plan' | translate }}</button>@if (coach.invitationPending && coach.isActive) { <button class="link-button" type="button" (click)="invite(coach)">{{ 'coaches.invite' | translate }}</button> }<button class="link-button" type="button" (click)="openHosts(coach)">{{ 'brand.hosts' | translate }}</button><button class="link-button" type="button" (click)="toggle(coach)">{{ (coach.isActive ? 'coaches.deactivate' : 'coaches.activate') | translate }}</button></td>
           </tr>
         } @empty {
           <tr><td colspan="7">{{ (loading() ? 'common.loading' : 'coaches.none') | translate }}</td></tr>
@@ -71,4 +82,7 @@
       </form>
     </section>
   </div>
+}
+@if (planOf(); as coach) {
+  <app-coach-plan-dialog [coachId]="coach.id" [name]="coach.displayName" [plans]="plans()" (changed)="load()" (closed)="planOf.set(null)" />
 }

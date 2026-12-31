@@ -106,7 +106,7 @@ public sealed class EffectiveBrandTests
         new FakeCoachRepository(),
         TestTenancy.CoachOwnership(),
         new FakeCurrentUser(TenantScope.None),
-        new MediaService(new NullStorage(), new NullMedia(), new NullImageProcessor()),
+        new MediaService(new NullStorage(), new NullMedia(), new NullImageProcessor(), new FakeWorkspaceLimits()),
         new NullStorage(),
         TimeProvider.System);
 }

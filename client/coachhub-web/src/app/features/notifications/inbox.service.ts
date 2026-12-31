@@ -5,11 +5,14 @@ import { environment } from '../../../environments/environment';
 import { PagedResult } from '../../shared/models/paged-result';
 
 export type NotificationEvent =
-  | 'NewWorkout' | 'NewDiet' | 'NewProgram' | 'ProgramUpdated' | 'CheckInRequired' | 'CheckInReviewed' | 'NewMessage' | 'SubscriptionEndingSoon' | 'SubscriptionExpired';
+  | 'NewWorkout' | 'NewDiet' | 'NewProgram' | 'ProgramUpdated' | 'CheckInRequired' | 'CheckInReviewed' | 'NewMessage' | 'SubscriptionEndingSoon' | 'SubscriptionExpired'
+  | 'PlatformPlanEnding' | 'PlatformPlanEnded';
 
 export const notificationEvents: NotificationEvent[] = [
   'NewWorkout', 'NewDiet', 'NewProgram', 'ProgramUpdated', 'CheckInRequired', 'CheckInReviewed', 'NewMessage', 'SubscriptionEndingSoon', 'SubscriptionExpired',
 ];
+/** About a coach's own plan with the platform (P26); nobody else receives them. */
+export const coachNotificationEvents: NotificationEvent[] = ['PlatformPlanEnding', 'PlatformPlanEnded'];
 
 export interface InboxItem {
   id: string;

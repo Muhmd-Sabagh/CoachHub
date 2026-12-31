@@ -1,4 +1,5 @@
 using CoachHub.Application.Coaches;
+using CoachHub.Application.CoachPlans;
 using CoachHub.Application.Common.Tenancy;
 using CoachHub.Domain.Coaches;
 
@@ -35,4 +36,16 @@ internal static class TestTenancy
     /// <summary>Ownership as seen by a signed-in coach: new records belong to <see cref="CoachId"/>.</summary>
     public static CoachOwnership CoachOwnership() =>
         new(FakeCurrentUser.ForCoach(CoachId));
+}
+
+/// <summary>A coach without a plan: no limits. Tests set <see cref="Refuse"/> for a coach at theirs.</summary>
+internal sealed class FakeWorkspaceLimits : IWorkspaceLimits
+{
+    public Exception? Refuse { get; init; }
+
+    public Task<bool> CanWriteAsync(Guid coachId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task EnsureClientSlotAsync(Guid coachId, CancellationToken cancellationToken) => Answer();
+    public Task EnsureStorageAsync(Guid coachId, long sizeBytes, CancellationToken cancellationToken) => Answer();
+
+    private Task Answer() => Refuse is null ? Task.CompletedTask : Task.FromException(Refuse);
 }

@@ -1,16 +1,22 @@
 using CoachHub.Application.Auth;
 using CoachHub.Application.Auth.Sessions;
 using CoachHub.Application.Coaches;
+using CoachHub.Application.CoachPlans;
 using CoachHub.Application.Common.Exceptions;
+using CoachHub.Application.Common.Localization;
 using CoachHub.Application.Common.Models;
+using CoachHub.Application.Communications;
 using CoachHub.Application.Exports;
 using CoachHub.Domain.Auditing;
 using CoachHub.Domain.Auth;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.Coaches;
+using CoachHub.Domain.CoachPlans;
+using CoachHub.Domain.Communications;
 using CoachHub.Domain.Media;
 using CoachHub.Infrastructure.Auth;
 using CoachHub.Infrastructure.Auth.Persistence;
+using CoachHub.Infrastructure.CoachPlans;
 using CoachHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +29,9 @@ public sealed class CoachAdministrationService(
     UserManager<User> users,
     RoleManager<Role> roles,
     SessionService sessions,
+    InvitationLinks invitations,
+    NotificationService notifications,
+    CoachPlanService plans,
     TimeProvider timeProvider) : ICoachAdministrationService
 {
     public async Task<PagedResult<CoachResponse>> ListAsync(CoachQuery query, CancellationToken cancellationToken)
@@ -42,11 +51,11 @@ public sealed class CoachAdministrationService(
             .ToArrayAsync(cancellationToken);
         var rows = await MapAsync(coaches, cancellationToken);
         var content = Csv.Write(
-            CsvHeaders.Localize(["Coach", "Email", "Active", "Clients", "Storage (MB)", "Last sign-in (UTC)", "Created"]),
+            CsvHeaders.Localize(["Coach", "Email", "Active", "Clients", "Storage (MB)", "Last sign-in (UTC)", "Created", "Plan", "Plan status", "Plan ends"]),
             rows.Select(row => new object?[]
             {
                 row.DisplayName, row.Email, row.IsActive, row.ClientCount, row.StorageBytes / (1024m * 1024m),
-                row.LastLoginAt, row.CreatedAt
+                row.LastLoginAt, row.CreatedAt, row.PlanNameEn, row.PlanStatus, row.PlanEndsOn
             }));
         db.RecordAudit("DataExport", null, AuditOperation.Create, null, null,
             new Dictionary<string, (object? From, object? To)> { ["Dataset"] = (null, "Coaches"), ["Rows"] = (null, rows.Count) });
@@ -65,9 +74,11 @@ public sealed class CoachAdministrationService(
         if (string.IsNullOrWhiteSpace(input.Email)) errors["email"] = ["An email address is required."];
         if (errors.Count > 0) throw new ValidationException(errors);
 
+        await invitations.EnsureFreeAsync(input.Email.Trim(), null);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var coach = Coach.Create(input.DisplayName, timeProvider.GetUtcNow());
         db.Add(coach);
+        if (input.PlanId is { } planId) await plans.StartAsync(coach.Id, planId, input.TrialDays, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
         var user = new User
@@ -80,14 +91,33 @@ public sealed class CoachAdministrationService(
             CoachId = coach.Id,
             LockoutEnabled = true
         };
-        var created = string.IsNullOrWhiteSpace(input.Password)
-            ? await users.CreateAsync(user)
-            : await users.CreateAsync(user, input.Password);
-        AccountRules.Ensure(created);
+        AccountRules.Ensure(await users.CreateAsync(user));
         await AccountRules.EnsureRoleAsync(roles, AuthRoles.Coach);
         AccountRules.Ensure(await users.AddToRoleAsync(user, AuthRoles.Coach));
+        await SendInvitationAsync(user, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return (await MapAsync([coach], cancellationToken))[0];
+    }
+
+    public async Task<CoachResponse> InviteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var coach = await FindRequiredAsync(id, cancellationToken);
+        if (!coach.IsActive) throw new ConflictException("Activate the coach before inviting them.");
+        var user = await users.Users.SingleOrDefaultAsync(account => account.CoachId == coach.Id, cancellationToken)
+            ?? throw new ConflictException("The coach has no login account.");
+        if (await users.HasPasswordAsync(user))
+            throw new ConflictException("The coach already set a password; they can use “Forgot password” if needed.");
+        await SendInvitationAsync(user, cancellationToken);
+        return (await MapAsync([coach], cancellationToken))[0];
+    }
+
+    /// <summary>Platform mail, under the platform's brand. The coach chose no language yet, so it follows the administrator's.</summary>
+    private async Task SendInvitationAsync(User user, CancellationToken cancellationToken)
+    {
+        var language = user.PreferredLanguage ?? UiCulture.Current;
+        await notifications.SchedulePlatformAsync(new(null, NotificationChannel.Email, user.Email!,
+            Messages.Text("notice.coachInvitation.title", language),
+            Messages.Text("notice.coachInvitation.body", language, user.DisplayName, await invitations.CreateAsync(user)), null), cancellationToken);
     }
 
     public async Task<CoachResponse> UpdateAsync(Guid id, CoachUpdateInput input, CancellationToken cancellationToken)
@@ -122,6 +152,7 @@ public sealed class CoachAdministrationService(
         var coaches = db.Set<Coach>().AsNoTracking();
         if (query.SearchTerm is { } term) coaches = coaches.Where(coach => coach.DisplayName.Contains(term));
         if (query.IsActive.HasValue) coaches = coaches.Where(coach => coach.IsActive == query.IsActive.Value);
+        if (query.PlanStatus is { } status) coaches = coaches.WithPlanStatus(db, status, timeProvider.Today());
         return coaches;
     }
 
@@ -138,11 +169,19 @@ public sealed class CoachAdministrationService(
         var storage = await db.Set<MediaAsset>().IgnoreQueryFilters().Where(media => ids.Contains(media.CoachId))
             .GroupBy(media => media.CoachId!.Value).Select(group => new { CoachId = group.Key, Bytes = group.Sum(media => media.SizeBytes) })
             .ToDictionaryAsync(group => group.CoachId, group => group.Bytes, cancellationToken);
+        var ownIds = coaches.Select(coach => coach.Id).ToArray();
+        var subscriptions = await db.Set<CoachSubscription>().AsNoTracking().Where(plan => ownIds.Contains(plan.CoachId))
+            .ToDictionaryAsync(plan => plan.CoachId, cancellationToken);
+        var today = timeProvider.Today();
         return coaches.Select(coach =>
         {
             var account = accounts.GetValueOrDefault(coach.Id);
+            var plan = subscriptions.GetValueOrDefault(coach.Id);
             return new CoachResponse(coach.Id, coach.DisplayName, coach.IsActive, coach.CreatedAt, account?.Id, account?.Email,
-                account?.UserName, clients.GetValueOrDefault(coach.Id), storage.GetValueOrDefault(coach.Id), account?.LastLoginAt);
+                account?.UserName, clients.GetValueOrDefault(coach.Id), storage.GetValueOrDefault(coach.Id), account?.LastLoginAt,
+                account is { PasswordHash: null },
+                CoachSubscription.StatusOn(today, coach.IsActive, plan?.EndsOn, plan?.IsTrial ?? false),
+                plan?.PlanNameEn, plan?.PlanNameAr, plan?.EndsOn);
         }).ToArray();
     }
 }

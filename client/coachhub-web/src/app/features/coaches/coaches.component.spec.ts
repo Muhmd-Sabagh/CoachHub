@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CoachesComponent } from './coaches.component';
 
@@ -16,10 +17,11 @@ describe('CoachesComponent (signal state, P18A)', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   function bootstrap(): HTMLElement {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     const host = document.createElement('app-coaches');
     document.body.appendChild(host);
     TestBed.inject(ApplicationRef).bootstrap(CoachesComponent, host);
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/admin/plans').flush([]);
     return host;
   }
 
@@ -27,11 +29,13 @@ describe('CoachesComponent (signal state, P18A)', () => {
     const host = bootstrap();
     await settle();
     TestBed.inject(HttpTestingController).expectOne(x => x.url === '/api/v1/admin/coaches').flush({
-      items: [{ id: 'c1', displayName: 'Coach Sam', email: 'sam@example.test', userName: 'sam', isActive: true, clientCount: 3 }],
+      items: [{ id: 'c1', displayName: 'Coach Sam', email: 'sam@example.test', userName: 'sam', isActive: true, clientCount: 3, planStatus: 'PastDue', planNameEn: 'Basic', planEndsOn: '2027-01-10', invitationPending: true }],
       pageNumber: 1, pageSize: 20, totalCount: 1, totalPages: 1,
     });
     await settle();
     expect(host.textContent).toContain('Coach Sam');
+    expect(host.textContent).toContain('Payment due');
+    expect(host.textContent).toContain('Invited, no password yet');
     expect(host.textContent).not.toContain('Loading…');
   });
 

@@ -3,6 +3,8 @@ using CoachHub.Application.Common.Models;
 using CoachHub.Application.Notifications;
 using CoachHub.Domain.CheckIns;
 using CoachHub.Domain.Clients;
+using CoachHub.Domain.CoachPlans;
+using CoachHub.Domain.Coaches;
 using CoachHub.Domain.Common;
 using CoachHub.Domain.Communications;
 using CoachHub.Domain.DietPlanning;
@@ -143,11 +145,22 @@ public sealed class PlanLookup(CoachHubDbContext dbContext) : IPlanLookup
 /// <summary>The time-based events across all coaches; it runs as system work, so the tenant filters are unrestricted.</summary>
 public sealed class NotificationEventSource(CoachHubDbContext dbContext) : INotificationEventSource
 {
-    public async Task<IReadOnlyList<DueCheckIn>> DueCheckInsAsync(DateOnly dueOnOrBefore, CancellationToken cancellationToken) =>
-        await dbContext.Set<Client>().AsNoTracking()
+    public async Task<IReadOnlyList<DueCheckIn>> DueCheckInsAsync(DateOnly today, DateOnly dueOnOrBefore, CancellationToken cancellationToken)
+    {
+        var endedBy = today.AddDays(-CoachSubscription.GraceDays);
+        return await dbContext.Set<Client>().AsNoTracking()
+            .Where(x => dbContext.Set<Coach>().Any(coach => coach.Id == x.CoachId && coach.IsActive) &&
+                !dbContext.Set<CoachSubscription>().Any(plan => plan.CoachId == x.CoachId && plan.EndsOn <= endedBy))
             .Where(x => x.IsActive && x.CheckInDueOn != null && x.CheckInDueOn <= dueOnOrBefore &&
                 dbContext.Set<CheckInSchedule>().Any(schedule => schedule.ClientId == x.Id))
             .Select(x => new DueCheckIn(x.Id, x.CoachId, x.CheckInDueOn!.Value))
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<CoachPlanDate>> CoachPlanDatesAsync(DateOnly endsFrom, DateOnly endsTo, CancellationToken cancellationToken) =>
+        await dbContext.Set<CoachSubscription>().AsNoTracking()
+            .Where(x => x.EndsOn >= endsFrom && x.EndsOn <= endsTo && dbContext.Set<Coach>().Any(coach => coach.Id == x.CoachId && coach.IsActive))
+            .Select(x => new CoachPlanDate(x.CoachId, x.PlanNameEn, x.PlanNameAr, x.EndsOn))
             .ToArrayAsync(cancellationToken);
 
     public async Task<IReadOnlyList<EndingSubscription>> EndingSubscriptionsAsync(DateOnly today, CancellationToken cancellationToken) =>

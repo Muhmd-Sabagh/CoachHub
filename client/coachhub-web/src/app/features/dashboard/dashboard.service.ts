@@ -37,7 +37,7 @@ export interface CoachDashboard {
   revenue: RevenueLine[];
 }
 
-/** Counts only (P25): no client names and no money clients pay their coaches. */
+/** Counts only (P25): no client names and no money clients pay their coaches. Revenue is what coaches paid the platform (P26). */
 export interface AdminDashboard {
   from: string;
   to: string;
@@ -48,6 +48,9 @@ export interface AdminDashboard {
   activeUsers: number;
   newUsers: { coaches: number; clients: number };
   storageBytes: number;
+  plans: Array<{ status: string; count: number }>;
+  plansEndingSoon: number;
+  revenue: Array<{ currencyCode: string; payments: number; amount: number }>;
   userActivity: Array<{ date: string; activeUsers: number; changes: number }>;
   usage: { workoutsLogged: number; foodEntries: number; progressEntries: number; checkInsSent: number; chatMessages: number; filesShared: number; plansDelivered: number; formSubmissions: number };
 }

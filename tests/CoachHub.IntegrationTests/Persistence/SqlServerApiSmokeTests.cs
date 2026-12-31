@@ -25,7 +25,7 @@ public sealed class SqlServerApiSmokeTests(CoachHubSqlApiFactory factory) : ICla
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var coachResponse = await client.PostAsJsonAsync(
             "/api/v1/admin/coaches",
-            new CoachCreateInput("Smoke Coach " + suffix, $"smoke.{suffix}@coachhub.test", null, null),
+            new CoachCreateInput("Smoke Coach " + suffix, $"smoke.{suffix}@coachhub.test", null),
             CancellationToken.None);
         Assert.Equal(HttpStatusCode.Created, coachResponse.StatusCode);
         var coach = await coachResponse.Content.ReadFromJsonAsync<CoachResponse>(CancellationToken.None);

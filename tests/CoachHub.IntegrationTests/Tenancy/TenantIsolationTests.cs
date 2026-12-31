@@ -189,10 +189,16 @@ public sealed class TenantIsolationTests(CoachHubSqlApiFactory factory) : IClass
         var admin = factory.CreateAdminClient();
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var create = await admin.PostAsJsonAsync("/api/v1/admin/coaches", new CoachCreateInput(
-            "Coach " + suffix, $"coach.{suffix}@coachhub.test", "coach" + suffix, "CoachPassword!123"));
+            "Coach " + suffix, $"coach.{suffix}@coachhub.test", "coach" + suffix));
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
         var coach = (await create.Content.ReadFromJsonAsync<CoachResponse>())!;
         Assert.Equal("coach" + suffix, coach.UserName);
+        using (var scope = factory.Services.CreateScope())
+        {
+            // As the invitation link would (CoachPlanEndpointTests covers that).
+            var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Infrastructure.Auth.Persistence.User>>();
+            Assert.True((await users.AddPasswordAsync((await users.FindByEmailAsync(coach.Email!))!, "CoachPassword!123")).Succeeded);
+        }
 
         var anonymous = factory.CreateClient();
         var login = await anonymous.PostAsJsonAsync("/api/v1/auth/login",

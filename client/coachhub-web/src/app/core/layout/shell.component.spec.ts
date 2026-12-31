@@ -11,7 +11,7 @@ describe('ShellComponent menu', () => {
 
   it('gives administrators the platform and none of the coach pages (P25)', () => {
     expect(routes('Administrator')).toEqual(
-      ['/dashboard', '/coaches', '/nutrition', '/training', '/fitness-tests', '/accounts', '/audit', '/settings']);
+      ['/dashboard', '/coaches', '/platform-plans', '/nutrition', '/training', '/fitness-tests', '/accounts', '/audit', '/settings']);
   });
 
   it('lists every coach page once', () => {

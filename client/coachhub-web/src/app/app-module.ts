@@ -31,6 +31,7 @@ import { MediaLinkComponent } from './shared/components/media-link/media-link.co
 import { IconComponent } from './shared/components/icon/icon.component';
 import { PlanCopyComponent } from './features/plans/plan-copy.component';
 import { I18N_PIPES } from './shared/pipes/translate.pipe';
+import { PlanBannerComponent } from './features/coach-plans/plan-banner.component';
 import { NotificationBellComponent } from './features/notifications/notification-bell.component';
 @NgModule({
   declarations: [
@@ -46,7 +47,7 @@ import { NotificationBellComponent } from './features/notifications/notification
     PaginationComponent,
     SearchFilterComponent,
   ],
-  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, IconComponent, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, PlanCopyComponent, SearchSelectComponent, StatusBadgeComponent, ...I18N_PIPES],
+  imports: [BrowserModule, FormsModule, ReactiveFormsModule, AppRoutingModule, NotificationBellComponent, DialogDirective, IconComponent, MediaImageComponent, MediaLinkComponent, MediaVideoComponent, MoneyInputDirective, PlanBannerComponent, PlanCopyComponent, SearchSelectComponent, StatusBadgeComponent, ...I18N_PIPES],
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideMissingPageFileReload(),

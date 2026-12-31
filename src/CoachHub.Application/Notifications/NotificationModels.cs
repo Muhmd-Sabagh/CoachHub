@@ -71,10 +71,15 @@ public sealed record ExpiredSubscription(Guid ClientId, Guid CoachId, string Cli
 /// <summary>A client whose running subscription ends within their coach's ending-soon days (P24).</summary>
 public sealed record EndingSubscription(Guid ClientId, Guid CoachId, string ClientName, DateOnly EndsOn);
 
+/// <summary>An active coach whose platform plan ends soon or ended lately (P26).</summary>
+public sealed record CoachPlanDate(Guid CoachId, string PlanNameEn, string? PlanNameAr, DateOnly EndsOn);
+
 /// <summary>The time-based events, read across tenants by the background scan.</summary>
 public interface INotificationEventSource
 {
-    Task<IReadOnlyList<DueCheckIn>> DueCheckInsAsync(DateOnly dueOnOrBefore, CancellationToken cancellationToken);
+    /// <summary>Open check-ins, without the clients of coaches whose workspace is read-only: they can't send one.</summary>
+    Task<IReadOnlyList<DueCheckIn>> DueCheckInsAsync(DateOnly today, DateOnly dueOnOrBefore, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CoachPlanDate>> CoachPlanDatesAsync(DateOnly endsFrom, DateOnly endsTo, CancellationToken cancellationToken);
     Task<IReadOnlyList<ExpiredSubscription>> ExpiredSubscriptionsAsync(DateOnly today, DateOnly endedSince, CancellationToken cancellationToken);
     Task<IReadOnlyList<EndingSubscription>> EndingSubscriptionsAsync(DateOnly today, CancellationToken cancellationToken);
 }
@@ -129,9 +134,11 @@ public sealed class NoticeText
     private readonly string? code;
     private readonly object?[] values;
     private readonly string? verbatim;
+    private readonly string? arabic;
 
-    private NoticeText(string? code, object?[] values, string? verbatim)
+    private NoticeText(string? code, object?[] values, string? verbatim, string? arabic = null)
     {
+        this.arabic = arabic;
         this.code = code;
         this.values = values;
         this.verbatim = verbatim;
@@ -141,6 +148,9 @@ public sealed class NoticeText
 
     public static NoticeText Verbatim(string text) => new(null, [], text);
 
+    /// <summary>A bilingual name: the Arabic one for Arabic readers when there is one.</summary>
+    public static NoticeText Name(string english, string? arabic) => new(null, [], english, string.IsNullOrWhiteSpace(arabic) ? null : arabic);
+
     public string Render(string language) =>
-        verbatim ?? Messages.Text(code!, language, values.Select(value => value is NoticeText text ? text.Render(language) : value).ToArray());
+        (language == UiCulture.Arabic ? arabic : null) ?? verbatim ?? Messages.Text(code!, language, values.Select(value => value is NoticeText text ? text.Render(language) : value).ToArray());
 }

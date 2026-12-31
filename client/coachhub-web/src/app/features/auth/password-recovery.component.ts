@@ -24,6 +24,8 @@ export class PasswordRecoveryComponent {
   showPassword = false;
   readonly token: string;
   readonly invited: boolean;
+  /** Invited by the platform as a coach (`invite=coach`, P26), not by a coach as a client (`invite=1`). */
+  readonly invitedCoach: boolean;
   readonly busy = signal(false);
   readonly message = signal('');
   /** Why the request was refused, one line each. */
@@ -39,7 +41,8 @@ export class PasswordRecoveryComponent {
     const query = route.snapshot.queryParamMap;
     this.email = query.get('email') ?? '';
     this.token = query.get('token') ?? '';
-    this.invited = !!this.token && query.get('invite') === '1';
+    this.invitedCoach = !!this.token && query.get('invite') === 'coach';
+    this.invited = this.invitedCoach || (!!this.token && query.get('invite') === '1');
   }
 
   submit(): void {

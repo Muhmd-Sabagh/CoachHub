@@ -2,6 +2,7 @@ using CoachHub.Application.CheckIns;
 using CoachHub.Application.Common.Events;
 using CoachHub.Application.Common.Models;
 using CoachHub.Domain.CheckIns;
+using CoachHub.Domain.CoachPlans;
 using CoachHub.Domain.Common;
 using CoachHub.Domain.Communications;
 
@@ -76,17 +77,21 @@ public sealed class CheckInNotificationHandler(NotificationCenter center) : IDom
 /// <summary>
 /// The time-based events (§42), run by a background worker: a check-in that is open and not yet sent ("check-in
 /// required", once per due date), a subscription that ends soon (P24, to the client and the coach), and a client whose subscriptions all ended in the last week ("subscription
-/// expired", to the client and the coach, once per end date).
+/// expired", to the client and the coach, once per end date). Coaches also hear about their own platform plan (P26): a
+/// week before it ends, when it is due, and when their workspace becomes read-only.
 /// </summary>
 public sealed class EventNotificationScanner(INotificationEventSource source, NotificationCenter center, TimeProvider timeProvider)
 {
     /// <summary>How long after an end date the expiry is still announced, so a first run does not flood old ones.</summary>
     public const int ExpiryNoticeDays = 7;
 
+    /// <summary>How many days before the end a coach hears about their platform plan.</summary>
+    public const int PlanEndingDays = 7;
+
     public async Task ScanAsync(CancellationToken cancellationToken)
     {
         var today = timeProvider.UtcToday();
-        foreach (var due in await source.DueCheckInsAsync(today.AddDays(CheckInService.OpensDaysBefore), cancellationToken))
+        foreach (var due in await source.DueCheckInsAsync(today, today.AddDays(CheckInService.OpensDaysBefore), cancellationToken))
         {
             await center.NotifyClientAsync(new EventNotice(NotificationEvent.CheckInRequired, due.CoachId, due.ClientId,
                 NoticeText.Of(due.DueOn < today ? "notice.checkInOverdue.title" : "notice.checkInDue.title"),
@@ -114,6 +119,18 @@ public sealed class EventNotificationScanner(INotificationEventSource source, No
                 NoticeText.Of("notice.clientSubscriptionEnded.title", expired.ClientName),
                 NoticeText.Of("notice.clientSubscriptionEnded.body", expired.EndedOn),
                 $"/clients/{expired.ClientId}", key), cancellationToken);
+        }
+        foreach (var plan in await source.CoachPlanDatesAsync(
+            today.AddDays(-CoachSubscription.GraceDays - ExpiryNoticeDays), today.AddDays(PlanEndingDays), cancellationToken))
+        {
+            var readOnlyFrom = plan.EndsOn.AddDays(CoachSubscription.GraceDays);
+            var (step, kind) = today < plan.EndsOn ? ("Ending", NotificationEvent.PlatformPlanEnding)
+                : today < readOnlyFrom ? ("Due", NotificationEvent.PlatformPlanEnded)
+                : ("ReadOnly", NotificationEvent.PlatformPlanEnded);
+            await center.NotifyCoachAsync(new EventNotice(kind, plan.CoachId, null,
+                NoticeText.Of($"notice.platformPlan{step}.title"),
+                NoticeText.Of($"notice.platformPlan{step}.body", NoticeText.Name(plan.PlanNameEn, plan.PlanNameAr), plan.EndsOn, readOnlyFrom),
+                "/settings/plan", $"platform-plan:{step}:{plan.EndsOn:yyyy-MM-dd}"), cancellationToken);
         }
     }
 }

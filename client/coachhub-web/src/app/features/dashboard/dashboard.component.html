@@ -67,7 +67,18 @@
       <article><span>{{ 'dashboard.activeUsers' | translate }}</span><strong>{{ a.activeUsers }}</strong><small>{{ 'dashboard.activeUsersHint' | translate }}</small></article>
       <article><span>{{ 'dashboard.storage' | translate }}</span><strong>{{ size(a.storageBytes) }}</strong><small>{{ 'dashboard.storageHint' | translate }}</small></article>
     </div>
-    <div class="report-columns">
+    <div class="section-heading"><h3>{{ 'dashboard.coachPlans' | translate }}</h3><span>{{ 'dashboard.plansEnding' | translate: { count: a.plansEndingSoon } }}</span></div>
+    <div class="report-metrics">
+      @for (p of a.plans; track p.status) { @if (p.count) {
+        <a class="metric-link" routerLink="/coaches" [queryParams]="{ planStatus: p.status }"><span>{{ p.status | enumLabel: 'coachPlanStatus' }}</span><strong>{{ p.count }}</strong><small>{{ 'dashboard.coaches' | translate }}</small></a>
+      } }
+    </div>
+    <div class="section-heading divided"><h3>{{ 'dashboard.platformRevenue' | translate }}</h3><span>{{ 'dashboard.platformRevenueRule' | translate }}</span></div>
+    <div class="table-scroll"><table class="compact-table"><thead><tr><th>{{ 'dashboard.currency' | translate }}</th><th>{{ 'dashboard.paymentsCount' | translate }}</th><th>{{ 'dashboard.amount' | translate }}</th></tr></thead><tbody>
+      @for (r of a.revenue; track r.currencyCode) { <tr><td><strong translate="no">{{ r.currencyCode }}</strong></td><td>{{ r.payments }}</td><td><strong>{{ r.amount | localNumber: '1.2-2' }}</strong></td></tr> }
+      @empty { <tr><td colspan="3" class="table-message">{{ 'dashboard.noRevenue' | translate }}</td></tr> }
+    </tbody></table></div>
+    <div class="report-columns divided">
       <section>
         <div class="section-heading"><h3>{{ 'dashboard.usage' | translate }}</h3></div>
         <div class="table-scroll"><table><tbody>

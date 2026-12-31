@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MyAccessService, restrictionText } from '../client-area/access-banner.component';
+import { AccessBannerComponent, MyAccessService, restrictionText } from '../client-area/access-banner.component';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { ClientsService } from '../clients/clients.service';
 import { SubscriptionSettingsService, parsePresets } from './subscription-access.component';
@@ -55,6 +55,10 @@ describe('Subscriptions and access control (§47, §57)', () => {
     expect(restrictionText(expired, i18n)).toBe('للقراءة فقط: التغذية، التمارين. غير متاح: المحادثة.');
     i18n.setLanguage('en');
     expect(restrictionText({ subscriptionStatus: 'Active', startsOn: null, endsOn: null, features: [{ feature: 'Chat', access: 'Full' }] }, i18n)).toBeNull();
+    // P26: the coach's own plan ended, whatever the client's subscription says.
+    const banner = TestBed.createComponent(AccessBannerComponent).componentInstance;
+    banner.access.set({ subscriptionStatus: 'Active', startsOn: null, endsOn: null, coachReadOnly: true, features: [{ feature: 'Chat', access: 'ReadOnly' }] });
+    expect([banner.headline(), banner.message()]).toEqual(['Your coach’s workspace is read-only for now.', 'Read-only: Chat.']);
     expect(parsePresets(' 1, 3,6 ,12 ')).toEqual([1, 3, 6, 12]);
   });
 });

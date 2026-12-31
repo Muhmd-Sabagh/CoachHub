@@ -542,11 +542,13 @@ Approved by the owner on 2026-12-31. One pull request per phase, in this order. 
 
 ### P26: Coach accounts, plans and subscriptions (L), covering D8, §47, §48
 
+**Delivered 2026-12-31** (see `docs/product/phases/P26_COACH_PLANS.md`).
+
 - The Administrator invites a coach by email; the coach sets their own password.
 - Platform plans, a subscription per coach, and payments recorded by hand.
 - When a plan ends: 7 days of grace, then read-only for the coach and their clients. Reminders before it ends.
 - Platform revenue on the Administrator's dashboard.
-- Switching a coach off also stops their clients' sign-in, which it doesn't do today.
+- When the Administrator switches a coach off, the coach can't sign in and their clients can read, not write.
 
 ### P27: Module permissions per coach (postponed)
 
@@ -616,4 +618,4 @@ These are recorded but not planned. Each needs an owner decision before it becom
 
 ## Next step
 
-P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23. P25 was delivered on 2026-12-31; P26 is next, and the release waits on P30.
+P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23. P25 and P26 were delivered on 2026-12-31; P28 is next, and the release waits on P30.

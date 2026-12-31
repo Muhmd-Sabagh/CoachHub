@@ -23,7 +23,7 @@ public static class DeploymentSettings
         var mail = configuration.GetSection(CommunicationOptions.SectionName).Get<CommunicationOptions>();
         if (string.IsNullOrWhiteSpace(mail?.SmtpHost) || string.IsNullOrWhiteSpace(mail.FromEmail))
             logger.LogError(
-                "SMTP is not configured (Communications:SmtpHost and Communications:FromEmail). Client invitations, " +
+                "SMTP is not configured (Communications:SmtpHost and Communications:FromEmail). Invitations, " +
                 "password resets and email notifications will not be delivered.");
     }
 

@@ -1,5 +1,6 @@
 using CoachHub.Application.Common.Models;
 using CoachHub.Domain.Coaches;
+using CoachHub.Domain.CoachPlans;
 
 namespace CoachHub.Application.Coaches;
 
@@ -14,10 +15,18 @@ public sealed record CoachResponse(
     string? UserName,
     int ClientCount,
     long StorageBytes,
-    DateTimeOffset? LastLoginAt);
+    DateTimeOffset? LastLoginAt,
+    bool InvitationPending,
+    CoachPlanStatus PlanStatus,
+    string? PlanNameEn,
+    string? PlanNameAr,
+    DateOnly? PlanEndsOn);
 
-/// <summary>Creates a coach (tenant) together with its login account.</summary>
-public sealed record CoachCreateInput(string DisplayName, string Email, string? UserName, string? Password);
+/// <summary>
+/// Creates a coach (tenant) with their login and emails them an invitation to choose a password (P26). Without a plan
+/// the coach works without limits; with a plan and no trial days, they have the days of grace to pay.
+/// </summary>
+public sealed record CoachCreateInput(string DisplayName, string Email, string? UserName, Guid? PlanId = null, int TrialDays = 0);
 
 public sealed record CoachUpdateInput(string DisplayName, bool IsActive);
 
@@ -27,6 +36,7 @@ public sealed record CoachQuery
     public int PageSize { get; init; } = 20;
     public string? SearchTerm { get; init; }
     public bool? IsActive { get; init; }
+    public CoachPlanStatus? PlanStatus { get; init; }
 
     public CoachQuery Normalize() => this with
     {
@@ -47,6 +57,8 @@ public interface ICoachAdministrationService
     Task<Common.Models.PagedResult<CoachResponse>> ListAsync(CoachQuery query, CancellationToken cancellationToken);
     Task<CoachResponse> GetAsync(Guid id, CancellationToken cancellationToken);
     Task<CoachResponse> CreateAsync(CoachCreateInput input, CancellationToken cancellationToken);
+    /// <summary>Emails the invitation again, while the coach has no password yet.</summary>
+    Task<CoachResponse> InviteAsync(Guid id, CancellationToken cancellationToken);
     Task<CoachResponse> UpdateAsync(Guid id, CoachUpdateInput input, CancellationToken cancellationToken);
 
     /// <summary>Every coach with their totals, as CSV; recorded in the audit trail (§51).</summary>

@@ -14,8 +14,8 @@ const tag = Date.now().toString(36).slice(-5);
 const password = `Smoke-${tag}-Passw0rd!`;
 const today = new Date().toISOString().slice(0, 10);
 const smtpPort = Number(process.env.SMOKE_SMTP_PORT ?? 2525);
-// Where the API sends real mail (staging), name a client that already accepted their invitation instead.
-const invitedClient = process.env.SMOKE_CLIENT_EMAIL ? { email: process.env.SMOKE_CLIENT_EMAIL, password: process.env.SMOKE_CLIENT_PASSWORD } : null;
+// Where the API sends real mail (staging), name two coaches and a client who already accepted their invitations instead.
+const accepted = (name) => (process.env[`SMOKE_${name}_EMAIL`] ? { email: process.env[`SMOKE_${name}_EMAIL`], password: process.env[`SMOKE_${name}_PASSWORD`] } : null);
 const languages = (process.env.SMOKE_LANGS ?? 'en,ar').split(',').map((x) => x.trim()).filter(Boolean);
 
 if (!admin.password) throw new Error('Set SMOKE_ADMIN_PASSWORD to the bootstrap administrator password.');
@@ -33,40 +33,49 @@ async function call(token, method, path, body) {
 const login = async (who) => (await call(null, 'POST', '/api/v1/auth/login', who)).accessToken;
 
 /**
- * Receives the API's mail on this computer and waits for one message (P25). An invitation is the only way to a client
- * login: administrators no longer create client accounts.
+ * Receives the API's mail on this computer (P25). Invitations are the only way to a login for coaches (P26) and clients.
+ * `to(recipient)` waits for the message to one person.
  */
-function catchMail(recipient) {
-  let server;
-  const received = new Promise((resolve, reject) => {
-    server = createServer((socket) => {
-      let data = false;
-      let buffer = '';
-      let to = '';
-      socket.on('error', () => undefined);
-      socket.write('220 smoke\r\n');
-      socket.on('data', (chunk) => {
-        buffer += chunk.toString('latin1');
-        for (;;) {
-          const end = buffer.indexOf(data ? '\r\n.\r\n' : '\r\n');
-          if (end < 0) return;
-          const text = buffer.slice(0, end);
-          buffer = buffer.slice(end + (data ? 5 : 2));
-          if (data) {
-            data = false;
-            socket.write('250 OK\r\n');
-            if (to.toLowerCase().includes(recipient)) resolve(text);
-          } else if (/^DATA/i.test(text)) { data = true; socket.write('354 Go ahead\r\n');
-          } else if (/^QUIT/i.test(text)) { socket.end('221 Bye\r\n');
-          } else { if (/^RCPT/i.test(text)) to = text; socket.write('250 OK\r\n'); }
-        }
-      });
+function mailbox() {
+  const messages = [];
+  const waiting = [];
+  const deliver = (to, text) => {
+    messages.push({ to, text });
+    for (const x of waiting) if (to.includes(x.recipient)) x.resolve(text);
+  };
+  const server = createServer((socket) => {
+    let data = false;
+    let buffer = '';
+    let to = '';
+    socket.on('error', () => undefined);
+    socket.write('220 smoke\r\n');
+    socket.on('data', (chunk) => {
+      buffer += chunk.toString('latin1');
+      for (;;) {
+        const end = buffer.indexOf(data ? '\r\n.\r\n' : '\r\n');
+        if (end < 0) return;
+        const text = buffer.slice(0, end);
+        buffer = buffer.slice(end + (data ? 5 : 2));
+        if (data) {
+          data = false;
+          socket.write('250 OK\r\n');
+          deliver(to.toLowerCase(), text);
+        } else if (/^DATA/i.test(text)) { data = true; socket.write('354 Go ahead\r\n');
+        } else if (/^QUIT/i.test(text)) { socket.end('221 Bye\r\n');
+        } else { if (/^RCPT/i.test(text)) to = text; socket.write('250 OK\r\n'); }
+      }
     });
-    server.on('error', reject);
-    server.listen(smtpPort, '127.0.0.1');
-    setTimeout(() => reject(new Error(`No invitation arrived on port ${smtpPort} within 3 minutes; see "Communications" in README.md.`)), 180_000).unref();
   });
-  return received.finally(() => server.close());
+  server.listen(smtpPort, '127.0.0.1');
+  return {
+    to: (recipient) => new Promise((resolve, reject) => {
+      const received = messages.find((x) => x.to.includes(recipient));
+      if (received) { resolve(received.text); return; }
+      waiting.push({ recipient, resolve });
+      setTimeout(() => reject(new Error(`No invitation arrived on port ${smtpPort} within 3 minutes; see "Communications" in README.md.`)), 180_000).unref();
+    }),
+    close: () => server.close(),
+  };
 }
 
 /** The email and token of the invitation link, from the message's plain-text or HTML part. */
@@ -84,23 +93,38 @@ function invitation(mail) {
   return { email: query.get('email'), token: query.get('token') };
 }
 
-/** Two coaches, a client who accepted the invitation, and a little data on each screen. */
+/** Two coaches and a client who accepted their invitations, and a little data on each screen. */
 async function seed() {
   const adminToken = await login(admin);
-  const coachA = { email: `coach.a.${tag}@smoke.test`, password };
-  const coachB = { email: `coach.b.${tag}@smoke.test`, password };
-  await call(adminToken, 'POST', '/api/v1/admin/coaches', { displayName: `Coach A ${tag}`, email: coachA.email, userName: null, password });
-  await call(adminToken, 'POST', '/api/v1/admin/coaches', { displayName: `Coach B ${tag}`, email: coachB.email, userName: null, password });
-  const coachToken = await login({ login: coachA.email, password });
-  const client = await call(coachToken, 'POST', '/api/v1/clients', { name: `Smoke Client ${tag}`, phone: null, email: `client.${tag}@smoke.test`, joinDate: today });
-  const clientLogin = invitedClient ?? { email: `client.${tag}@smoke.test`, password };
-  if (!invitedClient) {
-    const mail = catchMail(clientLogin.email);
-    mail.catch(() => undefined);
-    await call(coachToken, 'POST', `/api/v1/clients/${client.id}/invite`);
-    await call(null, 'POST', '/api/v1/auth/password-reset/complete', { ...invitation(await mail), newPassword: password });
+  const mail = mailbox();
+  const accept = async (email) => {
+    await call(null, 'POST', '/api/v1/auth/password-reset/complete', { ...invitation(await mail.to(email)), newPassword: password });
+    return { email, password };
+  };
+  // Coach A has a trial that ends within a week, so the coach's notice and the plan pages have something to show (P26).
+  const currency = (await call(adminToken, 'GET', '/api/v1/reference-data/currencies?searchTerm=SMK')).items[0]
+    ?? await call(adminToken, 'POST', '/api/v1/reference-data/currencies', { code: 'SMK', name: 'Smoke currency', symbol: null });
+  const plan = await call(adminToken, 'POST', '/api/v1/admin/plans', { nameEn: `Smoke plan ${tag}`, nameAr: `باقة ${tag}`, price: 500, currencyId: currency.id,
+    billingMonths: 1, maxActiveClients: 30, storageGigabytes: 5, isActive: true });
+  const invite = (name, email, terms) => call(adminToken, 'POST', '/api/v1/admin/coaches', { displayName: `Coach ${name} ${tag}`, email, userName: null, ...terms });
+  let [coachA, coachB] = [accepted('COACH_A'), accepted('COACH_B')];
+  if (!coachA || !coachB) {
+    [coachA, coachB] = [{ email: `coach.a.${tag}@smoke.test` }, { email: `coach.b.${tag}@smoke.test` }];
+    await invite('A', coachA.email, { planId: plan.id, trialDays: 5 });
+    const { id } = await invite('B', coachB.email, { planId: plan.id, trialDays: 0 });
+    await call(adminToken, 'POST', `/api/v1/admin/coaches/${id}/plan/payments`, { amount: 500, paidOn: today, months: 1, reference: 'smoke' });
+    [coachA, coachB] = [await accept(coachA.email), await accept(coachB.email)];
   }
-  const clientToken = await login({ login: clientLogin.email, password });
+  const coachToken = await login({ login: coachA.email, password: coachA.password });
+  const clientEmail = `client.${tag}@smoke.test`;
+  const client = await call(coachToken, 'POST', '/api/v1/clients', { name: `Smoke Client ${tag}`, phone: null, email: clientEmail, joinDate: today });
+  let clientLogin = accepted('CLIENT');
+  if (!clientLogin) {
+    await call(coachToken, 'POST', `/api/v1/clients/${client.id}/invite`);
+    clientLogin = await accept(clientEmail);
+  }
+  mail.close();
+  const clientToken = await login({ login: clientLogin.email, password: clientLogin.password });
   await call(clientToken, 'PUT', `/api/v1/me/progress/weight/${today}`, { weightKg: 81.2, notes: 'smoke' });
   await call(clientToken, 'PUT', `/api/v1/me/progress/steps/${today}`, { steps: 8400, notes: null });
   await call(clientToken, 'POST', '/api/v1/me/chat/messages', { text: 'Hello coach (smoke test)', mediaIds: [] });
@@ -112,9 +136,10 @@ async function seed() {
 
 const coachPages = (clientId) => [
   '/dashboard', '/clients', `/clients/${clientId}`, '/subscriptions', '/assessments', '/fitness-tests', '/calendar', '/messages',
-  '/check-ins', '/nutrition', '/training', '/plans', '/operations', '/audit', '/settings/branding', '/settings/reference-data', '/account',
+  '/check-ins', '/nutrition', '/training', '/plans', '/operations', '/audit', '/settings/branding', '/settings/reference-data',
+  '/settings/plan', '/account',
 ];
-const adminPages = ['/dashboard', '/coaches', '/nutrition', '/training', '/fitness-tests', '/accounts', '/audit', '/settings/branding',
+const adminPages = ['/dashboard', '/coaches', '/platform-plans', '/nutrition', '/training', '/fitness-tests', '/accounts', '/audit', '/settings/branding',
   '/settings/reference-data', '/account'];
 // The administrator has no screen about clients (P25): these addresses must lead back to the dashboard.
 const closedToAdmin = (clientId) => coachPages(clientId).filter((path) => !adminPages.includes(path));

@@ -3,7 +3,7 @@
 A headless Chromium run (Playwright) over the CoachHub web app, added in P10A and extended in P18.
 
 **What it does:**
-1. Seeds a running API with two coaches, a client and some client data. The client's login comes from the coach's invitation: the script receives the email itself and sets the password from its link (P25).
+1. Seeds a running API with two coaches, a client and some client data. Every login comes from an invitation, the client's from the coach (P25) and the coaches' from the Administrator (P26): the script receives the emails itself and sets the passwords from their links.
 2. Signs in as the Administrator, Coach A, Coach B and the client, at phone (390 px) and desktop (1366 px) widths, in English and in Arabic (right to left).
 3. Opens every screen of the role, including each tab of a client profile. For the Administrator it also opens the coach's addresses and expects to land on the dashboard (P25).
 4. Records, per page:
@@ -44,6 +44,6 @@ It is not part of the app build or CI.
    SMOKE_ADMIN_PASSWORD='<the same password>' SMOKE_OUT=smoke-results node smoke.mjs
    ```
 
-The run prints each finding and writes `results.json` and the screenshots to `SMOKE_OUT`. `SMOKE_LANGS` (default `en,ar`) and `SMOKE_ROLES` (`admin,coachA,coachB,client`) narrow a run. `SMOKE_SMTP_PORT` (default `2525`) is where the script receives mail; the API sends it once a minute, so the run starts with a short wait. Where the API sends real mail (staging), invite a client by hand and pass their sign-in as `SMOKE_CLIENT_EMAIL` and `SMOKE_CLIENT_PASSWORD`. Every run adds new coaches and a new client, so earlier runs don't interfere.
+The run prints each finding and writes `results.json` and the screenshots to `SMOKE_OUT`. `SMOKE_LANGS` (default `en,ar`) and `SMOKE_ROLES` (`admin,coachA,coachB,client`) narrow a run. `SMOKE_SMTP_PORT` (default `2525`) is where the script receives mail; the API sends it once a minute, so the run starts with a short wait. Where the API sends real mail (staging), invite two coaches and a client of the first by hand and pass their sign-ins as `SMOKE_COACH_A_EMAIL`, `SMOKE_COACH_A_PASSWORD`, `SMOKE_COACH_B_…` and `SMOKE_CLIENT_…`. Every run adds new coaches and a new client, so earlier runs don't interfere.
 
 **Expected findings:** Coach B opening Coach A's client gets 404s (one finding per width and language); that is tenant isolation working.

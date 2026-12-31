@@ -59,6 +59,7 @@ const routes: Routes = [
         ],
       },
       { path: 'coaches', canActivate: [roleGuard('Administrator')], loadComponent: () => import('./features/coaches/coaches.component').then(m => m.CoachesComponent) },
+      { path: 'platform-plans', canActivate: [roleGuard('Administrator')], loadComponent: () => import('./features/coach-plans/platform-plans.component').then(m => m.PlatformPlansComponent) },
       { path: 'accounts', canActivate: [roleGuard('Administrator')], loadComponent: () => import('./features/accounts/accounts.component').then(m => m.AccountsComponent) },
       {
         path: 'audit',
@@ -71,6 +72,7 @@ const routes: Routes = [
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'branding' },
           { path: 'branding', loadComponent: () => import('./features/settings/branding-defaults.component').then(m => m.BrandingDefaultsComponent) },
+          { path: 'plan', canActivate: [roleGuard('Coach')], loadComponent: () => import('./features/coach-plans/my-plan.component').then(m => m.MyPlanComponent) },
           { path: 'reference-data', component: ReferenceDataComponent },
         ],
       },

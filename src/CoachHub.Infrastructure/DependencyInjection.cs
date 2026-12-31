@@ -127,7 +127,9 @@ public static class DependencyInjection
         services.AddScoped<IUserSessionRepository, UserSessionRepository>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IMyAccountService, MyAccountService>();
+        services.AddScoped<InvitationLinks>();
         services.AddScoped<ICoachRepository, CoachRepository>();
+        services.AddScoped<Application.CoachPlans.ICoachPlanRepository, CoachPlans.CoachPlanRepository>();
         services.AddScoped<ICoachAdministrationService, CoachAdministrationService>();
         services.AddScoped<IBillingRepository, BillingRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();

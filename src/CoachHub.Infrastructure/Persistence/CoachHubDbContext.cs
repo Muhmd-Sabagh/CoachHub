@@ -127,7 +127,8 @@ public sealed class CoachHubDbContext(
     /// Defense in depth behind the query filters: a coach may only write rows of their own coach,
     /// a client only rows of their own (their client record, or rows whose ClientId is theirs),
     /// and anonymous callers may not write coach-owned rows at all. A platform administrator writes only rows without
-    /// a coach (P25); the exception is a coach's brand, whose web addresses the platform manages.
+    /// a coach (P25); the exceptions are a coach's brand, whose web addresses the platform manages, and what coaches pay
+    /// the platform for (<see cref="IPlatformManaged"/>, P26), which only the administrator writes.
     /// </summary>
     private void EnforceTenantOwnership()
     {
@@ -144,6 +145,11 @@ public sealed class CoachHubDbContext(
                 _ => Guid.Empty
             };
             if (owner == Guid.Empty) continue;
+            if (entry.Entity is IPlatformManaged)
+            {
+                if (TenantPlatform) continue;
+                throw new ForbiddenException("Only administrators can change a coach's plan.");
+            }
             if (TenantPlatform && entry.Entity is Brand) continue;
             var original = entry.State == EntityState.Modified &&
                 entry.Metadata.FindProperty(nameof(ITenantOwned.CoachId)) is not null

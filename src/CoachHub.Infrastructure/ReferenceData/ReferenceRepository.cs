@@ -1,6 +1,7 @@
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Models;
 using CoachHub.Application.ReferenceData;
+using CoachHub.Domain.CoachPlans;
 using CoachHub.Domain.Billing;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.Nutrition;
@@ -146,6 +147,11 @@ public sealed class ReferenceRepository<TEntity>(CoachHubDbContext dbContext)
              await dbContext.Set<Invoice>().IgnoreQueryFilters()
                 .AnyAsync(invoice => invoice.CurrencyId == used.Id, cancellationToken)))
             throw new ConflictException("Currency is used by packages or invoices. Deactivate it instead.");
+        if (entity is Currency platform &&
+            (await dbContext.Set<PlatformPlan>().AnyAsync(plan => plan.CurrencyId == platform.Id, cancellationToken) ||
+             await dbContext.Set<CoachSubscription>().AnyAsync(plan => plan.CurrencyId == platform.Id, cancellationToken) ||
+             await dbContext.Set<CoachPayment>().AnyAsync(payment => payment.CurrencyId == platform.Id, cancellationToken)))
+            throw new ConflictException("Currency is used by coach plans or payments. Deactivate it instead.");
         if (entity is PaymentAccount account &&
             (await dbContext.Set<Subscription>()
                 .AnyAsync(subscription => subscription.PaymentAccountId == account.Id, cancellationToken) ||

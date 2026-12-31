@@ -11,6 +11,7 @@ using CoachHub.Application.Auth.Login;
 using CoachHub.Application.Auth.Sessions;
 using CoachHub.Application.Billing;
 using CoachHub.Application.Coaches;
+using CoachHub.Application.CoachPlans;
 using CoachHub.Application.Communications;
 using CoachHub.Application.Clients;
 using CoachHub.Application.Dashboards;
@@ -47,6 +48,9 @@ public static class DependencyInjection
         services.AddScoped<BrandingService>();
         services.AddScoped<SettingsService>();
         services.AddScoped<BillingService>();
+        // P26: what coaches pay the platform for, and what their plan allows.
+        services.AddScoped<CoachPlanService>();
+        services.AddScoped<IWorkspaceLimits, WorkspaceLimits>();
         services.AddScoped<NotificationService>();
         services.AddScoped<PlanDeliveryService>();
         services.AddScoped<FormAdminService>();

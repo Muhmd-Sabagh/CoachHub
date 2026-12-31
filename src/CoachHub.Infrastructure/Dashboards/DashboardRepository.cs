@@ -1,4 +1,5 @@
 using CoachHub.Application.Dashboards;
+using CoachHub.Application.Notifications;
 using CoachHub.Domain.Assessments;
 using CoachHub.Domain.Auditing;
 using CoachHub.Domain.Auth;
@@ -8,6 +9,7 @@ using CoachHub.Domain.CheckIns;
 using CoachHub.Domain.ClientFiles;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.Coaches;
+using CoachHub.Domain.CoachPlans;
 using CoachHub.Domain.Common;
 using CoachHub.Domain.Communications;
 using CoachHub.Domain.DietPlanning;
@@ -20,6 +22,7 @@ using CoachHub.Domain.WorkoutPlanning;
 using CoachHub.Domain.WorkoutTracking;
 using CoachHub.Infrastructure.Billing;
 using CoachHub.Infrastructure.Clients;
+using CoachHub.Infrastructure.CoachPlans;
 using CoachHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -134,6 +137,17 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
             await All<DeliveredPlan>().CountAsync(x => x.DeliveredAt >= start && x.DeliveredAt < end, cancellationToken),
             await All<FormSubmission>().CountAsync(x => x.SubmittedAt >= start && x.SubmittedAt < end, cancellationToken));
 
+        var plans = new List<PlanStatusCount>();
+        foreach (var status in Enum.GetValues<CoachPlanStatus>())
+            plans.Add(new PlanStatusCount(status, await coaches.WithPlanStatus(dbContext, status, today).CountAsync(cancellationToken)));
+        var soon = today.AddDays(EventNotificationScanner.PlanEndingDays);
+        var endingSoon = await dbContext.Set<CoachSubscription>()
+            .CountAsync(x => x.EndsOn > today && x.EndsOn <= soon && coaches.Any(coach => coach.Id == x.CoachId && coach.IsActive), cancellationToken);
+        var revenue = await dbContext.Set<CoachPayment>().Where(x => x.VoidedAt == null && x.PaidOn >= from && x.PaidOn <= to)
+            .Join(dbContext.Set<Currency>(), x => x.CurrencyId, x => x.Id, (payment, currency) => new { currency.Code, payment.Amount })
+            .GroupBy(x => x.Code).Select(x => new { Code = x.Key, Payments = x.Count(), Amount = x.Sum(y => y.Amount) })
+            .OrderBy(x => x.Code).ToArrayAsync(cancellationToken);
+
         return new AdminDashboard(from, to, today,
             await clients.CountAsync(cancellationToken),
             await coaches.CountAsync(cancellationToken),
@@ -143,6 +157,9 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
                 await coaches.CountAsync(x => x.CreatedAt >= start && x.CreatedAt < end, cancellationToken),
                 await clients.CountAsync(x => x.JoinDate >= from && x.JoinDate <= to, cancellationToken)),
             await All<MediaAsset>().SumAsync(x => x.SizeBytes, cancellationToken),
+            plans,
+            endingSoon,
+            revenue.Select(x => new PlatformRevenueLine(x.Code, x.Payments, x.Amount)).ToArray(),
             daily,
             usage);
     }

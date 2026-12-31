@@ -1586,6 +1586,7 @@ th.actions, td.actions { display: table-cell; text-align: end; }
 .report-columns table { min-width: 0; }
 .report-columns th, .report-columns td { padding-inline: 10px; }
 .section-heading.divided { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--gray-200); }
+.report-columns.divided { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--gray-200); }
 .period { margin-bottom: 16px; }
 .period p { flex: 1 1 260px; margin: 0; font-size: 14px; }
 /* A staff list on a phone: each record is a block with its name, "label: value" lines and its actions, instead of
