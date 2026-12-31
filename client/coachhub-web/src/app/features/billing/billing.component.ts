@@ -1,8 +1,7 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { Observable, Subscription as RxSubscription, finalize, forkJoin, of } from 'rxjs';
-import { AuthService } from '../../core/auth/auth.service';
+import { Observable, Subscription as RxSubscription, finalize, forkJoin } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
@@ -12,7 +11,6 @@ import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { allPages } from '../../shared/utilities/all-pages';
 import { Client, ClientsService, Subscription } from '../clients/clients.service';
-import { Coach, CoachesService } from '../coaches/coaches.service';
 import { ReferenceDataService, ReferenceKey, ReferenceRecord } from '../settings/reference-data.service';
 import { BillingService, Invoice, Payment, canPay, canVoid, isOpen, refundable, SubscriptionPeriod, billablePeriods } from './billing.service';
 
@@ -36,7 +34,6 @@ export class BillingComponent implements OnInit {
   readonly currencies = signal<ReferenceRecord[]>([]);
   readonly accounts = signal<ReferenceRecord[]>([]);
   readonly packages = signal<ReferenceRecord[]>([]);
-  readonly coaches = signal<Coach[]>([]);
   /** The chosen client's subscriptions, for the invoice form. */
   readonly subscriptions = signal<Subscription[]>([]);
   /** The chosen subscription's periods that can be invoiced. */
@@ -62,12 +59,11 @@ export class BillingComponent implements OnInit {
   readonly today = localDay(new Date());
 
   private readonly clientNames = computed(() => new Map(this.clients().map(client => [client.id, client.name])));
-  private readonly coachNames = computed(() => new Map(this.coaches().map(coach => [coach.id, coach.displayName])));
   private listing?: RxSubscription;
 
   constructor(
     private readonly billing: BillingService, private readonly clientsApi: ClientsService, private readonly references: ReferenceDataService,
-    private readonly coachDirectory: CoachesService, private readonly auth: AuthService, private readonly i18n: I18nService,
+    private readonly i18n: I18nService,
     route: ActivatedRoute,
   ) {
     this.filterOverdue = route.snapshot.queryParamMap.get('overdue') === 'true';
@@ -82,11 +78,10 @@ export class BillingComponent implements OnInit {
       currencies: all('currencies'),
       accounts: all('payment-accounts'),
       packages: all('packages'),
-      coaches: this.auth.isAdmin() ? allPages(pageNumber => this.coachDirectory.list({ pageNumber, pageSize: 100 })) : of([] as Coach[]),
     }).subscribe({
       next: lists => {
         this.clients.set(lists.clients); this.currencies.set(lists.currencies); this.accounts.set(lists.accounts);
-        this.packages.set(lists.packages); this.coaches.set(lists.coaches);
+        this.packages.set(lists.packages);
       },
       error: e => this.error.set(apiErrorMessage(e)),
     });
@@ -103,11 +98,6 @@ export class BillingComponent implements OnInit {
 
   /** Null for a client this coach no longer has: the invoice stays with the coach who sold it (D7). */
   clientName(id: string): string | null { return this.clientNames().get(id) ?? null; }
-  /** An Administrator sees every coach's records, so theirs carry the coach's name. */
-  withCoach(name: string | undefined, coachId: string | undefined): string {
-    const coach = coachId && this.coachNames().get(coachId);
-    return coach ? `${name} · ${coach}` : name ?? '';
-  }
   currencyCode(id: string): string { return this.currencies().find(x => x.id === id)?.code ?? ''; }
   accountName(id: string | null): string { return this.accounts().find(x => x.id === id)?.name ?? ''; }
   packageName(id: string): string {

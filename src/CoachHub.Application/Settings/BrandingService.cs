@@ -53,10 +53,10 @@ public sealed class BrandingService(
     public async Task<BrandResponse> GetPlatformAsync(CancellationToken cancellationToken) =>
         Map(await brands.FindPlatformAsync(cancellationToken), null, BrandDefaults.BrandName);
 
-    /// <summary>A coach edits their own brand; an Administrator names the coach.</summary>
-    public async Task<BrandResponse> GetCoachAsync(Guid? coachId, CancellationToken cancellationToken)
+    /// <summary>A coach edits their own brand.</summary>
+    public async Task<BrandResponse> GetCoachAsync(CancellationToken cancellationToken)
     {
-        var owner = await CoachAsync(coachId, cancellationToken);
+        var owner = ownership.ForNewRecord();
         return Map(await brands.FindForCoachAsync(owner, cancellationToken), owner, await CoachNameAsync(owner, cancellationToken));
     }
 
@@ -66,22 +66,30 @@ public sealed class BrandingService(
         return await SaveAsync(brand, null, input, cancellationToken);
     }
 
-    public async Task<BrandResponse> UpdateCoachAsync(Guid? coachId, BrandInput input, CancellationToken cancellationToken)
+    public async Task<BrandResponse> UpdateCoachAsync(BrandInput input, CancellationToken cancellationToken)
     {
-        var owner = await CoachAsync(coachId, cancellationToken);
+        var owner = ownership.ForNewRecord();
         return await SaveAsync(await brands.FindForCoachAsync(owner, cancellationToken), owner, input, cancellationToken);
     }
 
-    /// <summary>Administrator only (the API enforces it): hosts are platform infrastructure.</summary>
-    public async Task<BrandResponse> SetHostsAsync(Guid coachId, BrandHostsInput input, CancellationToken cancellationToken)
+    /// <summary>A coach's web addresses, the only part of a coach's brand an Administrator manages (P25).</summary>
+    public async Task<BrandHosts> GetHostsAsync(Guid coachId, CancellationToken cancellationToken)
     {
-        var owner = await CoachAsync(coachId, cancellationToken);
-        var brand = await brands.FindForCoachAsync(owner, cancellationToken) ?? await CreateAsync(owner, cancellationToken);
+        if (await coaches.FindAsync(coachId, cancellationToken) is null) throw new NotFoundException("Coach", coachId);
+        var brand = await brands.FindForCoachAsync(coachId, cancellationToken);
+        return new BrandHosts(brand?.Subdomain, brand?.CustomDomain);
+    }
+
+    /// <summary>Administrator only (the API enforces it): hosts are platform infrastructure.</summary>
+    public async Task<BrandHosts> SetHostsAsync(Guid coachId, BrandHostsInput input, CancellationToken cancellationToken)
+    {
+        if (await coaches.FindAsync(coachId, cancellationToken) is null) throw new NotFoundException("Coach", coachId);
+        var brand = await brands.FindForCoachAsync(coachId, cancellationToken) ?? await CreateAsync(coachId, cancellationToken);
         DomainValidation.Run(() => brand.SetHosts(input.Subdomain, input.CustomDomain, Now), "hosts");
         if (await brands.HostTakenAsync(brand.Subdomain, brand.CustomDomain, brand.Id, cancellationToken))
             throw new ConflictException("Another coach already uses this subdomain or domain.");
         await brands.SaveChangesAsync(cancellationToken);
-        return Map(brand, owner, brand.BrandName);
+        return new BrandHosts(brand.Subdomain, brand.CustomDomain);
     }
 
     public async Task<BrandResponse> SetPlatformImageAsync(BrandImage image, BrandImageUpload upload, CancellationToken cancellationToken)
@@ -91,9 +99,9 @@ public sealed class BrandingService(
         return Map(brand, null, brand.BrandName);
     }
 
-    public async Task<BrandResponse> SetCoachImageAsync(Guid? coachId, BrandImage image, BrandImageUpload upload, CancellationToken cancellationToken)
+    public async Task<BrandResponse> SetCoachImageAsync(BrandImage image, BrandImageUpload upload, CancellationToken cancellationToken)
     {
-        var owner = await CoachAsync(coachId, cancellationToken);
+        var owner = ownership.ForNewRecord();
         var brand = await brands.FindForCoachAsync(owner, cancellationToken) ?? await CreateAsync(owner, cancellationToken);
         await ReplaceImageAsync(brand, image, upload, MediaOwner.CoachLibrary(owner, currentUser.UserId), cancellationToken);
         return Map(brand, owner, brand.BrandName);
@@ -106,9 +114,9 @@ public sealed class BrandingService(
         return Map(brand, null, BrandDefaults.BrandName);
     }
 
-    public async Task<BrandResponse> RemoveCoachImageAsync(Guid? coachId, BrandImage image, CancellationToken cancellationToken)
+    public async Task<BrandResponse> RemoveCoachImageAsync(BrandImage image, CancellationToken cancellationToken)
     {
-        var owner = await CoachAsync(coachId, cancellationToken);
+        var owner = ownership.ForNewRecord();
         var brand = await brands.FindForCoachAsync(owner, cancellationToken);
         if (brand is not null) await RemoveImageAsync(brand, image, cancellationToken);
         return Map(brand, owner, await CoachNameAsync(owner, cancellationToken));
@@ -188,9 +196,6 @@ public sealed class BrandingService(
             // Already gone, or still referenced elsewhere: leave it.
         }
     }
-
-    private Task<Guid> CoachAsync(Guid? coachId, CancellationToken cancellationToken) =>
-        ownership.ForNewRecordAsync(coachId, cancellationToken);
 
     private async Task<string> CoachNameAsync(Guid coachId, CancellationToken cancellationToken) =>
         (await coaches.FindAsync(coachId, cancellationToken))?.DisplayName ?? BrandDefaults.BrandName;

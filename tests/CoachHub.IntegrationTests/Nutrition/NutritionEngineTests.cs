@@ -52,16 +52,13 @@ public sealed class NutritionEngineTests(CoachHubSqlApiFactory factory) : IClass
         Assert.Equal((unitId, 70m), (edited.Units.Single().Id, edited.Units.Single().BaseQuantity));
         Assert.Equal(HttpStatusCode.Forbidden, (await coachA.PutAsJsonAsync($"/api/v1/nutrition/foods/{platform.Id}", Food("Mine now", category))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await coachA.DeleteAsync($"/api/v1/nutrition/foods/{platform.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await coachA.PostAsJsonAsync("/api/v1/nutrition/foods",
-            Food("Other coach", category) with { CoachId = Guid.NewGuid() })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await coachA.PostAsJsonAsync("/api/v1/nutrition/foods",
             Food("No piece name", category) with { BaseUnit = FoodBaseUnit.Piece })).StatusCode);
 
-        // An administrator can create a custom food for a named coach.
-        var forA = await ReadAsync<FoodResponse>(await admin.PostAsJsonAsync("/api/v1/nutrition/foods",
-            Food("Coach A shake " + tag, category) with { CoachId = coachAId }));
-        Assert.Equal(coachAId, forA.CoachId);
-        Assert.Equal(3, (await ListAsync(coachA, $"searchTerm={tag}")).TotalCount);
+        // Administrators manage the platform's foods and never see a coach's own (P25).
+        Assert.Equal(platform.Id, Assert.Single((await ListAsync(admin, $"searchTerm={tag}")).Items).Id);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/v1/nutrition/foods/{custom.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/v1/nutrition/foods/{custom.Id}")).StatusCode);
 
         // Another coach's food cannot go into a plan.
         Assert.Equal(HttpStatusCode.BadRequest, (await coachB.PostAsJsonAsync("/api/v1/diet-plans", Diet(custom.Id, 50))).StatusCode);
@@ -168,9 +165,6 @@ public sealed class NutritionEngineTests(CoachHubSqlApiFactory factory) : IClass
         var adHoc = await ReadAsync<EnergyCalculatorResponse>(await other.PostAsJsonAsync("/api/v1/nutrition-calculator/energy",
             new EnergyCalculatorInput(30, BiologicalSex.Male, 80, 180, ActivityLevel.ModeratelyActive, EnergyGoal.LoseWeight)));
         Assert.Equal(2207.2m, adHoc.GoalCalories);
-        using var admin = factory.CreateAdminClient();
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/v1/nutrition-calculator/energy",
-            new EnergyCalculatorInput(30, BiologicalSex.Male, 80, 180, ActivityLevel.ModeratelyActive, EnergyGoal.LoseWeight))).StatusCode);
     }
 
     [Fact]
@@ -186,7 +180,7 @@ public sealed class NutritionEngineTests(CoachHubSqlApiFactory factory) : IClass
         var another = await ReadAsync<FoodResponse>(await coachA.PostAsJsonAsync("/api/v1/nutrition/foods", Food("A's other bar", category)));
         var client = await ReadAsync<ClientResponse>(await coachA.PostAsJsonAsync("/api/v1/clients", new ClientCreateInput("Moving client", null, null, null)));
         var plan = await ReadAsync<DietPlanResponse>(await coachA.PostAsJsonAsync("/api/v1/diet-plans", Diet(custom.Id, 50) with { ClientId = client.Id }));
-        (await admin.PostAsJsonAsync($"/api/v1/clients/{client.Id}/transfer", new ClientTransferInput(coachBId))).EnsureSuccessStatusCode();
+        await factory.TransferClientAsync(client.Id, coachBId);
 
         var moved = await coachB.GetFromJsonAsync<DietPlanResponse>($"/api/v1/diet-plans/{plan.Id}");
         Assert.Equal("A's bar", moved!.Variants[0].Meals[0].FoodItems[0].FoodNameEn);

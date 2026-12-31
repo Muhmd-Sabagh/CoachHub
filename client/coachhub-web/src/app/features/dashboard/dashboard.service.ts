@@ -4,7 +4,7 @@ import { environment } from '../../../environments/environment';
 import { queryParams } from '../../shared/services/query-params';
 
 /** Revenue (D6): payments settled in the period minus refunds recorded in it, per currency. */
-export interface RevenueLine {
+interface RevenueLine {
   key: string;
   id?: string | null;
   label: string;
@@ -37,6 +37,7 @@ export interface CoachDashboard {
   revenue: RevenueLine[];
 }
 
+/** Counts only (P25): no client names and no money clients pay their coaches. */
 export interface AdminDashboard {
   from: string;
   to: string;
@@ -46,9 +47,7 @@ export interface AdminDashboard {
   activeCoaches: number;
   activeUsers: number;
   newUsers: { coaches: number; clients: number };
-  expiredSubscriptions: { clients: number; endedInPeriod: number };
-  revenueByCurrency: RevenueLine[];
-  revenueByCoach: RevenueLine[];
+  storageBytes: number;
   userActivity: Array<{ date: string; activeUsers: number; changes: number }>;
   usage: { workoutsLogged: number; foodEntries: number; progressEntries: number; checkInsSent: number; chatMessages: number; filesShared: number; plansDelivered: number; formSubmissions: number };
 }

@@ -1,16 +1,13 @@
 using CoachHub.Application.Common.Tenancy;
 using CoachHub.Application.Exports;
-using CoachHub.Infrastructure.Clients;
 using CoachHub.Domain.Assessments;
 using CoachHub.Domain.Auditing;
-using CoachHub.Domain.Billing;
 using CoachHub.Domain.CheckIns;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.Coaches;
 using CoachHub.Domain.FitnessTests;
 using CoachHub.Domain.FoodTracking;
 using CoachHub.Domain.Progress;
-using CoachHub.Domain.ReferenceData;
 using CoachHub.Domain.Training;
 using CoachHub.Domain.WorkoutTracking;
 using CoachHub.Infrastructure.Persistence;
@@ -19,8 +16,8 @@ using Microsoft.EntityFrameworkCore;
 namespace CoachHub.Infrastructure.Exports;
 
 /// <summary>
-/// Export reads (§51). Every query runs under the caller's tenant filters, so a coach exports their own clients and an
-/// Administrator the platform. Nothing here lifts the filters.
+/// Export reads (§51). Every query runs under the caller's tenant filters, so a coach exports only their own clients.
+/// Nothing here lifts the filters.
 /// </summary>
 public sealed class ExportRepository(CoachHubDbContext dbContext, ICurrentUser currentUser) : IExportRepository
 {
@@ -80,64 +77,6 @@ public sealed class ExportRepository(CoachHubDbContext dbContext, ICurrentUser c
         var forms = await dbContext.Set<FormDefinition>().AsNoTracking().Where(x => formIds.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
         return checkIns.Select(x => new ExportCheckIn(x, forms.GetValueOrDefault(x.FormDefinitionId, "Check-in"), answers[x.SubmissionId].ToArray(), options)).ToArray();
-    }
-
-    public async Task<IReadOnlyList<ExportCoach>> CoachesAsync(CancellationToken cancellationToken)
-    {
-        var counts = await dbContext.Set<Client>().AsNoTracking().GroupBy(x => x.CoachId)
-            .Select(x => new { x.Key, Count = x.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, cancellationToken);
-        return (await dbContext.Set<Coach>().AsNoTracking().ToArrayAsync(cancellationToken))
-            .Select(x => new ExportCoach(x.Id, x.DisplayName, x.IsActive, x.CreatedAt, counts.GetValueOrDefault(x.Id))).ToArray();
-    }
-
-    public async Task<IReadOnlyList<ExportSubscription>> SubscriptionsAsync(CancellationToken cancellationToken)
-    {
-        var rows = await (
-            from subscription in dbContext.Set<Subscription>().AsNoTracking()
-            join client in dbContext.Set<Client>().AsNoTracking() on subscription.ClientId equals client.Id
-            join coach in dbContext.Set<Coach>().AsNoTracking() on subscription.CoachId equals coach.Id
-            join package in dbContext.Set<Package>().AsNoTracking() on subscription.PackageId equals package.Id
-            join currency in dbContext.Set<Currency>().AsNoTracking() on subscription.CurrencyId equals currency.Id
-            select new { subscription, ClientName = client.Name, CoachName = coach.DisplayName, PackageName = package.NameEn, currency.Code })
-            .ToArrayAsync(cancellationToken);
-        return rows.Select(x => new ExportSubscription(x.subscription, x.ClientName, x.CoachName, x.PackageName, x.Code)).ToArray();
-    }
-
-    public Task<IReadOnlyDictionary<Guid, SubscriptionPaymentState>> SubscriptionPaymentsAsync(
-        IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken) =>
-        SubscriptionPaymentQuery.RunAsync(dbContext, subscriptionIds, cancellationToken);
-
-    public async Task<IReadOnlyList<LedgerEntry>> LedgerAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
-    {
-        var start = new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var end = new DateTimeOffset(to.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var payments = await (
-            from payment in dbContext.Set<Payment>().AsNoTracking()
-            where payment.RecordedAt >= start && payment.RecordedAt < end &&
-                payment.Status != PaymentStatus.Pending && payment.Status != PaymentStatus.Failed
-            join invoice in dbContext.Set<Invoice>().AsNoTracking() on payment.InvoiceId equals invoice.Id
-            join client in dbContext.Set<Client>().AsNoTracking() on invoice.ClientId equals client.Id
-            join coach in dbContext.Set<Coach>().AsNoTracking() on payment.CoachId equals coach.Id
-            join currency in dbContext.Set<Currency>().AsNoTracking() on invoice.CurrencyId equals currency.Id
-            join accountValue in dbContext.Set<PaymentAccount>().AsNoTracking() on payment.PaymentAccountId equals accountValue.Id into accounts
-            from account in accounts.DefaultIfEmpty()
-            select new LedgerEntry(payment.RecordedAt, false, coach.DisplayName, client.Name, invoice.Number, currency.Code, payment.Amount,
-                account == null ? null : account.Name, payment.Reference))
-            .ToArrayAsync(cancellationToken);
-        var refunds = await (
-            from refund in dbContext.Set<Refund>().AsNoTracking()
-            where refund.RecordedAt >= start && refund.RecordedAt < end
-            join payment in dbContext.Set<Payment>().AsNoTracking() on refund.PaymentId equals payment.Id
-            join invoice in dbContext.Set<Invoice>().AsNoTracking() on payment.InvoiceId equals invoice.Id
-            join client in dbContext.Set<Client>().AsNoTracking() on invoice.ClientId equals client.Id
-            join coach in dbContext.Set<Coach>().AsNoTracking() on refund.CoachId equals coach.Id
-            join currency in dbContext.Set<Currency>().AsNoTracking() on invoice.CurrencyId equals currency.Id
-            join accountValue in dbContext.Set<PaymentAccount>().AsNoTracking() on payment.PaymentAccountId equals accountValue.Id into accounts
-            from account in accounts.DefaultIfEmpty()
-            select new LedgerEntry(refund.RecordedAt, true, coach.DisplayName, client.Name, invoice.Number, currency.Code, refund.Amount,
-                account == null ? null : account.Name, refund.Reason))
-            .ToArrayAsync(cancellationToken);
-        return [.. payments, .. refunds];
     }
 
     public async Task RecordAsync(string dataset, Guid? clientId, Guid? coachId, int rows, CancellationToken cancellationToken)

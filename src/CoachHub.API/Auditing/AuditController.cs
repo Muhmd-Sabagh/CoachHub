@@ -8,8 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace CoachHub.API.Auditing;
 
 /// <summary>
-/// The audit trail (§58). Administrators review everything; a coach reads their own tenant's
-/// entries only (tenant filter on AuditEntry).
+/// The audit trail (§58). A coach reads their own tenant's entries. Administrators read what administrators did
+/// (coaches, catalogs, settings, accounts), never what happened inside a coach's workspace (P25). Both come from the
+/// tenant filter on AuditEntry.
 /// </summary>
 [ApiController]
 [Authorize(Policy = AuthPolicies.CoachOrAdmin)]

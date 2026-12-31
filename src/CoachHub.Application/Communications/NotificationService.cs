@@ -2,7 +2,6 @@ using System.Net.Mail;
 using CoachHub.Application.Clients;
 using CoachHub.Application.Coaches;
 using CoachHub.Application.Common.Exceptions;
-using CoachHub.Application.Common.Tenancy;
 using CoachHub.Application.Settings;
 using CoachHub.Domain.Communications;
 
@@ -13,7 +12,6 @@ public sealed class NotificationService(
     IEnumerable<INotificationSender> senders,
     IClientRepository clients,
     CoachOwnership ownership,
-    ICurrentUser currentUser,
     SettingsService settings,
     BrandingService branding,
     TimeProvider timeProvider)
@@ -24,13 +22,9 @@ public sealed class NotificationService(
     public async Task<IReadOnlyList<NotificationResponse>> ListAsync(CancellationToken token) => (await repository.ListAsync(token)).Select(Map).ToArray();
     public async Task<NotificationResponse> ScheduleAsync(NotificationInput input, CancellationToken token)
     {
-        Guid? coachId;
-        if (input.ClientId is { } clientId)
-            coachId = (await clients.FindAsync(clientId, token) ?? throw new NotFoundException("Client", clientId)).CoachId;
-        else if (currentUser.IsAdministrator && input.CoachId is null)
-            coachId = null;
-        else
-            coachId = await ownership.ForNewRecordAsync(input.CoachId, token);
+        var coachId = input.ClientId is { } clientId
+            ? (await clients.FindAsync(clientId, token) ?? throw new NotFoundException("Client", clientId)).CoachId
+            : ownership.ForNewRecord();
         return await AddAsync(coachId, input, token);
     }
 

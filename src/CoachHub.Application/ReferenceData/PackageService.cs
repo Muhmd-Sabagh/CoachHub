@@ -36,8 +36,7 @@ public sealed class PackageService(IReferenceRepository<Package> repository, IRe
     }
 
     protected override string UniquenessKey(PackageInput input) => input.NameEn;
-    protected override async Task<Guid?> ResolveOwnerAsync(PackageInput input, CancellationToken cancellationToken) =>
-        await ownership.ForNewRecordAsync(input.CoachId, cancellationToken);
+    protected override Guid? ResolveOwner() => ownership.ForNewRecord();
     protected override Guid? OwnerOf(Package entity) => entity.CoachId;
     protected override Package Create(PackageInput input, Guid? ownerCoachId)
     {

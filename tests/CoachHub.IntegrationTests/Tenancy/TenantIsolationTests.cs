@@ -1,16 +1,25 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Claims;
+using CoachHub.Application.Auth;
 using CoachHub.Application.Clients;
 using CoachHub.Application.Coaches;
+using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Models;
+using CoachHub.Application.Common.Tenancy;
 using CoachHub.Application.PlanDelivery;
 using CoachHub.Application.ReferenceData;
 using CoachHub.Application.WorkoutPlanning;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.PlanDelivery;
+using CoachHub.Domain.WorkoutPlanning;
+using CoachHub.Infrastructure.Persistence;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
 using CoachHub.IntegrationTests.ReferenceData;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CoachHub.IntegrationTests.Tenancy;
 
@@ -47,23 +56,84 @@ public sealed class TenantIsolationTests(CoachHubSqlApiFactory factory) : IClass
     }
 
     [Fact]
-    public async Task An_administrator_sees_every_coach_and_must_name_the_coach_for_new_clients()
+    public async Task An_administrator_sees_a_coachs_totals_and_none_of_their_clients()
     {
-        var coachA = await factory.CreateCoachClientAsync();
-        var coachB = await factory.CreateCoachClientAsync();
+        var coach = await factory.CreateCoachClientAsync();
+        var client = await CreateClientAsync(coach, "Unseen by admin");
+        await CreateClientAsync(coach, "Unseen too");
+        var plan = await CreateWorkoutPlanAsync(coach, client.Id);
         var admin = factory.CreateAdminClient();
-        var clientOfA = await CreateClientAsync(coachA, "Admin visible A");
-        var clientOfB = await CreateClientAsync(coachB, "Admin visible B");
 
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/v1/clients/{clientOfA.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/v1/clients/{clientOfB.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/v1/clients")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync($"/api/v1/clients/{client.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.DeleteAsync($"/api/v1/clients/{client.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync($"/api/v1/workout-plans/{plan.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await admin.PostAsJsonAsync("/api/v1/clients", new ClientCreateInput("Mine", null, null, null))).StatusCode);
 
-        var withoutCoach = await admin.PostAsJsonAsync("/api/v1/clients", new ClientCreateInput("No coach", null, null, null));
-        Assert.Equal(HttpStatusCode.BadRequest, withoutCoach.StatusCode);
-        var created = await admin.PostAsJsonAsync("/api/v1/clients",
-            new ClientCreateInput("Assigned by admin", null, null, null, clientOfB.CoachId));
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        Assert.Equal(clientOfB.CoachId, (await created.Content.ReadFromJsonAsync<ClientResponse>())!.CoachId);
+        var listed = (await admin.GetFromJsonAsync<CoachResponse>($"/api/v1/admin/coaches/{client.CoachId}"))!;
+        Assert.Equal((2, 0L), (listed.ClientCount, listed.StorageBytes));
+    }
+
+    [Fact]
+    public async Task The_data_layer_itself_hides_coaches_rows_from_an_administrator_and_refuses_changes()
+    {
+        var coach = await factory.CreateCoachClientAsync();
+        var client = await CreateClientAsync(coach, "Behind the filter");
+        using var scope = factory.Services.CreateScope();
+        var http = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
+        var db = scope.ServiceProvider.GetRequiredService<CoachHubDbContext>();
+        var tracked = await db.Set<Client>().SingleAsync(x => x.Id == client.Id);
+        try
+        {
+            // Even code that forgets a policy runs under the administrator's own scope.
+            http.HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("role", AuthRoles.Administrator)], "Test", "name", "role"))
+            };
+            Assert.Equal(TenantScope.Platform, scope.ServiceProvider.GetRequiredService<ICurrentUser>().Scope);
+            Assert.False(await db.Set<Client>().AnyAsync());
+            Assert.False(await db.Set<WorkoutPlan>().AnyAsync());
+            tracked.Update("Changed by admin", null, null, true);
+            await Assert.ThrowsAsync<ForbiddenException>(() => db.SaveChangesAsync());
+        }
+        finally
+        {
+            http.HttpContext = null;
+        }
+    }
+
+    [Fact]
+    public async Task Administrator_accounts_are_managed_apart_from_coach_and_client_logins()
+    {
+        var coachId = await factory.CreateCoachAsync();
+        var client = await CreateClientAsync(factory.CreateCoachClient(coachId), "Has a login");
+        var login = await factory.CreateSignedInAccountAsync(AuthRoles.Client, coachId, client.Id);
+        var admin = factory.CreateAdminClient();
+        var email = $"second.{Guid.NewGuid():N}@coachhub.test";
+
+        var created = await admin.PostAsJsonAsync("/api/v1/accounts", new CreateAccountInput(email, null, "Second admin", "Admin-Password!123"));
+        created.EnsureSuccessStatusCode();
+        var accounts = (await admin.GetFromJsonAsync<AccountResponse[]>("/api/v1/accounts"))!;
+        Assert.Contains(accounts, x => x.Email == email);
+        Assert.DoesNotContain(accounts, x => x.Id == login.UserId);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await admin.PutAsJsonAsync($"/api/v1/accounts/{login.UserId}", new UpdateAccountInput("Taken", false))).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_coach_list_exports_as_csv_with_totals_and_is_audited()
+    {
+        var name = "Exported " + Guid.NewGuid().ToString("N")[..8];
+        var coach = await factory.CreateCoachClientAsync(name);
+        var client = await CreateClientAsync(coach, "Not exported");
+        var admin = factory.CreateAdminClient();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await coach.GetAsync("/api/v1/admin/coaches/export")).StatusCode);
+        var csv = await admin.GetStringAsync("/api/v1/admin/coaches/export");
+        Assert.Contains(csv.Split("\r\n"), line => line.StartsWith($"{name},,Yes,1,0,,", StringComparison.Ordinal));
+        Assert.DoesNotContain(client.Name, csv);
+        Assert.Contains("DataExport", await admin.GetStringAsync("/api/v1/audit-entries?entityType=DataExport"));
     }
 
     [Fact]
@@ -95,11 +165,7 @@ public sealed class TenantIsolationTests(CoachHubSqlApiFactory factory) : IClass
         Assert.Equal(HttpStatusCode.Created, delivered.StatusCode);
         var subscription = await SellSubscriptionAsync(coachA, admin, client.Id);
 
-        Assert.Equal(HttpStatusCode.Forbidden,
-            (await coachA.PostAsJsonAsync($"/api/v1/clients/{client.Id}/transfer", new ClientTransferInput(coachBId))).StatusCode);
-        var transfer = await admin.PostAsJsonAsync($"/api/v1/clients/{client.Id}/transfer", new ClientTransferInput(coachBId));
-        Assert.Equal(HttpStatusCode.OK, transfer.StatusCode);
-        Assert.Equal(coachBId, (await transfer.Content.ReadFromJsonAsync<ClientResponse>())!.CoachId);
+        Assert.Equal(coachBId, (await factory.TransferClientAsync(client.Id, coachBId)).CoachId);
 
         // Coaching records followed the client.
         var detail = await coachB.GetFromJsonAsync<ClientDetailResponse>($"/api/v1/clients/{client.Id}");

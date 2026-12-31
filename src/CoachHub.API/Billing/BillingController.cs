@@ -8,7 +8,7 @@ namespace CoachHub.API.Billing;
 
 [ApiController]
 [Route(ApiRoutes.V1 + "/billing/invoices")]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 public sealed class BillingController(BillingService service) : ControllerBase
 {
     [HttpGet] public Task<IReadOnlyList<InvoiceResponse>> List([FromQuery] Guid? clientId, [FromQuery] bool overdue, CancellationToken token) => service.ListAsync(clientId, overdue, token);

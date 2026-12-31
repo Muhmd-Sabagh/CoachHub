@@ -13,7 +13,7 @@ namespace CoachHub.API.WorkoutTracking;
 /// (§20, §23). Read-only; the client logs their workouts. Another coach's client is not found.
 /// </summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/clients/{clientId:guid}/training")]
 public sealed class ClientTrainingController(WorkoutTrackingService tracking) : ControllerBase
 {

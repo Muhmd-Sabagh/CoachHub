@@ -27,7 +27,7 @@ public abstract class ReferenceDataService<TEntity, TInput, TResponse>(
     {
         Validate(input);
         await CheckReferencesAsync(input, cancellationToken);
-        var ownerCoachId = await ResolveOwnerAsync(input, cancellationToken);
+        var ownerCoachId = ResolveOwner();
         await EnsureUniqueAsync(UniquenessKey(input), null, ownerCoachId, cancellationToken);
         var entity = Create(input, ownerCoachId);
         await repository.AddAsync(entity, cancellationToken);
@@ -60,8 +60,7 @@ public abstract class ReferenceDataService<TEntity, TInput, TResponse>(
     protected abstract TEntity Create(TInput input, Guid? ownerCoachId);
 
     /// <summary>Coach-owned reference data resolves its owning coach; platform data has none.</summary>
-    protected virtual Task<Guid?> ResolveOwnerAsync(TInput input, CancellationToken cancellationToken) =>
-        Task.FromResult<Guid?>(null);
+    protected virtual Guid? ResolveOwner() => null;
 
     protected virtual Guid? OwnerOf(TEntity entity) => null;
     protected abstract void Update(TEntity entity, TInput input);

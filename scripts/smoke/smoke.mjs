@@ -4,6 +4,7 @@
 // and the Angular dev server running; see README.md.
 import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
 
 const web = process.env.SMOKE_WEB ?? 'http://localhost:65194';
 const api = process.env.SMOKE_API ?? 'http://localhost:5197';
@@ -12,6 +13,9 @@ const out = process.env.SMOKE_OUT ?? 'smoke-results';
 const tag = Date.now().toString(36).slice(-5);
 const password = `Smoke-${tag}-Passw0rd!`;
 const today = new Date().toISOString().slice(0, 10);
+const smtpPort = Number(process.env.SMOKE_SMTP_PORT ?? 2525);
+// Where the API sends real mail (staging), name a client that already accepted their invitation instead.
+const invitedClient = process.env.SMOKE_CLIENT_EMAIL ? { email: process.env.SMOKE_CLIENT_EMAIL, password: process.env.SMOKE_CLIENT_PASSWORD } : null;
 const languages = (process.env.SMOKE_LANGS ?? 'en,ar').split(',').map((x) => x.trim()).filter(Boolean);
 
 if (!admin.password) throw new Error('Set SMOKE_ADMIN_PASSWORD to the bootstrap administrator password.');
@@ -28,7 +32,59 @@ async function call(token, method, path, body) {
 }
 const login = async (who) => (await call(null, 'POST', '/api/v1/auth/login', who)).accessToken;
 
-/** Two coaches, a client with a login, and a little data on each screen. */
+/**
+ * Receives the API's mail on this computer and waits for one message (P25). An invitation is the only way to a client
+ * login: administrators no longer create client accounts.
+ */
+function catchMail(recipient) {
+  let server;
+  const received = new Promise((resolve, reject) => {
+    server = createServer((socket) => {
+      let data = false;
+      let buffer = '';
+      let to = '';
+      socket.on('error', () => undefined);
+      socket.write('220 smoke\r\n');
+      socket.on('data', (chunk) => {
+        buffer += chunk.toString('latin1');
+        for (;;) {
+          const end = buffer.indexOf(data ? '\r\n.\r\n' : '\r\n');
+          if (end < 0) return;
+          const text = buffer.slice(0, end);
+          buffer = buffer.slice(end + (data ? 5 : 2));
+          if (data) {
+            data = false;
+            socket.write('250 OK\r\n');
+            if (to.toLowerCase().includes(recipient)) resolve(text);
+          } else if (/^DATA/i.test(text)) { data = true; socket.write('354 Go ahead\r\n');
+          } else if (/^QUIT/i.test(text)) { socket.end('221 Bye\r\n');
+          } else { if (/^RCPT/i.test(text)) to = text; socket.write('250 OK\r\n'); }
+        }
+      });
+    });
+    server.on('error', reject);
+    server.listen(smtpPort, '127.0.0.1');
+    setTimeout(() => reject(new Error(`No invitation arrived on port ${smtpPort} within 3 minutes; see "Communications" in README.md.`)), 180_000).unref();
+  });
+  return received.finally(() => server.close());
+}
+
+/** The email and token of the invitation link, from the message's plain-text or HTML part. */
+function invitation(mail) {
+  const parts = mail.split(/\r\n--/).map((part) => {
+    const [head, ...body] = part.split('\r\n\r\n');
+    const text = body.join('\r\n\r\n');
+    if (/transfer-encoding: *base64/i.test(head)) return Buffer.from(text.replace(/\s/g, ''), 'base64').toString('utf8');
+    if (/transfer-encoding: *quoted-printable/i.test(head)) return text.replace(/=\r\n/g, '').replace(/=([0-9A-F]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    return text;
+  });
+  const link = parts.map((part) => /https?:\/\/[^\s"<]*[?&]token=[^\s"<]*/.exec(part)?.[0]).find(Boolean);
+  if (!link) throw new Error('The invitation email holds no link.');
+  const query = new URL(link.replaceAll('&amp;', '&')).searchParams;
+  return { email: query.get('email'), token: query.get('token') };
+}
+
+/** Two coaches, a client who accepted the invitation, and a little data on each screen. */
 async function seed() {
   const adminToken = await login(admin);
   const coachA = { email: `coach.a.${tag}@smoke.test`, password };
@@ -37,8 +93,13 @@ async function seed() {
   await call(adminToken, 'POST', '/api/v1/admin/coaches', { displayName: `Coach B ${tag}`, email: coachB.email, userName: null, password });
   const coachToken = await login({ login: coachA.email, password });
   const client = await call(coachToken, 'POST', '/api/v1/clients', { name: `Smoke Client ${tag}`, phone: null, email: `client.${tag}@smoke.test`, joinDate: today });
-  const clientLogin = { email: `client.${tag}@smoke.test`, password };
-  await call(adminToken, 'POST', '/api/v1/accounts', { email: clientLogin.email, userName: null, displayName: `Smoke Client ${tag}`, password, role: 'Client', clientId: client.id });
+  const clientLogin = invitedClient ?? { email: `client.${tag}@smoke.test`, password };
+  if (!invitedClient) {
+    const mail = catchMail(clientLogin.email);
+    mail.catch(() => undefined);
+    await call(coachToken, 'POST', `/api/v1/clients/${client.id}/invite`);
+    await call(null, 'POST', '/api/v1/auth/password-reset/complete', { ...invitation(await mail), newPassword: password });
+  }
   const clientToken = await login({ login: clientLogin.email, password });
   await call(clientToken, 'PUT', `/api/v1/me/progress/weight/${today}`, { weightKg: 81.2, notes: 'smoke' });
   await call(clientToken, 'PUT', `/api/v1/me/progress/steps/${today}`, { steps: 8400, notes: null });
@@ -49,11 +110,14 @@ async function seed() {
   return { coachA, coachB, clientLogin, clientId: client.id };
 }
 
-const staffPages = (clientId) => [
+const coachPages = (clientId) => [
   '/dashboard', '/clients', `/clients/${clientId}`, '/subscriptions', '/assessments', '/fitness-tests', '/calendar', '/messages',
   '/check-ins', '/nutrition', '/training', '/plans', '/operations', '/audit', '/settings/branding', '/settings/reference-data', '/account',
 ];
-const adminPages = (clientId) => [...staffPages(clientId), '/coaches'];
+const adminPages = ['/dashboard', '/coaches', '/nutrition', '/training', '/fitness-tests', '/accounts', '/audit', '/settings/branding',
+  '/settings/reference-data', '/account'];
+// The administrator has no screen about clients (P25): these addresses must lead back to the dashboard.
+const closedToAdmin = (clientId) => coachPages(clientId).filter((path) => !adminPages.includes(path));
 const clientPages = ['/app', '/app/nutrition', '/app/training', '/app/progress', '/app/tests', '/app/calendar', '/app/chat', '/app/files',
   '/app/forms', '/app/account'];
 // The client profile's tabs, opened by their buttons.
@@ -159,8 +223,8 @@ const seeded = await seed();
 const browser = await chromium.launch();
 const results = [];
 const roles = [
-  { role: 'admin', who: admin, pages: adminPages(seeded.clientId) },
-  { role: 'coachA', who: seeded.coachA, pages: staffPages(seeded.clientId) },
+  { role: 'admin', who: admin, pages: adminPages },
+  { role: 'coachA', who: seeded.coachA, pages: coachPages(seeded.clientId) },
   // Coach B must not see Coach A's client: the profile should say so, never show it.
   { role: 'coachB', who: seeded.coachB, pages: ['/dashboard', '/clients', `/clients/${seeded.clientId}`, '/messages', '/calendar'] },
   { role: 'client', who: seeded.clientLogin, pages: clientPages },
@@ -175,6 +239,14 @@ for (const language of languages) for (const { role, who, pages } of roles.filte
     page.language = language;
     await signIn(page, who);
     for (const path of pages) await visit(page, role, viewport, path, results);
+    if (role === 'admin') {
+      for (const path of closedToAdmin(seeded.clientId)) {
+        await page.goto(web + path, { waitUntil: 'networkidle' });
+        const reached = new URL(page.url()).pathname;
+        results.push({ role, language, viewport, path: `closed ${path}`, stuck: false, overflow: false, a11y: [], english: [],
+          errors: reached === '/dashboard' ? [] : [`opened ${reached} instead of the dashboard`], failed: [], screenshot: '' });
+      }
+    }
     if (role === 'coachA') {
       await page.goto(`${web}/clients/${seeded.clientId}`, { waitUntil: 'networkidle' });
       for (const tab of profileTabs) {

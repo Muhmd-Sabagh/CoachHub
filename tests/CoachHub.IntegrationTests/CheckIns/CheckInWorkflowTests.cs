@@ -237,15 +237,14 @@ public sealed class CheckInWorkflowTests(CoachHubSqlApiFactory factory) : IClass
         Assert.Equal(HttpStatusCode.Forbidden, (await setup.Coach.GetAsync("/api/v1/me/check-ins")).StatusCode);
 
         // Transfer (D7): the check-ins follow the client; the schedule (the old coach's form) ends.
-        using var admin = factory.CreateAdminClient();
-        (await admin.PostAsJsonAsync($"/api/v1/clients/{setup.ClientId}/transfer", new ClientTransferInput(setup.OtherCoachId))).EnsureSuccessStatusCode();
+        await factory.TransferClientAsync(setup.ClientId, setup.OtherCoachId);
         Assert.Equal(checkIn.Id, (await setup.OtherCoach.GetFromJsonAsync<CheckInDetail>($"/api/v1/check-ins/{checkIn.Id}"))!.CheckIn.Id);
         Assert.Equal(HttpStatusCode.NoContent, (await setup.OtherCoach.GetAsync(SchedulePath(setup))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await setup.Coach.GetAsync($"/api/v1/check-ins/{checkIn.Id}")).StatusCode);
 
         // Deleting the client removes its check-ins with their submissions.
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/clients/{setup.ClientId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/v1/check-ins/{checkIn.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await setup.OtherCoach.DeleteAsync($"/api/v1/clients/{setup.ClientId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await setup.OtherCoach.GetAsync($"/api/v1/check-ins/{checkIn.Id}")).StatusCode);
     }
 
     [Fact]
@@ -276,8 +275,7 @@ public sealed class CheckInWorkflowTests(CoachHubSqlApiFactory factory) : IClass
         Assert.Equal((0, 2), await CheckInAdherenceAsync());
 
         // The history follows the client to the new coach.
-        using var admin = factory.CreateAdminClient();
-        (await admin.PostAsJsonAsync($"/api/v1/clients/{setup.ClientId}/transfer", new ClientTransferInput(setup.OtherCoachId))).EnsureSuccessStatusCode();
+        await factory.TransferClientAsync(setup.ClientId, setup.OtherCoachId);
         var moved = (await setup.OtherCoach.GetFromJsonAsync<ProgressDashboardResponse>($"/api/v1/clients/{setup.ClientId}/progress/dashboard?{range}"))!;
         Assert.Equal((0, 2), (moved.CheckIn.Adherence.Completed, moved.CheckIn.Adherence.Due));
     }

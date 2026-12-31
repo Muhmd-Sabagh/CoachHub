@@ -2,8 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
 
-/** Whose brand or defaults are being edited: the platform, or one coach. */
-export type Scope = { kind: 'platform' } | { kind: 'coach'; coachId: string | null };
+/** Whose brand is being edited: the platform's by an administrator, their own by a coach. */
+export type Scope = 'platform' | 'coach';
 export type BrandImage = 'Logo' | 'Favicon' | 'DefaultAvatar';
 
 export interface BrandRecord {
@@ -20,9 +20,10 @@ export interface BrandRecord {
   dashboardWelcome: string | null;
   emailHeader: string | null;
   emailFooter: string | null;
-  subdomain: string | null;
-  customDomain: string | null;
 }
+
+/** A coach's web addresses, which administrators set (§63). */
+export interface BrandHosts { subdomain: string | null; customDomain: string | null; }
 
 export type BrandInput = Pick<BrandRecord, 'brandName' | 'primaryColor' | 'secondaryColor' | 'loginHeadline' |
   'loginMessage' | 'dashboardWelcome' | 'emailHeader' | 'emailFooter'>;
@@ -62,7 +63,7 @@ export interface PlatformSettings {
   emailSenderName: string | null;
 }
 
-/** Branding (§63) and settings (§49) for the platform (Administrator) or a coach. */
+/** Branding (§63) and settings (§49) for the platform (Administrator) or the signed-in coach. */
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
   private readonly branding = `${environment.apiBaseUrl}/branding`;
@@ -77,26 +78,16 @@ export class SettingsService {
     return this.http.put<BrandRecord>(this.brandUrl(scope, `/images/${image}`), form);
   }
   removeImage(scope: Scope, image: BrandImage) { return this.http.delete<BrandRecord>(this.brandUrl(scope, `/images/${image}`)); }
-  setHosts(coachId: string, subdomain: string | null, customDomain: string | null) {
-    return this.http.put<BrandRecord>(`${this.branding}/coach/hosts?coachId=${encodeURIComponent(coachId)}`, { subdomain, customDomain });
-  }
+  hosts(coachId: string) { return this.http.get<BrandHosts>(`${this.branding}/coach/hosts`, { params: { coachId } }); }
+  setHosts(coachId: string, hosts: BrandHosts) { return this.http.put<BrandHosts>(`${this.branding}/coach/hosts`, hosts, { params: { coachId } }); }
   assetUrl(mediaId: string | null): string | null { return mediaId ? `${this.branding}/assets/${mediaId}` : null; }
 
-  coachDefaults(coachId: string | null) { return this.http.get<CoachDefaults>(this.withCoach(`${this.settings}/coach`, coachId)); }
-  saveCoachDefaults(coachId: string | null, input: CoachDefaults) {
-    return this.http.put<CoachDefaults>(this.withCoach(`${this.settings}/coach`, coachId), input);
-  }
+  coachDefaults() { return this.http.get<CoachDefaults>(`${this.settings}/coach`); }
+  saveCoachDefaults(input: CoachDefaults) { return this.http.put<CoachDefaults>(`${this.settings}/coach`, input); }
   platformSettings() { return this.http.get<PlatformSettings>(`${this.settings}/platform`); }
   savePlatformSettings(input: PlatformSettings) { return this.http.put<PlatformSettings>(`${this.settings}/platform`, input); }
 
-  private brandUrl(scope: Scope, suffix = ''): string {
-    return scope.kind === 'platform'
-      ? `${this.branding}/platform${suffix}`
-      : this.withCoach(`${this.branding}/coach${suffix}`, scope.coachId);
-  }
-  private withCoach(url: string, coachId: string | null): string {
-    return coachId ? `${url}?coachId=${encodeURIComponent(coachId)}` : url;
-  }
+  private brandUrl(scope: Scope, suffix = ''): string { return `${this.branding}/${scope}${suffix}`; }
 }
 
 /** The adherence weights must add up to 100 (§30). */

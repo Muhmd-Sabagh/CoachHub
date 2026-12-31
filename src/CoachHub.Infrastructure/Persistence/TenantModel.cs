@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using CoachHub.Domain.Auditing;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.Coaches;
 using CoachHub.Domain.Common;
@@ -32,7 +33,8 @@ internal static class TenantModel
 
     /// <summary>
     /// <c>Unrestricted || (CoachId == current coach &amp;&amp; (!client scope || row belongs to the client))</c>.
-    /// Anonymous callers have no coach, so they match nothing.
+    /// Anonymous callers have no coach, so they match nothing. A platform administrator also matches the
+    /// <see cref="PlatformRow"/>s, and nothing else.
     /// </summary>
     private static LambdaExpression BuildFilter(Type clrType, CoachHubDbContext context)
     {
@@ -67,11 +69,34 @@ internal static class TenantModel
             return CatalogFilter(entity, tenant, unrestricted, sameCoach);
         }
 
-        var body = Expression.OrElse(
+        Expression body = Expression.OrElse(
             unrestricted,
             Expression.AndAlso(sameCoach, Expression.OrElse(Expression.Not(clientScoped), ownRecord)));
+        if (PlatformRow(clrType, entity) is { } platformRow)
+        {
+            var platform = Expression.Property(tenant, nameof(CoachHubDbContext.TenantPlatform));
+            body = Expression.OrElse(body, Expression.AndAlso(platform, platformRow));
+        }
         return Expression.Lambda(body, entity);
     }
+
+    /// <summary>
+    /// What a platform administrator sees of an entity that may have no coach (P25): rows of no coach and about no
+    /// client. In the audit trail that is what administrators themselves did, because a system change can touch
+    /// client data without naming its coach. Coach-owned entities have no platform rows (null).
+    /// </summary>
+    private static Expression? PlatformRow(Type clrType, ParameterExpression entity)
+    {
+        if (!typeof(IOptionalTenantOwned).IsAssignableFrom(clrType)) return null;
+        var row = clrType == typeof(AuditEntry)
+            ? Expression.Equal(
+                Expression.Property(entity, nameof(AuditEntry.ActorKind)), Expression.Constant(AuditActorKind.Administrator))
+            : IsNull(entity, nameof(IOptionalTenantOwned.CoachId));
+        return clrType.GetProperty("ClientId") is null ? row : Expression.AndAlso(row, IsNull(entity, "ClientId"));
+    }
+
+    private static BinaryExpression IsNull(ParameterExpression entity, string property) =>
+        Expression.Equal(Expression.Property(entity, property), Expression.Constant(null, typeof(Guid?)));
 
     /// <summary>
     /// Catalog visibility (see <see cref="ICatalogEntry"/>): <c>Unrestricted || (signed in &amp;&amp; platform entry)

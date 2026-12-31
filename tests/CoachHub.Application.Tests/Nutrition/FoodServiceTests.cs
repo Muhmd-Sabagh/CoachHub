@@ -12,8 +12,8 @@ namespace CoachHub.Application.Tests.Nutrition;
 
 public sealed class FoodServiceTests
 {
-    private static FoodInput Chicken(decimal protein = 31, Guid? coachId = null) =>
-        new("Chicken", null, Guid.NewGuid(), FoodBaseUnit.Gram, 165, protein, 0, 3.6m, null, CoachId: coachId);
+    private static FoodInput Chicken(decimal protein = 31) =>
+        new("Chicken", null, Guid.NewGuid(), FoodBaseUnit.Gram, 165, protein, 0, 3.6m, null);
 
     private static (FoodService Service, FakeFoodRepository Foods) Create(
         FakeCurrentUser user, FoodCategory? category = null, FoodItem? existing = null)
@@ -21,7 +21,7 @@ public sealed class FoodServiceTests
         var foods = new FakeFoodRepository(existing);
         var service = new FoodService(foods,
             new FakeCategoryRepository(category ?? FoodCategory.Create("Protein", null)),
-            new FakeMediaRepository(), new CoachOwnership(user, new FakeCoachRepository()), user);
+            new FakeMediaRepository(), new CoachOwnership(user), user);
         return (service, foods);
     }
 
@@ -42,7 +42,7 @@ public sealed class FoodServiceTests
         var foods = new FakeFoodRepository(null);
         var user = FakeCurrentUser.Administrator();
         var service = new FoodService(foods, new FakeCategoryRepository(null), new FakeMediaRepository(),
-            new CoachOwnership(user, new FakeCoachRepository()), user);
+            new CoachOwnership(user), user);
 
         var exception = await Assert.ThrowsAsync<ValidationException>(() => service.CreateAsync(Chicken(), CancellationToken.None));
 
@@ -63,7 +63,6 @@ public sealed class FoodServiceTests
         var custom = await coach.CreateAsync(Chicken(), CancellationToken.None);
         Assert.True(custom.IsCustom);
         Assert.Equal(coachId, coachFoods.Added!.CoachId);
-        await Assert.ThrowsAsync<ForbiddenException>(() => coach.CreateAsync(Chicken(coachId: Guid.NewGuid()), CancellationToken.None));
     }
 
     [Fact]

@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CoachHub.API.Clients;
 
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/clients")]
 public sealed class ClientsController(
     ClientService clientService,
@@ -71,15 +71,6 @@ public sealed class ClientsController(
     [HttpDelete("{id:guid}/status")]
     public Task<ClientResponse> ClearStatus(Guid id, CancellationToken cancellationToken) =>
         clientService.SetStatusAsync(id, null, cancellationToken);
-
-    /// <summary>Moves the client to another coach (§56, D7).</summary>
-    [HttpPost("{id:guid}/transfer")]
-    [Authorize(Policy = AuthPolicies.AdminOnly)]
-    public Task<ClientResponse> Transfer(
-        Guid id,
-        ClientTransferInput input,
-        CancellationToken cancellationToken) =>
-        clientService.TransferAsync(id, input, cancellationToken);
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)

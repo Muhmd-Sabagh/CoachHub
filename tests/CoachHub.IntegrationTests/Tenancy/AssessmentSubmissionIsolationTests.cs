@@ -49,7 +49,7 @@ public sealed class AssessmentSubmissionIsolationTests(CoachHubSqlApiFactory fac
 
         // After a transfer the new coach sees the submission, still named after the previous coach's form.
         using var admin = factory.CreateAdminClient();
-        (await admin.PostAsJsonAsync($"/api/v1/clients/{client.Id}/transfer", new ClientTransferInput(coachBId))).EnsureSuccessStatusCode();
+        await factory.TransferClientAsync(client.Id, coachBId);
         var moved = await coachB.GetFromJsonAsync<PagedResult<AssessmentSubmissionSummary>>(
             $"/api/v1/assessment-submissions?searchTerm={Uri.EscapeDataString(formName)}");
         Assert.Equal(formName, Assert.Single(moved!.Items).FormName);

@@ -12,7 +12,7 @@ namespace CoachHub.API.Chat;
 
 /// <summary>The coach's conversations with their clients (§41), most recent first.</summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/conversations")]
 public sealed class ConversationsController(ChatService chat) : ControllerBase
 {
@@ -22,11 +22,11 @@ public sealed class ConversationsController(ChatService chat) : ControllerBase
 }
 
 /// <summary>
-/// The chat with one client, as their coach (§41). Administrators may read but not write. Another coach's client is
+/// The chat with one client, as their coach (§41). Another coach's client is
 /// not found; an archived conversation (a previous coach's) is never shown here.
 /// </summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/clients/{clientId:guid}/chat")]
 public sealed class ClientChatController(ChatService chat) : ControllerBase
 {

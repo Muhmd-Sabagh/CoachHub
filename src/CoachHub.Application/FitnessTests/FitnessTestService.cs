@@ -149,7 +149,7 @@ public sealed class FitnessTestService(IFitnessTestRepository repository, TimePr
     private async Task<TestDefinition> UsableTestAsync(Guid testId, Guid coachId, string field, CancellationToken cancellationToken)
     {
         var test = await repository.FindDefinitionAsync(testId, cancellationToken) ?? throw new NotFoundException("Test", testId);
-        // Administrators see every coach's tests; a client may only use their coach's or the platform's.
+        // A client may only use their coach's tests or the platform's.
         if (test.CoachId is { } owner && owner != coachId) throw Validation(field, "The test belongs to another coach.");
         if (!test.IsActive) throw Validation(field, "The test is inactive.");
         return test;

@@ -7,7 +7,6 @@ import { ProgressDashboard } from '../progress-tracking/progress-tracking.servic
 export type ReportPeriod = 'Week' | 'Month';
 export type ReportLanguage = 'English' | 'Arabic';
 export type ClientExport = 'Client' | 'Progress' | 'Nutrition' | 'Workouts' | 'CheckIns' | 'Tests' | 'All';
-export type PlatformExport = 'Coaches' | 'Clients' | 'Subscriptions' | 'Revenue';
 
 /** The client datasets a coach exports (§51); their labels are `reports.export.<id>`. */
 export const clientExports: ClientExport[] = ['Client', 'Progress', 'Nutrition', 'Workouts', 'CheckIns', 'Tests', 'All'];
@@ -69,14 +68,7 @@ export class ReportsService {
     return this.download(`${this.api}/exports/clients/${clientId}/${dataset}`, new HttpParams(), `${dataset.toLowerCase()}.${dataset === 'All' ? 'zip' : 'csv'}`);
   }
 
-  platformExport(dataset: PlatformExport, from?: string, to?: string) {
-    let params = new HttpParams();
-    if (from) params = params.set('from', from);
-    if (to) params = params.set('to', to);
-    return this.download(`${this.api}/exports/platform/${dataset}`, params, `${dataset.toLowerCase()}.csv`);
-  }
-
-  private download(url: string, params: HttpParams, fallback: string): Observable<DownloadedFile> {
+  download(url: string, params: HttpParams, fallback: string): Observable<DownloadedFile> {
     return this.http.get(url, { params, responseType: 'blob', observe: 'response' }).pipe(
       map((response: HttpResponse<Blob>) => ({
         blob: response.body ?? new Blob(),

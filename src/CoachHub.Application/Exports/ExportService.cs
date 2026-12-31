@@ -28,27 +28,9 @@ public enum ClientExport
     All
 }
 
-/// <summary>What the Administrator exports across the platform (owner decision 2026-10-22).</summary>
-[JsonConverter(typeof(JsonStringEnumConverter<PlatformExport>))]
-public enum PlatformExport
-{
-    Coaches,
-    Clients,
-    Subscriptions,
-    Revenue
-}
-
 public sealed record ExportFile(byte[] Content, string FileName, string ContentType);
 
 public sealed record ExportClient(Client Client, string CoachName);
-
-public sealed record ExportCoach(Guid Id, string Name, bool IsActive, DateTimeOffset CreatedAt, int Clients);
-
-public sealed record ExportSubscription(Subscription Subscription, string ClientName, string CoachName, string PackageName, string CurrencyCode);
-
-/// <summary>A settled payment or a refund (D6), dated when it was recorded.</summary>
-public sealed record LedgerEntry(DateTimeOffset RecordedAt, bool IsRefund, string CoachName, string ClientName, string InvoiceNumber,
-    string CurrencyCode, decimal Amount, string? PaymentAccount, string? Note);
 
 public sealed record ExportProgress(
     IReadOnlyList<WeightEntry> Weights, IReadOnlyList<BodyFatEntry> BodyFat, IReadOnlyList<BodyMeasurement> Measurements,
@@ -66,10 +48,6 @@ public interface IExportRepository
     Task<(IReadOnlyList<WorkoutSession> Sessions, IReadOnlyDictionary<Guid, string> ExerciseNames)> WorkoutsAsync(Guid clientId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ExportCheckIn>> CheckInsAsync(Guid clientId, CancellationToken cancellationToken);
     Task<IReadOnlyList<TestResult>> TestResultsAsync(Guid clientId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<ExportCoach>> CoachesAsync(CancellationToken cancellationToken);
-    Task<IReadOnlyList<ExportSubscription>> SubscriptionsAsync(CancellationToken cancellationToken);
-    Task<IReadOnlyDictionary<Guid, SubscriptionPaymentState>> SubscriptionPaymentsAsync(IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken);
-    Task<IReadOnlyList<LedgerEntry>> LedgerAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>Records the export in the audit trail (D2, §58): personal data left the platform.</summary>
     Task RecordAsync(string dataset, Guid? clientId, Guid? coachId, int rows, CancellationToken cancellationToken);
@@ -77,15 +55,13 @@ public interface IExportRepository
 
 /// <summary>
 /// Data export (§51): CSV per dataset. The coach exports their client list and, per client, client data, progress,
-/// nutrition, workout history, check-ins and test results (one CSV or all in a ZIP); the Administrator exports coaches, clients,
-/// subscriptions and revenue across the platform. Reports export as PDF (<c>ReportService</c>). Every export is
+/// nutrition, workout history, check-ins and test results (one CSV or all in a ZIP); the Administrator exports
+/// only the list of coaches (<c>ICoachAdministrationService</c>). Reports export as PDF (<c>ReportService</c>). Every export is
 /// audited.
 /// </summary>
 public sealed class ExportService(IExportRepository repository, TimeProvider timeProvider)
 {
-    public const int MaximumRevenueDays = 366;
-
-    /// <summary>The coach's clients (administrators: every client), with their computed status.</summary>
+    /// <summary>The coach's clients, with their computed status.</summary>
     public async Task<ExportFile> ClientListAsync(CancellationToken cancellationToken)
     {
         var today = Today();
@@ -135,59 +111,6 @@ public sealed class ExportService(IExportRepository repository, TimeProvider tim
             }
         }
         return new ExportFile(buffer.ToArray(), $"{prefix}-export-{Today():yyyy-MM-dd}.zip", "application/zip");
-    }
-
-    /// <summary>Platform exports for the Administrator; revenue covers <paramref name="from"/>–<paramref name="to"/>.</summary>
-    public async Task<ExportFile> PlatformAsync(PlatformExport dataset, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
-    {
-        var today = Today();
-        (byte[] Content, int Rows) csv;
-        string name;
-        switch (dataset)
-        {
-            case PlatformExport.Coaches:
-                var coaches = await repository.CoachesAsync(cancellationToken);
-                csv = (Csv.Write(CsvHeaders.Localize(["Coach", "Active", "Created", "Clients"]),
-                    coaches.OrderBy(x => x.Name).Select(x => (IReadOnlyList<object?>)[x.Name, x.IsActive, x.CreatedAt, x.Clients])), coaches.Count);
-                name = "coaches";
-                break;
-            case PlatformExport.Clients:
-                var clients = await repository.ClientsAsync(cancellationToken);
-                csv = (Csv.Write(CsvHeaders.Localize(["Coach", "Client ID", "Name", "Email", "Join date", "Active", "Status", "Subscription"]),
-                    clients.OrderBy(x => x.CoachName).ThenBy(x => x.Client.Name).Select(x => (IReadOnlyList<object?>)[
-                        x.CoachName, x.Client.Id, x.Client.Name, x.Client.Email, x.Client.JoinDate, x.Client.IsActive,
-                        x.Client.GetStatus(today), x.Client.GetSubscriptionStatus(today)])), clients.Count);
-                name = "clients";
-                break;
-            case PlatformExport.Subscriptions:
-                var subscriptions = await repository.SubscriptionsAsync(cancellationToken);
-                var payments = await repository.SubscriptionPaymentsAsync(subscriptions.Select(x => x.Subscription.Id).ToArray(), cancellationToken);
-                csv = (Csv.Write(CsvHeaders.Localize(["Coach", "Client ID", "Client", "Package", "Start", "End", "Months", "Status", "Payment", "Price", "Currency", "Renewals", "Suspension reason"]),
-                    subscriptions.OrderBy(x => x.CoachName).ThenBy(x => x.ClientName).ThenBy(x => x.Subscription.StartDate).Select(x => (IReadOnlyList<object?>)[
-                        x.CoachName, x.Subscription.ClientId, x.ClientName, x.PackageName, x.Subscription.StartDate, x.Subscription.EndDate,
-                        x.Subscription.DurationMonths, x.Subscription.StatusOn(today),
-                        payments[x.Subscription.Id].Status, x.Subscription.Price, x.CurrencyCode,
-                        x.Subscription.RenewalCount, x.Subscription.SuspensionReason])), subscriptions.Count);
-                name = "subscriptions";
-                break;
-            case PlatformExport.Revenue:
-                var end = to ?? today;
-                var start = from ?? end.AddDays(-29);
-                if (start > end || end.DayNumber - start.DayNumber >= MaximumRevenueDays)
-                    throw new ValidationException(new Dictionary<string, string[]> { ["period"] = [$"Choose an ordered period of at most {MaximumRevenueDays} days."] });
-                var ledger = await repository.LedgerAsync(start, end, cancellationToken);
-                // The revenue ledger (D6): payments settled minus refunds recorded, so the amounts sum to net revenue.
-                csv = (Csv.Write(CsvHeaders.Localize(["Recorded (UTC)", "Type", "Coach", "Client", "Invoice", "Currency", "Amount", "Payment account", "Note"]),
-                    ledger.OrderBy(x => x.RecordedAt).Select(x => (IReadOnlyList<object?>)[
-                        x.RecordedAt, x.IsRefund ? "Refund" : "Payment", x.CoachName, x.ClientName, x.InvoiceNumber, x.CurrencyCode,
-                        x.IsRefund ? -x.Amount : x.Amount, x.PaymentAccount, x.Note])), ledger.Count);
-                name = $"revenue-{start:yyyy-MM-dd}-to-{end:yyyy-MM-dd}";
-                break;
-            default:
-                throw new ValidationException(new Dictionary<string, string[]> { ["dataset"] = ["Unknown export."] });
-        }
-        await repository.RecordAsync("Platform" + dataset, null, null, csv.Rows, cancellationToken);
-        return new ExportFile(csv.Content, dataset == PlatformExport.Revenue ? name + ".csv" : $"{name}-{today:yyyy-MM-dd}.csv", "text/csv");
     }
 
     private static (byte[], int) ClientData(Client client, ClientProfile? profile, string coachName)

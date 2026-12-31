@@ -3,8 +3,7 @@ using CoachHub.Domain.Assessments;
 
 namespace CoachHub.Application.Assessments;
 
-/// <param name="CoachId">Required when an administrator creates the form; ignored for coaches.</param>
-public sealed record CreateFormInput(string Name, AssessmentFormType FormType, Guid? CoachId = null);
+public sealed record CreateFormInput(string Name, AssessmentFormType FormType);
 public sealed record SectionInput(string Title, int Order);
 public sealed record OptionInput(string Value, string Label, int Order);
 /// <param name="Metric">The measure the answer records (P12): a number question for a measure, a media upload for a photo.</param>

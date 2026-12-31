@@ -55,8 +55,8 @@ public sealed class BrandingAndSettingsTests(CoachHubSqlApiFactory factory) : IC
         var coachB = await factory.CreateCoachClientAsync();
 
         Assert.Equal(HttpStatusCode.Forbidden, (await coachB.PutAsJsonAsync("/api/v1/branding/platform", Input("Hijack", null, null))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,
-            (await coachB.PutAsJsonAsync($"/api/v1/branding/coach?coachId={coachIdA}", Input("Hijack", null, null))).StatusCode);
+        // The brand is always the signed-in coach's own; naming another coach changes nothing of theirs.
+        (await coachB.PutAsJsonAsync($"/api/v1/branding/coach?coachId={coachIdA}", Input("Coach B", null, null))).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Forbidden,
             (await coachB.PutAsJsonAsync($"/api/v1/branding/coach/hosts?coachId={coachIdA}", new BrandHostsInput("hijack", null))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest,
@@ -82,6 +82,10 @@ public sealed class BrandingAndSettingsTests(CoachHubSqlApiFactory factory) : IC
             (await admin.PutAsJsonAsync($"/api/v1/branding/coach/hosts?coachId={coachIdA}", new BrandHostsInput(null, domain))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict,
             (await admin.PutAsJsonAsync($"/api/v1/branding/coach/hosts?coachId={coachIdB}", new BrandHostsInput(null, domain))).StatusCode);
+
+        // The web addresses are all an administrator reads of a coach's brand (P25).
+        Assert.Equal(domain, (await admin.GetFromJsonAsync<BrandHosts>($"/api/v1/branding/coach/hosts?coachId={coachIdA}"))!.CustomDomain);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/v1/branding/coach")).StatusCode);
 
         using var anonymous = factory.CreateClient();
         var branded = await anonymous.GetFromJsonAsync<PublicBrandResponse>($"/api/v1/branding/public?host={domain}");
@@ -141,9 +145,9 @@ public sealed class BrandingAndSettingsTests(CoachHubSqlApiFactory factory) : IC
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         Assert.Equal(25m, (await coachA.GetFromJsonAsync<CoachSettingsResponse>("/api/v1/settings/coach"))!.DeficitPercent);
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await coachB.GetAsync($"/api/v1/settings/coach?coachId={coachIdA}")).StatusCode);
-        Assert.Equal(25m, (await factory.CreateAdminClient()
-            .GetFromJsonAsync<CoachSettingsResponse>($"/api/v1/settings/coach?coachId={coachIdA}"))!.DeficitPercent);
+        Assert.Equal(20m, (await coachB.GetFromJsonAsync<CoachSettingsResponse>("/api/v1/settings/coach"))!.DeficitPercent);
+        // How a coach works with clients is the coach's own (P25).
+        Assert.Equal(HttpStatusCode.Forbidden, (await factory.CreateAdminClient().GetAsync("/api/v1/settings/coach")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await coachA.GetAsync("/api/v1/settings/platform")).StatusCode);
     }
 

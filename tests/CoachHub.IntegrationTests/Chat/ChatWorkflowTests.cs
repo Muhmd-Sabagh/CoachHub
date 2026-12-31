@@ -86,9 +86,9 @@ public sealed class ChatWorkflowTests(CoachHubSqlApiFactory factory) : IClassFix
         var clientInbox = (await s.Portal.GetFromJsonAsync<PagedResult<InboxItem>>("/api/v1/inbox"))!;
         Assert.Equal("/app/chat", Assert.Single(clientInbox.Items, x => x.Event == NotificationEvent.NewMessage).Link);
 
-        // Administrators read but do not write.
+        // Administrators don't reach a coach's conversations (P25).
         using var admin = factory.CreateAdminClient();
-        Assert.Equal(6, (await admin.GetFromJsonAsync<ChatThreadResponse>($"{s.ChatPath}?pageSize=50"))!.Messages.Items.Count);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync(s.ChatPath)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync($"{s.ChatPath}/messages", new ChatSendInput("Hi"))).StatusCode);
     }
 
@@ -112,8 +112,7 @@ public sealed class ChatWorkflowTests(CoachHubSqlApiFactory factory) : IClassFix
         Assert.Equal(HttpStatusCode.Forbidden, (await s.Coach.GetAsync("/api/v1/me/chat")).StatusCode);
 
         // Transfer: the conversation is archived for the client; the new coach starts empty and never sees it.
-        using var admin = factory.CreateAdminClient();
-        (await admin.PostAsJsonAsync($"/api/v1/clients/{s.ClientId}/transfer", new ClientTransferInput(s.OtherCoachId))).EnsureSuccessStatusCode();
+        await factory.TransferClientAsync(s.ClientId, s.OtherCoachId);
         Assert.Equal(HttpStatusCode.NotFound, (await s.Coach.GetAsync(s.ChatPath)).StatusCode);
         var fresh = (await other.GetFromJsonAsync<ChatThreadResponse>(s.ChatPath))!;
         Assert.Equal((null, 0), (fresh.ConversationId, fresh.Messages.Items.Count));
@@ -132,8 +131,8 @@ public sealed class ChatWorkflowTests(CoachHubSqlApiFactory factory) : IClassFix
         Assert.Equal(archived.Id, Assert.Single(mine.Archived).Id);
 
         // Deleting the client removes its chats.
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/clients/{s.ClientId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(s.ChatPath)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await other.DeleteAsync($"/api/v1/clients/{s.ClientId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(s.ChatPath)).StatusCode);
     }
 
     [Fact]
@@ -184,8 +183,7 @@ public sealed class ChatWorkflowTests(CoachHubSqlApiFactory factory) : IClassFix
         Assert.Equal(HttpStatusCode.NotFound, (await s.Portal.GetAsync($"/api/v1/media/{guide.MediaId}")).StatusCode);
 
         // Deleting the client removes its shared files with their media.
-        using var admin = factory.CreateAdminClient();
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/clients/{s.ClientId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await s.Coach.DeleteAsync($"/api/v1/clients/{s.ClientId}")).StatusCode);
     }
 
     private sealed record Setup(Guid CoachId, HttpClient Coach, string CoachToken, Guid OtherCoachId, Guid ClientId, HttpClient Portal, string Tag)

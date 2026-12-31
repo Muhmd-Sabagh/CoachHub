@@ -13,7 +13,7 @@ namespace CoachHub.API.Reports;
 
 /// <summary>A client's weekly or monthly report (§44) as the coach sees it, and as PDF. Another coach's client is not found.</summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/clients/{clientId:guid}/reports")]
 public sealed class ClientReportsController(ReportService reports) : ControllerBase
 {
@@ -52,11 +52,11 @@ public sealed class MyReportsController(ReportService reports) : ControllerBase
 }
 
 /// <summary>
-/// Data export (§51) as CSV: the coach's client list and, per client, one dataset or all in a ZIP; the platform
-/// exports are the Administrator's. Every export is recorded in the audit trail.
+/// Data export (§51) as CSV: the coach's client list and, per client, one dataset or all in a ZIP.
+/// The administrator exports only the list of coaches. Every export is recorded in the audit trail.
 /// </summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/exports")]
 public sealed class ExportsController(ExportService exports) : ControllerBase
 {
@@ -67,12 +67,6 @@ public sealed class ExportsController(ExportService exports) : ControllerBase
     [HttpGet("clients/{clientId:guid}/{dataset}")]
     public async Task<IActionResult> Client(Guid clientId, ClientExport dataset, CancellationToken token) =>
         Send(await exports.ClientAsync(clientId, dataset, token));
-
-    /// <summary>Coaches, Clients, Subscriptions, or the Revenue ledger for a period.</summary>
-    [HttpGet("platform/{dataset}")]
-    [Authorize(Policy = AuthPolicies.AdminOnly)]
-    public async Task<IActionResult> Platform(PlatformExport dataset, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken token) =>
-        Send(await exports.PlatformAsync(dataset, from, to, token));
 
     private FileContentResult Send(ExportFile file) => File(file.Content, file.ContentType, file.FileName);
 }

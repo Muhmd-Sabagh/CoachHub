@@ -82,17 +82,15 @@ public sealed class AuditTrailTests
         client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", login.AccessToken);
 
-        var packageName = "Audit " + Guid.NewGuid().ToString("N");
-        var coachId = await factory.CreateCoachAsync();
         var createResponse = await client.PostAsJsonAsync(
-            "/api/v1/reference-data/packages",
-            new PackageInput(packageName, null, null, true, coachId));
+            "/api/v1/reference-data/food-categories",
+            new BilingualReferenceInput("Audit " + Guid.NewGuid().ToString("N"), null));
         createResponse.EnsureSuccessStatusCode();
-        var package = await createResponse.Content.ReadFromJsonAsync<PackageResponse>();
-        Assert.NotNull(package);
+        var category = await createResponse.Content.ReadFromJsonAsync<BilingualReferenceResponse>();
+        Assert.NotNull(category);
 
         var page = await client.GetFromJsonAsync<PagedResult<AuditRecord>>(
-            $"/api/v1/audit-entries?entityType=Package&entityId={package.Id}&pageNumber=1&pageSize=10");
+            $"/api/v1/audit-entries?entityType=FoodCategory&entityId={category.Id}&pageNumber=1&pageSize=10");
 
         Assert.NotNull(page);
         var entry = Assert.Single(page.Items);

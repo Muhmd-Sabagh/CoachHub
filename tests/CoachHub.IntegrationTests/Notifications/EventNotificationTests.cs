@@ -90,7 +90,7 @@ public sealed class EventNotificationTests(CoachHubSqlApiFactory factory) : ICla
         var s = await SetUpAsync();
         var diet = await ReadAsync<DietPlanResponse>(await s.Coach.PostAsJsonAsync("/api/v1/diet-plans", Plan("Mona", s.ClientId)));
         var workout = await ReadAsync<WorkoutPlanResponse>(await s.Coach.PostAsJsonAsync("/api/v1/workout-plans", new WorkoutPlanInput("Mona", null, s.ClientId, [],
-            [new(Guid.NewGuid(), "Day", null, null, null, 0, [])], null, Today.AddDays(-10), Today.AddDays(20), PlanRevisionStatus.Active)));
+            [new(Guid.NewGuid(), "Day", null, null, null, 0, [])], Today.AddDays(-10), Today.AddDays(20), PlanRevisionStatus.Active)));
         var told = (await InboxAsync(s.Portal)).Count;
         Task<string> PlannedAsync() => s.Portal.GetStringAsync($"/api/v1/me/nutrition/days/{Today:yyyy-MM-dd}");
         var before = await PlannedAsync();

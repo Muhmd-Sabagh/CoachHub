@@ -112,7 +112,7 @@ public sealed class CalendarDashboardTests(CoachHubSqlApiFactory factory) : ICla
 
         // Transfer: the shared event and the training days move; the private follow-up stays with the old coach.
         using var admin = factory.CreateAdminClient();
-        (await admin.PostAsJsonAsync($"/api/v1/clients/{s.ClientId}/transfer", new ClientTransferInput(s.OtherCoachId))).EnsureSuccessStatusCode();
+        await factory.TransferClientAsync(s.ClientId, s.OtherCoachId);
         var moved = (await s.OtherCoach.GetFromJsonAsync<ClientCalendarResponse>($"{s.CalendarPath}?{range}"))!;
         Assert.Equal([DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday], moved.TrainingWeekdays);
         Assert.Contains(moved.Entries, x => x.ReferenceId == shared.Id);
@@ -158,13 +158,15 @@ public sealed class CalendarDashboardTests(CoachHubSqlApiFactory factory) : ICla
         Assert.Empty((await s.OtherCoach.GetFromJsonAsync<CoachDashboard>("/api/v1/dashboard/coach"))!.Revenue);
         Assert.Equal(HttpStatusCode.BadRequest, (await s.Coach.GetAsync($"/api/v1/dashboard/coach?from={Today:yyyy-MM-dd}&to={Today.AddDays(-1):yyyy-MM-dd}")).StatusCode);
 
-        // Administrators see the platform, with revenue per currency and per coach.
+        // Administrators see platform counts: no client names, and no money clients pay their coaches (P25).
         Assert.Equal(HttpStatusCode.Forbidden, (await s.Coach.GetAsync("/api/v1/dashboard/admin")).StatusCode);
         var platform = (await admin.GetFromJsonAsync<AdminDashboard>("/api/v1/dashboard/admin"))!;
         Assert.True(platform.Coaches >= 2 && platform.Clients >= 2 && platform.ActiveUsers >= 2);
         Assert.True(platform.NewUsers.Coaches >= 2);
-        Assert.Equal(800m, Assert.Single(platform.RevenueByCurrency, x => x.CurrencyCode == currency.Code).Net);
-        Assert.Equal(800m, Assert.Single(platform.RevenueByCoach, x => x.Id == s.CoachId).Net);
+        var raw = await admin.GetStringAsync("/api/v1/dashboard/admin");
+        Assert.DoesNotContain(s.ClientName, raw);
+        Assert.DoesNotContain(currency.Code, raw);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/v1/dashboard/coach")).StatusCode);
         Assert.Equal(30, platform.UserActivity.Count);
         Assert.True(platform.UserActivity[^1].ActiveUsers >= 1 && platform.UserActivity[^1].Changes > 0);
         Assert.True(platform.Usage.WorkoutsLogged >= 0 && platform.Usage.FormSubmissions >= 0);
@@ -196,27 +198,6 @@ public sealed class CalendarDashboardTests(CoachHubSqlApiFactory factory) : ICla
             request.Headers.AcceptLanguage.ParseAdd(language);
             return (await ReadAsync<ClientCalendarResponse>(await s.Portal.SendAsync(request))).Entries.Select(x => x.Title).ToArray();
         }
-    }
-
-    [Fact]
-    public async Task A_client_whose_subscription_starts_later_is_not_counted_as_expired()
-    {
-        var s = await SetUpAsync();
-        using var admin = factory.CreateAdminClient();
-        var currency = await ReadAsync<CurrencyResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/currencies",
-            new CurrencyInput(TestCurrencies.NextCode(), "Expiry", "$", true)));
-        var package = (await ReadAsync<System.Text.Json.JsonElement>(await s.Coach.PostAsJsonAsync("/api/v1/reference-data/packages",
-            new { nameEn = "Package " + s.Tag, isActive = true }))).GetProperty("id").GetGuid();
-        var before = await ExpiredAsync();
-
-        await SubscribeAsync(Today.AddMonths(-3));
-        Assert.Equal(before + 1, await ExpiredAsync());
-        await SubscribeAsync(Today.AddDays(10));
-        Assert.Equal(before, await ExpiredAsync());
-
-        async Task<int> ExpiredAsync() => (await admin.GetFromJsonAsync<AdminDashboard>("/api/v1/dashboard/admin"))!.ExpiredSubscriptions.Clients;
-        async Task SubscribeAsync(DateOnly start) => await ReadAsync<SubscriptionResponse>(await s.Coach.PostAsJsonAsync($"/api/v1/clients/{s.ClientId}/subscriptions",
-            new { packageId = package, startDate = start, durationMonths = 1, price = 100, currencyId = currency.Id, renewalCount = 0 }));
     }
 
     private async Task ScheduleCheckInAsync(Setup s)

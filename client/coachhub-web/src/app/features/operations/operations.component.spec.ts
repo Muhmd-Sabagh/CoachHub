@@ -4,7 +4,6 @@ import { ComponentRef, Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Client } from '../clients/clients.service';
-import { AccountFormComponent } from './account-form.component';
 import { PlanDeliveryComponent } from './plan-delivery.component';
 import { ReminderFormComponent } from './reminder-form.component';
 
@@ -43,18 +42,6 @@ describe('Operations forms', () => {
     await settle();
   }
   const submit = () => (root.querySelector('form button.button-primary') as HTMLButtonElement);
-
-  it('offers only clients without a login, and fills in their name and email', async () => {
-    await show(AccountFormComponent, { clients, accounts: [{ id: 'a', clientId: 'c2' }] });
-    expect(texts('client')).toEqual(['Select', 'Mona · mona@x.test']);
-    expect(submit().disabled).toBe(true);
-    await set('client', 'c1');
-    submit().click();
-    const request = http.expectOne('/api/v1/accounts');
-    expect(request.request.body).toEqual({ email: 'mona@x.test', displayName: 'Mona', role: 'Client', userName: null, password: null, clientId: 'c1' });
-    request.flush({}); await settle();
-    expect(root.textContent).toContain('Account created.');
-  });
 
   it('addresses a reminder to the chosen client on the chosen channel, at the local time', async () => {
     await show(ReminderFormComponent, { clients });

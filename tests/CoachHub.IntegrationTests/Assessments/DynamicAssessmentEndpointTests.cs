@@ -127,8 +127,9 @@ public sealed class DynamicAssessmentEndpointTests : IClassFixture<CoachHubApiFa
         Assert.Equal(8, reviewed!.Answers.Count);
         Assert.Contains(reviewed.Answers, answer => answer.QuestionText == "Short" && answer.ValueJson.Contains("text"));
 
+        // A client's file doesn't exist for an administrator (P25).
         Assert.Equal(
-            HttpStatusCode.Conflict,
+            HttpStatusCode.NotFound,
             (await _admin.DeleteAsync($"/api/v1/media/{media.Id}")).StatusCode);
     }
 

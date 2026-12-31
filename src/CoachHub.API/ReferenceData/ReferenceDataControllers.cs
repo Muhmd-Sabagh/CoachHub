@@ -81,6 +81,7 @@ public abstract class PlatformReferenceDataController<TEntity, TInput, TResponse
 }
 
 /// <summary>Packages belong to the coach who sells them (D7).</summary>
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/reference-data/packages")]
 public sealed class PackagesController(PackageService service)
     : ReferenceDataController<Package, PackageInput, PackageResponse>(service);
@@ -90,6 +91,7 @@ public sealed class CurrenciesController(CurrencyService service)
     : PlatformReferenceDataController<Currency, CurrencyInput, CurrencyResponse>(service);
 
 /// <summary>Payment accounts belong to the coach who receives the money (D7).</summary>
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/reference-data/payment-accounts")]
 public sealed class PaymentAccountsController(PaymentAccountService service)
     : ReferenceDataController<PaymentAccount, PaymentAccountInput, PaymentAccountResponse>(service);

@@ -12,7 +12,6 @@ public sealed record WorkoutPlanInput(
     string NameEn, string? NameAr, Guid? ClientId,
     IReadOnlyCollection<WorkoutPlanNoteInput> Notes,
     IReadOnlyCollection<WorkoutDayInput> Days,
-    Guid? CoachId = null,
     DateOnly? StartDate = null,
     DateOnly? EndDate = null,
     PlanRevisionStatus Status = PlanRevisionStatus.Active,

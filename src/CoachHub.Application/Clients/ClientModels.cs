@@ -4,14 +4,12 @@ using CoachHub.Domain.Clients;
 
 namespace CoachHub.Application.Clients;
 
-/// <param name="CoachId">Required when an administrator creates the client; ignored for coaches.</param>
 /// <param name="Invite">Creates the client's login and emails a set-password invitation; needs an email.</param>
 public sealed record ClientCreateInput(
     string Name,
     string? Phone,
     string? Email,
     DateOnly? JoinDate,
-    Guid? CoachId = null,
     bool Invite = false);
 
 /// <summary>A manual status (§39), until the end of <paramref name="Until"/> or until cleared.</summary>

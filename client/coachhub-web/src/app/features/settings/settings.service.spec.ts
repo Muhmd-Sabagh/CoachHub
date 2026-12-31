@@ -16,23 +16,23 @@ describe('SettingsService', () => {
   });
   afterEach(() => http.verify());
 
-  it('addresses the platform brand, the own brand, and a named coach brand', () => {
-    service.brand({ kind: 'platform' }).subscribe();
+  it('addresses the platform brand, and the coach’s own brand', () => {
+    service.brand('platform').subscribe();
     http.expectOne('/api/v1/branding/platform').flush({});
-    service.brand({ kind: 'coach', coachId: null }).subscribe();
+    service.brand('coach').subscribe();
     http.expectOne('/api/v1/branding/coach').flush({});
-    service.setImage({ kind: 'coach', coachId: 'c-1' }, 'Logo', new File([new Uint8Array([1])], 'logo.png')).subscribe();
-    const upload = http.expectOne('/api/v1/branding/coach/images/Logo?coachId=c-1');
+    service.setImage('coach', 'Logo', new File([new Uint8Array([1])], 'logo.png')).subscribe();
+    const upload = http.expectOne('/api/v1/branding/coach/images/Logo');
     expect(upload.request.method).toBe('PUT');
     upload.flush({});
   });
 
-  it('saves hosts and coaching defaults for a named coach', () => {
-    service.setHosts('c-1', 'coacha', null).subscribe();
+  it('saves a named coach’s web addresses and the coach’s own defaults', () => {
+    service.setHosts('c-1', { subdomain: 'coacha', customDomain: null }).subscribe();
     const hosts = http.expectOne('/api/v1/branding/coach/hosts?coachId=c-1');
     expect(hosts.request.body).toEqual({ subdomain: 'coacha', customDomain: null });
     hosts.flush({});
-    service.coachDefaults(null).subscribe();
+    service.coachDefaults().subscribe();
     http.expectOne('/api/v1/settings/coach').flush({});
   });
 

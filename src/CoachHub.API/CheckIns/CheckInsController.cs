@@ -12,7 +12,7 @@ namespace CoachHub.API.CheckIns;
 /// review — reply, private notes, approve, request changes. Tenant filters limit a coach to their own clients.
 /// </summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/check-ins")]
 public sealed class CheckInsController(CheckInService checkIns, CheckInContextService context) : ControllerBase
 {
@@ -49,7 +49,7 @@ public sealed class CheckInsController(CheckInService checkIns, CheckInContextSe
 
 /// <summary>A client's check-in schedule (§28), set by their coach.</summary>
 [ApiController]
-[Authorize(Policy = AuthPolicies.CoachOrAdmin)]
+[Authorize(Policy = AuthPolicies.CoachOnly)]
 [Route(ApiRoutes.V1 + "/clients/{clientId:guid}/check-in-schedule")]
 public sealed class ClientCheckInScheduleController(CheckInService checkIns) : ControllerBase
 {

@@ -105,14 +105,16 @@ public sealed class ReferenceRepository<TEntity>(CoachHubDbContext dbContext)
 
     public async Task DeleteAsync(TEntity entity, CancellationToken cancellationToken)
     {
-        if (entity is FoodCategory category && await dbContext.Set<FoodItem>()
+        // Every coach's records count, and an administrator doesn't see them, so these checks deliberately read across
+        // tenants (standalone queries that answer yes or no).
+        if (entity is FoodCategory category && await dbContext.Set<FoodItem>().IgnoreQueryFilters()
                 .AnyAsync(food => food.FoodCategoryId == category.Id, cancellationToken))
         {
             throw new ConflictException(
                 "Food category cannot be deleted while food items reference it. Deactivate it instead.");
         }
 
-        if (entity is ExerciseCategory exerciseCategory && await dbContext.Set<Exercise>()
+        if (entity is ExerciseCategory exerciseCategory && await dbContext.Set<Exercise>().IgnoreQueryFilters()
                 .AnyAsync(exercise =>
                     exercise.ExerciseCategoryId == exerciseCategory.Id,
                     cancellationToken))
@@ -120,7 +122,6 @@ public sealed class ReferenceRepository<TEntity>(CoachHubDbContext dbContext)
             throw new ConflictException(
                 "Exercise category cannot be deleted while exercises reference it. Deactivate it instead.");
         }
-        // Exercises of every coach count, so these checks deliberately read across tenants (standalone queries).
         if (entity is MuscleGroup muscle &&
             (await dbContext.Set<Exercise>().IgnoreQueryFilters()
                 .AnyAsync(exercise => exercise.PrimaryMuscleGroupId == muscle.Id, cancellationToken) ||
@@ -134,12 +135,11 @@ public sealed class ReferenceRepository<TEntity>(CoachHubDbContext dbContext)
                 .AnyAsync(subscription => subscription.PackageId == package.Id, cancellationToken))
             throw new ConflictException("Package is referenced by subscriptions. Deactivate it instead.");
         if (entity is Currency currency &&
-            (await dbContext.Set<Subscription>()
+            (await dbContext.Set<Subscription>().IgnoreQueryFilters()
                 .AnyAsync(subscription => subscription.CurrencyId == currency.Id, cancellationToken) ||
-             await dbContext.Set<SubscriptionRenewal>()
+             await dbContext.Set<SubscriptionRenewal>().IgnoreQueryFilters()
                 .AnyAsync(renewal => renewal.CurrencyId == currency.Id, cancellationToken)))
             throw new ConflictException("Currency is referenced by subscriptions. Deactivate it instead.");
-        // Any coach's package or invoice counts, so both read across tenants (standalone queries).
         if (entity is Currency used &&
             (await dbContext.Set<Package>().IgnoreQueryFilters()
                 .AnyAsync(package => package.DefaultCurrencyId == used.Id, cancellationToken) ||

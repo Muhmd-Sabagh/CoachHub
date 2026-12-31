@@ -109,10 +109,6 @@ export class ClientsService {
   delete(id: string) {
     return this.http.delete<void>(`${this.url}/${id}`);
   }
-  /** Administrator only: moves the client to another coach (commercial history stays, D7). */
-  transfer(id: string, coachId: string) {
-    return this.http.post<Client>(`${this.url}/${id}/transfer`, { coachId });
-  }
   /** Creates the client's login if needed and emails a set-password invitation (onboarding). */
   invite(id: string) {
     return this.http.post<ClientAccount>(`${this.url}/${id}/invite`, {});

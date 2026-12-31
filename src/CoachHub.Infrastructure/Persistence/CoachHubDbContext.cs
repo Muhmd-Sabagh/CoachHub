@@ -12,6 +12,7 @@ using CoachHub.Domain.DietPlanning;
 using CoachHub.Domain.WorkoutPlanning;
 using CoachHub.Domain.Media;
 using CoachHub.Domain.PlanDelivery;
+using CoachHub.Domain.Settings;
 using CoachHub.Infrastructure.Auth.Persistence;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -44,7 +45,9 @@ public sealed class CoachHubDbContext(
     internal bool TenantClientScoped => currentUser?.Scope == TenantScope.Client;
     internal Guid TenantCoachId => currentUser?.CoachId ?? Guid.Empty;
     internal Guid TenantClientId => currentUser?.ClientId ?? Guid.Empty;
-    internal bool TenantSignedIn => currentUser?.Scope is TenantScope.Coach or TenantScope.Client;
+    internal bool TenantSignedIn => currentUser?.Scope is TenantScope.Coach or TenantScope.Client or TenantScope.Platform;
+    // A platform administrator (P25): sees rows without a coach, never a coach's.
+    internal bool TenantPlatform => currentUser?.Scope == TenantScope.Platform;
     // A coach with a coach key (TenantSeek repeats it as a plain predicate for the query plan; P18).
     internal bool TenantCoachScoped => currentUser?.Scope == TenantScope.Coach && currentUser.CoachId is not null;
 
@@ -123,7 +126,8 @@ public sealed class CoachHubDbContext(
     /// <summary>
     /// Defense in depth behind the query filters: a coach may only write rows of their own coach,
     /// a client only rows of their own (their client record, or rows whose ClientId is theirs),
-    /// and anonymous callers may not write coach-owned rows at all.
+    /// and anonymous callers may not write coach-owned rows at all. A platform administrator writes only rows without
+    /// a coach (P25); the exception is a coach's brand, whose web addresses the platform manages.
     /// </summary>
     private void EnforceTenantOwnership()
     {
@@ -140,10 +144,16 @@ public sealed class CoachHubDbContext(
                 _ => Guid.Empty
             };
             if (owner == Guid.Empty) continue;
+            if (TenantPlatform && entry.Entity is Brand) continue;
             var original = entry.State == EntityState.Modified &&
                 entry.Metadata.FindProperty(nameof(ITenantOwned.CoachId)) is not null
                     ? entry.Property(nameof(ITenantOwned.CoachId)).OriginalValue as Guid?
                     : owner;
+            if (TenantPlatform)
+            {
+                if (owner is null && original is null) continue;
+                throw new ForbiddenException("Administrators cannot change a coach's records.");
+            }
             if (TenantCoachId == Guid.Empty || owner != TenantCoachId || original != TenantCoachId)
             {
                 throw new ForbiddenException("The record belongs to another coach.");
@@ -250,7 +260,7 @@ public sealed class CoachHubDbContext(
         var entries = AuditCapture.Capture(
             ChangeTracker,
             AuditActor,
-            TenantSignedIn ? TenantCoachId : null,
+            TenantCoachScoped || TenantClientScoped ? TenantCoachId : null,
             TenantClientScoped ? TenantClientId : null,
             DateTimeOffset.UtcNow);
         if (entries.Count > 0)

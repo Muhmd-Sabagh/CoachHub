@@ -3,6 +3,7 @@ using CoachHub.Domain.Coaches;
 
 namespace CoachHub.Application.Coaches;
 
+/// <summary>A coach as the administrator sees them: the account and totals, never a client (P25).</summary>
 public sealed record CoachResponse(
     Guid Id,
     string DisplayName,
@@ -11,7 +12,9 @@ public sealed record CoachResponse(
     Guid? UserId,
     string? Email,
     string? UserName,
-    int ClientCount);
+    int ClientCount,
+    long StorageBytes,
+    DateTimeOffset? LastLoginAt);
 
 /// <summary>Creates a coach (tenant) together with its login account.</summary>
 public sealed record CoachCreateInput(string DisplayName, string Email, string? UserName, string? Password);
@@ -45,4 +48,7 @@ public interface ICoachAdministrationService
     Task<CoachResponse> GetAsync(Guid id, CancellationToken cancellationToken);
     Task<CoachResponse> CreateAsync(CoachCreateInput input, CancellationToken cancellationToken);
     Task<CoachResponse> UpdateAsync(Guid id, CoachUpdateInput input, CancellationToken cancellationToken);
+
+    /// <summary>Every coach with their totals, as CSV; recorded in the audit trail (§51).</summary>
+    Task<Exports.ExportFile> ExportAsync(CancellationToken cancellationToken);
 }

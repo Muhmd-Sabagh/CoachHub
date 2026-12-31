@@ -9,7 +9,7 @@ namespace CoachHub.Domain.Media;
 /// <item>a coach and no client: the coach's library (their avatar, later branding), visible to the coach and their clients;</item>
 /// <item>a coach and a client: the client's media, visible to that client and their coach.</item>
 /// </list>
-/// Administrators see everything. Client media follows the client when they are transferred.
+/// Administrators see platform media only (P25). Client media follows the client when they are transferred.
 /// </summary>
 public sealed class MediaAsset : Entity, IOptionalTenantOwned
 {

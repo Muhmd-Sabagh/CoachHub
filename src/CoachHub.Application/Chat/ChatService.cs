@@ -13,7 +13,7 @@ namespace CoachHub.Application.Chat;
 /// <summary>
 /// Coach ↔ client chat (§41): text and files, history paging, read status, live delivery and notifications. The coach
 /// works under <c>/clients/{id}/chat</c>; the client under <c>/me/chat</c> with the client from the token. Tenant
-/// filters decide who sees which client; administrators may read but not write.
+/// filters decide who sees which client; administrators see no conversation (P25).
 /// </summary>
 public sealed class ChatService(
     IChatRepository repository,
@@ -51,7 +51,7 @@ public sealed class ChatService(
     }
 
     /// <summary>
-    /// Older messages of a conversation. Coaches and administrators read only the open conversation; the client also reads their archived
+    /// Older messages of a conversation. The coach reads only the open conversation; the client also reads their archived
     /// ones (owner decision 2026-10-22).
     /// </summary>
     public async Task<ChatMessagesPage> MessagesAsync(
@@ -134,7 +134,7 @@ public sealed class ChatService(
         return new ChatMessagesPage(items.Select(Map).ToArray(), hasMore);
     }
 
-    /// <summary>The sending account: the client themselves, or the coach (administrators only read).</summary>
+    /// <summary>The sending account: the client themselves, or their coach.</summary>
     private Guid Writer(ChatParticipant sender)
     {
         if (sender == ChatParticipant.Coach && currentUser.Role != AuthRoles.Coach)

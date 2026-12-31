@@ -233,10 +233,10 @@ public sealed class WorkoutTrackingTests(CoachHubSqlApiFactory factory) : IClass
         Assert.Equal(HttpStatusCode.Forbidden, (await setup.Portal.GetAsync($"{coachPath}/sessions")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await setup.Coach.GetAsync($"{Me}/sessions")).StatusCode);
         using var admin = factory.CreateAdminClient();
-        Assert.Equal(session.Id, (await admin.GetFromJsonAsync<WorkoutSessionResponse>($"{coachPath}/sessions/{session.Id}"))!.Id);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync($"{coachPath}/sessions/{session.Id}")).StatusCode);
 
         // Workouts and records follow the client to a new coach (D7).
-        (await admin.PostAsJsonAsync($"/api/v1/clients/{setup.ClientId}/transfer", new ClientTransferInput(setup.OtherCoachId))).EnsureSuccessStatusCode();
+        await factory.TransferClientAsync(setup.ClientId, setup.OtherCoachId);
         Assert.Equal(session.Id, (await setup.OtherCoach.GetFromJsonAsync<WorkoutSessionResponse>($"{coachPath}/sessions/{session.Id}"))!.Id);
         Assert.Equal(4, (await setup.OtherCoach.GetFromJsonAsync<PersonalRecordsResponse>($"{coachPath}/records"))!.Current.Count);
         Assert.Equal(HttpStatusCode.NotFound, (await setup.Coach.GetAsync($"{coachPath}/sessions/{session.Id}")).StatusCode);

@@ -37,10 +37,7 @@ public sealed class FoodService(
 
     public async Task<FoodResponse> CreateAsync(FoodInput input, CancellationToken cancellationToken)
     {
-        // An administrator creates platform foods unless they name a coach; a coach creates their own.
-        Guid? owner = currentUser.IsAdministrator && input.CoachId is null
-            ? null
-            : await ownership.ForNewRecordAsync(input.CoachId, cancellationToken);
+        var owner = ownership.ForNewCatalogEntry();
         await ValidateReferencesAsync(input, owner, cancellationToken);
         var food = DomainValidation.Run(() => FoodItem.Create(owner, Values(input), UnitValues(input)), "food");
         await repository.AddAsync(food, cancellationToken);
@@ -131,7 +128,7 @@ public sealed class FoodService(
         }
     }
 
-    /// <summary>A visible food the caller may change: administrators any, a coach only their own.</summary>
+    /// <summary>A visible food the caller may change: administrators the platform's, a coach only their own.</summary>
     private async Task<FoodItem> FindWritableAsync(Guid id, CancellationToken cancellationToken)
     {
         var food = await FindRequiredAsync(id, cancellationToken);

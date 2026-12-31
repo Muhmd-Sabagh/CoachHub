@@ -41,10 +41,7 @@ public sealed class ExerciseService(
     public async Task<ExerciseResponse> CreateAsync(ExerciseInput input, CancellationToken cancellationToken)
     {
         Validate(input, requirePrimaryMuscle: true);
-        // An administrator creates platform exercises unless they name a coach; a coach creates their own.
-        Guid? owner = currentUser.IsAdministrator && input.CoachId is null
-            ? null
-            : await ownership.ForNewRecordAsync(input.CoachId, cancellationToken);
+        var owner = ownership.ForNewCatalogEntry();
         await ValidateReferencesAsync(input, owner, cancellationToken);
         var exercise = DomainValidation.Run(() => Exercise.Create(owner, Values(input)), "exercise");
         await repository.AddAsync(exercise, cancellationToken);
@@ -164,7 +161,7 @@ public sealed class ExerciseService(
         }
     }
 
-    /// <summary>A visible exercise the caller may change: administrators any, a coach only their own.</summary>
+    /// <summary>A visible exercise the caller may change: administrators the platform's, a coach only their own.</summary>
     private async Task<Exercise> FindWritableAsync(Guid id, CancellationToken cancellationToken)
     {
         var exercise = await FindRequiredAsync(id, cancellationToken);

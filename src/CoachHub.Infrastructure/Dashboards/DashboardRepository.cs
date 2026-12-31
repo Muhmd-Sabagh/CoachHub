@@ -12,6 +12,7 @@ using CoachHub.Domain.Common;
 using CoachHub.Domain.Communications;
 using CoachHub.Domain.DietPlanning;
 using CoachHub.Domain.FoodTracking;
+using CoachHub.Domain.Media;
 using CoachHub.Domain.PlanDelivery;
 using CoachHub.Domain.Progress;
 using CoachHub.Domain.ReferenceData;
@@ -88,11 +89,11 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
             x.Last.EntityType, x.Last.Operation, x.Last.ClientId, x.Last.ClientId is { } id ? names.GetValueOrDefault(id) : null, x.Count)).ToArray();
     }
 
-    public async Task<AdminFigures> AdminAsync(DateOnly from, DateOnly to, DateOnly today, CancellationToken cancellationToken)
+    public async Task<AdminDashboard> AdminAsync(DateOnly from, DateOnly to, DateOnly today, CancellationToken cancellationToken)
     {
         var start = new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var end = new DateTimeOffset(to.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var clients = dbContext.Set<Client>().AsNoTracking();
+        var clients = All<Client>();
         var coaches = dbContext.Set<Coach>().AsNoTracking();
 
         // Activity: accounts that signed in (a session started or refreshed) or changed something (the audit trail).
@@ -102,7 +103,7 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
         var refreshDays = await dbContext.Set<UserSession>().AsNoTracking()
             .Where(x => x.RotatedAt != null && x.RotatedAt >= start && x.RotatedAt < end)
             .Select(x => new { x.UserId, x.RotatedAt!.Value.Year, x.RotatedAt.Value.Month, x.RotatedAt.Value.Day }).Distinct().ToArrayAsync(cancellationToken);
-        var auditDays = await dbContext.Set<AuditEntry>().AsNoTracking()
+        var auditDays = await All<AuditEntry>()
             .Where(x => x.OccurredAt >= start && x.OccurredAt < end)
             .GroupBy(x => new { x.ActorUserId, x.OccurredAt.Year, x.OccurredAt.Month, x.OccurredAt.Day })
             .Select(x => new { x.Key.ActorUserId, x.Key.Year, x.Key.Month, x.Key.Day, Changes = x.Count() }).ToArrayAsync(cancellationToken);
@@ -117,23 +118,23 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
             daily.Add(new DailyActivity(day, activeByDay[day].Count(), changes.GetValueOrDefault(day)));
 
         var progress =
-            await dbContext.Set<WeightEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
-            await dbContext.Set<BodyFatEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
-            await dbContext.Set<BodyMeasurement>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
-            await dbContext.Set<SleepEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
-            await dbContext.Set<StepsEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
-            await dbContext.Set<WaterEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken);
+            await All<WeightEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
+            await All<BodyFatEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
+            await All<BodyMeasurement>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
+            await All<SleepEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
+            await All<StepsEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
+            await All<WaterEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken);
         var usage = new PlatformUsage(
-            await dbContext.Set<WorkoutSession>().CountAsync(x => x.CompletedAt >= start && x.CompletedAt < end, cancellationToken),
-            await dbContext.Set<FoodLogEntry>().CountAsync(x => x.LoggedAt >= start && x.LoggedAt < end, cancellationToken),
+            await All<WorkoutSession>().CountAsync(x => x.CompletedAt >= start && x.CompletedAt < end, cancellationToken),
+            await All<FoodLogEntry>().CountAsync(x => x.LoggedAt >= start && x.LoggedAt < end, cancellationToken),
             progress,
-            await dbContext.Set<CheckInSubmission>().CountAsync(x => x.SubmittedAt >= start && x.SubmittedAt < end, cancellationToken),
-            await dbContext.Set<ChatMessage>().CountAsync(x => x.SentAt >= start && x.SentAt < end, cancellationToken),
-            await dbContext.Set<ClientFile>().CountAsync(x => x.SharedAt >= start && x.SharedAt < end, cancellationToken),
-            await dbContext.Set<DeliveredPlan>().CountAsync(x => x.DeliveredAt >= start && x.DeliveredAt < end, cancellationToken),
-            await dbContext.Set<FormSubmission>().CountAsync(x => x.SubmittedAt >= start && x.SubmittedAt < end, cancellationToken));
+            await All<CheckInSubmission>().CountAsync(x => x.SubmittedAt >= start && x.SubmittedAt < end, cancellationToken),
+            await All<ChatMessage>().CountAsync(x => x.SentAt >= start && x.SentAt < end, cancellationToken),
+            await All<ClientFile>().CountAsync(x => x.SharedAt >= start && x.SharedAt < end, cancellationToken),
+            await All<DeliveredPlan>().CountAsync(x => x.DeliveredAt >= start && x.DeliveredAt < end, cancellationToken),
+            await All<FormSubmission>().CountAsync(x => x.SubmittedAt >= start && x.SubmittedAt < end, cancellationToken));
 
-        return new AdminFigures(
+        return new AdminDashboard(from, to, today,
             await clients.CountAsync(cancellationToken),
             await coaches.CountAsync(cancellationToken),
             await coaches.CountAsync(x => x.IsActive, cancellationToken),
@@ -141,13 +142,16 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
             new NewUsers(
                 await coaches.CountAsync(x => x.CreatedAt >= start && x.CreatedAt < end, cancellationToken),
                 await clients.CountAsync(x => x.JoinDate >= from && x.JoinDate <= to, cancellationToken)),
-            new ExpiredSubscriptions(
-                // The client list's own rule: a client whose next subscription has not started yet is Pending, not Expired.
-                await ClientRepository.WithSubscriptionStatus(clients.Where(x => x.IsActive), SubscriptionStatus.Expired, today).CountAsync(cancellationToken),
-                await dbContext.Set<Subscription>().CountAsync(x => x.EndDate >= from && x.EndDate <= to && x.EndDate <= today, cancellationToken)),
+            await All<MediaAsset>().SumAsync(x => x.SizeBytes, cancellationToken),
             daily,
             usage);
     }
+
+    /// <summary>
+    /// Deliberately across tenants (P25): an administrator's own scope holds no coach's rows, and the platform dashboard
+    /// counts them all. Only counts and sums may leave a query built on this.
+    /// </summary>
+    private IQueryable<T> All<T>() where T : class => dbContext.Set<T>().IgnoreQueryFilters().AsNoTracking();
 
     private sealed record CurrentPlan(PlanKind Kind, Guid PlanId, Guid ClientId, string Name, PlanRevisionStatus Status, DateOnly? StartDate, DateOnly? EndDate);
 

@@ -38,20 +38,28 @@ const routes: Routes = [
     component: ShellComponent,
     canActivate: [roleGuard('Administrator', 'Coach')],
     children: [
+      // Shared by both: administrators see platform rows, a coach their own workspace.
       { path: 'dashboard', component: DashboardComponent },
-      { path: 'clients', component: ClientsComponent },
-      { path: 'clients/:id', loadComponent: () => import('./features/client-profile/client-profile.component').then(m => m.ClientProfileComponent) },
-      { path: 'subscriptions', component: ClientsComponent, data: { workspace: 'subscriptions' } },
-      { path: 'assessments', component: AssessmentsComponent },
       { path: 'fitness-tests', loadComponent: () => import('./features/fitness-tests/test-library.component').then(m => m.TestLibraryComponent) },
-      { path: 'calendar', loadComponent: () => import('./features/calendar/coach-calendar.component').then(m => m.CoachCalendarComponent) },
-      { path: 'messages', loadComponent: () => import('./features/chat/messages.component').then(m => m.MessagesComponent) },
-      { path: 'check-ins', loadComponent: () => import('./features/check-ins/check-ins.component').then(m => m.CheckInsComponent) },
       { path: 'nutrition', component: CatalogComponent, data: { kind: 'foods' } },
       { path: 'training', component: CatalogComponent, data: { kind: 'exercises' } },
-      { path: 'plans', component: PlansComponent },
+      // The coach's own workspace (P25): administrators have no clients.
+      {
+        path: '', canActivate: [roleGuard('Coach')],
+        children: [
+          { path: 'clients', component: ClientsComponent },
+          { path: 'clients/:id', loadComponent: () => import('./features/client-profile/client-profile.component').then(m => m.ClientProfileComponent) },
+          { path: 'subscriptions', component: ClientsComponent, data: { workspace: 'subscriptions' } },
+          { path: 'assessments', component: AssessmentsComponent },
+          { path: 'calendar', loadComponent: () => import('./features/calendar/coach-calendar.component').then(m => m.CoachCalendarComponent) },
+          { path: 'messages', loadComponent: () => import('./features/chat/messages.component').then(m => m.MessagesComponent) },
+          { path: 'check-ins', loadComponent: () => import('./features/check-ins/check-ins.component').then(m => m.CheckInsComponent) },
+          { path: 'plans', component: PlansComponent },
+          { path: 'operations', loadComponent: () => import('./features/operations/operations.component').then(m => m.OperationsComponent) },
+        ],
+      },
       { path: 'coaches', canActivate: [roleGuard('Administrator')], loadComponent: () => import('./features/coaches/coaches.component').then(m => m.CoachesComponent) },
-      { path: 'operations', loadComponent: () => import('./features/operations/operations.component').then(m => m.OperationsComponent) },
+      { path: 'accounts', canActivate: [roleGuard('Administrator')], loadComponent: () => import('./features/accounts/accounts.component').then(m => m.AccountsComponent) },
       {
         path: 'audit',
         loadComponent: () =>

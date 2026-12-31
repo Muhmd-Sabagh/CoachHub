@@ -30,13 +30,14 @@ public sealed class SqlServerApiSmokeTests(CoachHubSqlApiFactory factory) : ICla
         Assert.Equal(HttpStatusCode.Created, coachResponse.StatusCode);
         var coach = await coachResponse.Content.ReadFromJsonAsync<CoachResponse>(CancellationToken.None);
 
-        var created = await client.PostAsJsonAsync(
+        using var coachHttp = factory.CreateCoachClient(coach!.Id);
+        var created = await coachHttp.PostAsJsonAsync(
             "/api/v1/clients",
-            new { name = "SQL Server Client", email = "sql.client@coachhub.test", coachId = coach!.Id },
+            new { name = "SQL Server Client", email = "sql.client@coachhub.test" },
             CancellationToken.None);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
 
-        var page = await client.GetFromJsonAsync<JsonElement>(
+        var page = await coachHttp.GetFromJsonAsync<JsonElement>(
             "/api/v1/clients?searchTerm=SQL%20Server%20Client", CancellationToken.None);
         Assert.Equal(1, page.GetProperty("totalCount").GetInt64());
     }

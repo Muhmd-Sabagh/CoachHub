@@ -25,22 +25,25 @@
     <form class="filter-row" (ngSubmit)="load(1)">
       <label><span>{{ 'common.search' | translate }}</span><input name="search" [(ngModel)]="search" [placeholder]="'coaches.namePlaceholder' | translate" /></label>
       <button class="button button-secondary" type="submit">{{ 'common.search' | translate }}</button>
+      <button class="button button-secondary" type="button" (click)="export()">{{ 'coaches.export' | translate }}</button>
     </form>
   </div>
   <div class="table-scroll">
     <table class="list-table">
-      <thead><tr><th>{{ 'common.coach' | translate }}</th><th>{{ 'coaches.login' | translate }}</th><th>{{ 'coaches.clients' | translate }}</th><th>{{ 'common.status' | translate }}</th><th></th></tr></thead>
+      <thead><tr><th>{{ 'common.coach' | translate }}</th><th>{{ 'coaches.login' | translate }}</th><th>{{ 'coaches.clients' | translate }}</th><th>{{ 'coaches.storage' | translate }}</th><th>{{ 'coaches.lastLogin' | translate }}</th><th>{{ 'common.status' | translate }}</th><th></th></tr></thead>
       <tbody>
         @for (coach of page().items; track coach.id) {
           <tr>
             <td><strong translate="no">{{ coach.displayName }}</strong></td>
             <td translate="no" [attr.data-label]="'coaches.login' | translate">{{ coach.userName || coach.email || '—' }}</td>
             <td [attr.data-label]="'coaches.clients' | translate">{{ coach.clientCount }}</td>
+            <td [attr.data-label]="'coaches.storage' | translate">{{ size(coach.storageBytes) }}</td>
+            <td [attr.data-label]="'coaches.lastLogin' | translate">@if (coach.lastLoginAt; as at) { {{ at | localDate: 'd MMM y, HH:mm' }} } @else { {{ 'coaches.never' | translate }} }</td>
             <td [attr.data-label]="'common.status' | translate">{{ (coach.isActive ? 'common.active' : 'common.inactive') | translate }}</td>
-            <td><button class="link-button" type="button" (click)="toggle(coach)">{{ (coach.isActive ? 'coaches.deactivate' : 'coaches.activate') | translate }}</button></td>
+            <td class="actions"><button class="link-button" type="button" (click)="openHosts(coach)">{{ 'brand.hosts' | translate }}</button><button class="link-button" type="button" (click)="toggle(coach)">{{ (coach.isActive ? 'coaches.deactivate' : 'coaches.activate') | translate }}</button></td>
           </tr>
         } @empty {
-          <tr><td colspan="5">{{ (loading() ? 'common.loading' : 'coaches.none') | translate }}</td></tr>
+          <tr><td colspan="7">{{ (loading() ? 'common.loading' : 'coaches.none') | translate }}</td></tr>
         }
       </tbody>
     </table>
@@ -53,3 +56,19 @@
     </div>
   }
 </section>
+@if (hosts(); as h) {
+  <div class="modal-backdrop">
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="hosts-title" (dismiss)="hosts.set(null)">
+      <header>
+        <h2 id="hosts-title">{{ 'coaches.hostsOf' | translate: { name: h.coach.displayName } }}</h2>
+        <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="hosts.set(null)">×</button>
+      </header>
+      @if (hostsError()) { <p class="form-error" role="alert">{{ hostsError() }}</p> }
+      <form class="form-grid" (ngSubmit)="saveHosts()">
+        <label><span>{{ 'brand.subdomain' | translate }}</span><input name="subdomain" [(ngModel)]="h.subdomain" placeholder="coacha" maxlength="63" dir="ltr" /></label>
+        <label><span>{{ 'brand.customDomain' | translate }}</span><input name="customDomain" [(ngModel)]="h.customDomain" placeholder="www.coacha.com" maxlength="253" dir="ltr" /></label>
+        <div class="form-actions"><button class="button button-primary" type="submit" [disabled]="saving()">{{ 'brand.saveHosts' | translate }}</button></div>
+      </form>
+    </section>
+  </div>
+}

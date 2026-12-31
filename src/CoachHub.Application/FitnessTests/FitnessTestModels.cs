@@ -5,8 +5,8 @@ using CoachHub.Domain.FitnessTests;
 namespace CoachHub.Application.FitnessTests;
 
 /// <summary>
-/// A test as entered (§34–§36). Cut-offs are optional and come as a pair. <paramref name="CoachId"/> is for
-/// administrators creating a coach's custom test; without it an administrator creates a platform test.
+/// A test as entered (§34–§36). Cut-offs are optional and come as a pair.
+/// An administrator creates a platform test, a coach their own.
 /// </summary>
 public sealed record TestDefinitionInput(
     TestKind Kind,
@@ -19,8 +19,7 @@ public sealed record TestDefinitionInput(
     string? InstructionsEn = null,
     string? InstructionsAr = null,
     string? YouTubeUrl = null,
-    bool IsActive = true,
-    Guid? CoachId = null);
+    bool IsActive = true);
 
 public sealed record TestDefinitionResponse(
     Guid Id,

@@ -86,9 +86,6 @@ public sealed record CoachDashboard(
 
 public sealed record NewUsers(int Coaches, int Clients);
 
-/// <summary>Clients whose subscriptions have all ended, and subscriptions that ended in the period.</summary>
-public sealed record ExpiredSubscriptions(int Clients, int EndedInPeriod);
-
 /// <summary>One day of user activity: accounts that signed in or changed something, and the changes made.</summary>
 public sealed record DailyActivity(DateOnly Date, int ActiveUsers, int Changes);
 
@@ -103,7 +100,10 @@ public sealed record PlatformUsage(
     int PlansDelivered,
     int FormSubmissions);
 
-/// <summary>The administrator dashboard (§48) with revenue per currency and per coach (D6, D7).</summary>
+/// <summary>
+/// The administrator dashboard (§48, P25): counts across the platform. It never names a client, and what clients pay
+/// their coaches is the coaches' own business, so it isn't here.
+/// </summary>
 public sealed record AdminDashboard(
     DateOnly From,
     DateOnly To,
@@ -113,9 +113,7 @@ public sealed record AdminDashboard(
     int ActiveCoaches,
     int ActiveUsers,
     NewUsers NewUsers,
-    ExpiredSubscriptions ExpiredSubscriptions,
-    IReadOnlyList<RevenueLine> RevenueByCurrency,
-    IReadOnlyList<RevenueLine> RevenueByCoach,
+    long StorageBytes,
     IReadOnlyList<DailyActivity> UserActivity,
     PlatformUsage Usage);
 
@@ -131,21 +129,12 @@ public sealed record CoachFigures(
     int UnreadMessages,
     IReadOnlyList<OverdueInvoiceLine> OverdueInvoices);
 
-/// <summary>The platform figures, before revenue is summarised.</summary>
-public sealed record AdminFigures(
-    int Clients,
-    int Coaches,
-    int ActiveCoaches,
-    int ActiveUsers,
-    NewUsers NewUsers,
-    ExpiredSubscriptions ExpiredSubscriptions,
-    IReadOnlyList<DailyActivity> UserActivity,
-    PlatformUsage Usage);
-
 public interface IDashboardRepository
 {
     /// <summary>Payments settled and refunds recorded in the period, within the caller's tenant.</summary>
     Task<IReadOnlyList<RevenueRow>> RevenueRowsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
     Task<CoachFigures> CoachAsync(DateOnly from, DateOnly to, DateOnly today, DateTimeOffset now, int checkInOpensDaysBefore, CancellationToken cancellationToken);
-    Task<AdminFigures> AdminAsync(DateOnly from, DateOnly to, DateOnly today, CancellationToken cancellationToken);
+
+    /// <summary>Counts of every coach's records; no names and no values.</summary>
+    Task<AdminDashboard> AdminAsync(DateOnly from, DateOnly to, DateOnly today, CancellationToken cancellationToken);
 }

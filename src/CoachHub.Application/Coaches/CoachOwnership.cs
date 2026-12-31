@@ -7,44 +7,16 @@ namespace CoachHub.Application.Coaches;
 /// Decides which coach owns a new record. Records derived from an existing one (a client's
 /// subscription, an invoice's payment) take their coach from that record instead.
 /// </summary>
-public sealed class CoachOwnership(ICurrentUser currentUser, ICoachRepository coaches)
+public sealed class CoachOwnership(ICurrentUser currentUser)
 {
-    /// <summary>
-    /// A coach always creates records in their own workspace. An administrator must name an
-    /// existing, active coach explicitly.
-    /// </summary>
-    public async Task<Guid> ForNewRecordAsync(Guid? requestedCoachId, CancellationToken cancellationToken)
-    {
-        if (currentUser.Scope == TenantScope.Coach && currentUser.CoachId is { } own)
-        {
-            if (requestedCoachId.HasValue && requestedCoachId.Value != own)
-            {
-                throw new ForbiddenException("Coaches can only create records in their own workspace.");
-            }
-            return own;
-        }
+    /// <summary>A coach creates records in their own workspace; nobody else creates coach-owned records (P25).</summary>
+    public Guid ForNewRecord() =>
+        currentUser is { Scope: TenantScope.Coach, CoachId: { } own }
+            ? own
+            : throw new ForbiddenException("Only coaches can create coach-owned records.");
 
-        if (!currentUser.IsAdministrator)
-        {
-            throw new ForbiddenException("Only coaches and administrators can create coach-owned records.");
-        }
-
-        if (requestedCoachId is not { } chosen || chosen == Guid.Empty)
-        {
-            throw new ValidationException(new Dictionary<string, string[]>
-            {
-                ["coachId"] = ["Choose the coach that owns this record."]
-            });
-        }
-
-        var coach = await coaches.FindAsync(chosen, cancellationToken)
-            ?? throw new NotFoundException("Coach", chosen);
-        if (!coach.IsActive)
-        {
-            throw new ConflictException("The selected coach is inactive.");
-        }
-        return coach.Id;
-    }
+    /// <summary>The owner of a new catalog entry: the platform (null) for an administrator, otherwise the coach.</summary>
+    public Guid? ForNewCatalogEntry() => currentUser.Scope == TenantScope.Platform ? null : ForNewRecord();
 
     /// <summary>Rejects references that cross from one coach's records to another's.</summary>
     public static void EnsureSameCoach(Guid ownerCoachId, Guid referencedCoachId, string field, string message)

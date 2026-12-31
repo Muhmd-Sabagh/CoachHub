@@ -3,9 +3,12 @@ using CoachHub.Application.Auth.Sessions;
 using CoachHub.Application.Coaches;
 using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Models;
+using CoachHub.Application.Exports;
+using CoachHub.Domain.Auditing;
 using CoachHub.Domain.Auth;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.Coaches;
+using CoachHub.Domain.Media;
 using CoachHub.Infrastructure.Auth;
 using CoachHub.Infrastructure.Auth.Persistence;
 using CoachHub.Infrastructure.Persistence;
@@ -25,20 +28,34 @@ public sealed class CoachAdministrationService(
     public async Task<PagedResult<CoachResponse>> ListAsync(CoachQuery query, CancellationToken cancellationToken)
     {
         query = query.Normalize();
-        var coaches = db.Set<Coach>().AsNoTracking();
-        if (query.SearchTerm is { } term) coaches = coaches.Where(coach => coach.DisplayName.Contains(term));
-        if (query.IsActive.HasValue) coaches = coaches.Where(coach => coach.IsActive == query.IsActive.Value);
+        var coaches = Filter(query);
         var total = await coaches.LongCountAsync(cancellationToken);
         var page = await coaches.OrderBy(coach => coach.DisplayName).ThenBy(coach => coach.Id)
             .Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize)
             .ToArrayAsync(cancellationToken);
-        var items = new List<CoachResponse>(page.Length);
-        foreach (var coach in page) items.Add(await MapAsync(coach, cancellationToken));
-        return new(items, query.PageNumber, query.PageSize, total);
+        return new(await MapAsync(page, cancellationToken), query.PageNumber, query.PageSize, total);
+    }
+
+    public async Task<ExportFile> ExportAsync(CancellationToken cancellationToken)
+    {
+        var coaches = await db.Set<Coach>().AsNoTracking().OrderBy(coach => coach.DisplayName).ThenBy(coach => coach.Id)
+            .ToArrayAsync(cancellationToken);
+        var rows = await MapAsync(coaches, cancellationToken);
+        var content = Csv.Write(
+            CsvHeaders.Localize(["Coach", "Email", "Active", "Clients", "Storage (MB)", "Last sign-in (UTC)", "Created"]),
+            rows.Select(row => new object?[]
+            {
+                row.DisplayName, row.Email, row.IsActive, row.ClientCount, row.StorageBytes / (1024m * 1024m),
+                row.LastLoginAt, row.CreatedAt
+            }));
+        db.RecordAudit("DataExport", null, AuditOperation.Create, null, null,
+            new Dictionary<string, (object? From, object? To)> { ["Dataset"] = (null, "Coaches"), ["Rows"] = (null, rows.Count) });
+        await db.SaveChangesAsync(cancellationToken);
+        return new ExportFile(content, $"coaches-{timeProvider.Today():yyyy-MM-dd}.csv", "text/csv");
     }
 
     public async Task<CoachResponse> GetAsync(Guid id, CancellationToken cancellationToken) =>
-        await MapAsync(await FindRequiredAsync(id, cancellationToken), cancellationToken);
+        (await MapAsync([await FindRequiredAsync(id, cancellationToken)], cancellationToken))[0];
 
     public async Task<CoachResponse> CreateAsync(CoachCreateInput input, CancellationToken cancellationToken)
     {
@@ -70,7 +87,7 @@ public sealed class CoachAdministrationService(
         await AccountRules.EnsureRoleAsync(roles, AuthRoles.Coach);
         AccountRules.Ensure(await users.AddToRoleAsync(user, AuthRoles.Coach));
         await transaction.CommitAsync(cancellationToken);
-        return await MapAsync(coach, cancellationToken);
+        return (await MapAsync([coach], cancellationToken))[0];
     }
 
     public async Task<CoachResponse> UpdateAsync(Guid id, CoachUpdateInput input, CancellationToken cancellationToken)
@@ -93,20 +110,39 @@ public sealed class CoachAdministrationService(
         await db.SaveChangesAsync(cancellationToken);
         if (!coach.IsActive && user is not null)
             await sessions.RevokeAllAsync(user.Id, null, SessionEndReason.AccountDisabled, cancellationToken);
-        return await MapAsync(coach, cancellationToken);
+        return (await MapAsync([coach], cancellationToken))[0];
     }
 
     private async Task<Coach> FindRequiredAsync(Guid id, CancellationToken cancellationToken) =>
         await db.Set<Coach>().SingleOrDefaultAsync(coach => coach.Id == id, cancellationToken)
         ?? throw new NotFoundException("Coach", id);
 
-    private async Task<CoachResponse> MapAsync(Coach coach, CancellationToken cancellationToken)
+    private IQueryable<Coach> Filter(CoachQuery query)
     {
-        var user = await users.Users.AsNoTracking()
-            .SingleOrDefaultAsync(account => account.CoachId == coach.Id, cancellationToken);
-        var clientCount = await db.Set<Client>().IgnoreQueryFilters()
-            .CountAsync(client => client.CoachId == coach.Id, cancellationToken);
-        return new(coach.Id, coach.DisplayName, coach.IsActive, coach.CreatedAt,
-            user?.Id, user?.Email, user?.UserName, clientCount);
+        var coaches = db.Set<Coach>().AsNoTracking();
+        if (query.SearchTerm is { } term) coaches = coaches.Where(coach => coach.DisplayName.Contains(term));
+        if (query.IsActive.HasValue) coaches = coaches.Where(coach => coach.IsActive == query.IsActive.Value);
+        return coaches;
+    }
+
+    private async Task<IReadOnlyList<CoachResponse>> MapAsync(IReadOnlyList<Coach> coaches, CancellationToken cancellationToken)
+    {
+        var ids = coaches.Select(coach => (Guid?)coach.Id).ToArray();
+        var accounts = await users.Users.AsNoTracking().Where(account => ids.Contains(account.CoachId))
+            .ToDictionaryAsync(account => account.CoachId!.Value, cancellationToken);
+        // Deliberately across tenants (P25): the administrator's own scope holds no coach's rows. Only totals per coach
+        // leave these queries, never a client or a file.
+        var clients = await db.Set<Client>().IgnoreQueryFilters().Where(client => ids.Contains(client.CoachId))
+            .GroupBy(client => client.CoachId).Select(group => new { CoachId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(group => group.CoachId, group => group.Count, cancellationToken);
+        var storage = await db.Set<MediaAsset>().IgnoreQueryFilters().Where(media => ids.Contains(media.CoachId))
+            .GroupBy(media => media.CoachId!.Value).Select(group => new { CoachId = group.Key, Bytes = group.Sum(media => media.SizeBytes) })
+            .ToDictionaryAsync(group => group.CoachId, group => group.Bytes, cancellationToken);
+        return coaches.Select(coach =>
+        {
+            var account = accounts.GetValueOrDefault(coach.Id);
+            return new CoachResponse(coach.Id, coach.DisplayName, coach.IsActive, coach.CreatedAt, account?.Id, account?.Email,
+                account?.UserName, clients.GetValueOrDefault(coach.Id), storage.GetValueOrDefault(coach.Id), account?.LastLoginAt);
+        }).ToArray();
     }
 }

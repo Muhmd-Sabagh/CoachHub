@@ -220,7 +220,7 @@ export class CatalogComponent implements OnInit {
         .delete(this.kind, item.id)
         .subscribe({ next: () => this.load(), error: (e) => (this.error.set(apiErrorMessage(e))) });
   }
-  /** Administrators edit anything; a coach edits only their own custom foods and exercises. */
+  /** Administrators edit the platform's foods and exercises; a coach edits only their own. */
   canEdit(item: CatalogItem): boolean {
     return this.isAdmin || !!item.isCustom;
   }

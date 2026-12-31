@@ -5,8 +5,14 @@ namespace CoachHub.Application.Common.Tenancy;
 [JsonConverter(typeof(JsonStringEnumConverter<TenantScope>))]
 public enum TenantScope
 {
-    /// <summary>No tenant restriction: platform administrators and background/system work.</summary>
+    /// <summary>No tenant restriction: background and system work only, never a signed-in person.</summary>
     Unrestricted,
+
+    /// <summary>
+    /// A platform administrator (P25): the platform's own rows only. No coach-owned row matches, so an administrator
+    /// never reads or writes a client's data.
+    /// </summary>
+    Platform,
 
     /// <summary>A coach sees only their own tenant.</summary>
     Coach,

@@ -33,10 +33,10 @@
       ><button class="button button-primary" type="submit">{{ 'common.search' | translate }}</button
       ><button class="button button-secondary" type="button" (click)="clear()">{{ 'common.reset' | translate }}</button>
     </form>
-    @if (canCreate) {
+    @if (canModify) {
       <button class="button button-primary" type="button" (click)="create()">{{ addKey(resource()) | translate }}</button>
     } @else {
-      <p class="muted">{{ (resource().owner === 'coach' ? 'ref.coachOnly' : 'ref.adminOnly') | translate }}</p>
+      <p class="muted">{{ 'ref.adminOnly' | translate }}</p>
     }
   </div>
   @if (error()) {

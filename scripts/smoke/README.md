@@ -3,9 +3,9 @@
 A headless Chromium run (Playwright) over the CoachHub web app, added in P10A and extended in P18.
 
 **What it does:**
-1. Seeds a running API with two coaches, a client with a login, and some client data.
+1. Seeds a running API with two coaches, a client and some client data. The client's login comes from the coach's invitation: the script receives the email itself and sets the password from its link (P25).
 2. Signs in as the Administrator, Coach A, Coach B and the client, at phone (390 px) and desktop (1366 px) widths, in English and in Arabic (right to left).
-3. Opens every screen, including each tab of a client profile.
+3. Opens every screen of the role, including each tab of a client profile. For the Administrator it also opens the coach's addresses and expects to land on the dashboard (P25).
 4. Records, per page:
    - a screen still showing "Loading…" without any user input;
    - horizontal scrolling of the page, and on the client's phone screens, tables that scroll sideways inside their card;
@@ -30,6 +30,8 @@ It is not part of the app build or CI.
    ConnectionStrings__CoachHubDatabase="Server=localhost;Database=CoachHub_Smoke;Trusted_Connection=True;TrustServerCertificate=True" \
    Authentication__BootstrapAdmin__Enabled=true Authentication__BootstrapAdmin__Email=admin@smoke.test \
    Authentication__BootstrapAdmin__Password='<a password>' \
+   Communications__SmtpHost=localhost Communications__SmtpPort=2525 Communications__SmtpUseSsl=false \
+   Communications__FromEmail=smoke@smoke.test \
    dotnet run --project src/CoachHub.API --launch-profile api
    ```
 3. Run the web app with its proxy pointed at that API:
@@ -42,6 +44,6 @@ It is not part of the app build or CI.
    SMOKE_ADMIN_PASSWORD='<the same password>' SMOKE_OUT=smoke-results node smoke.mjs
    ```
 
-The run prints each finding and writes `results.json` and the screenshots to `SMOKE_OUT`. `SMOKE_LANGS` (default `en,ar`) and `SMOKE_ROLES` (`admin,coachA,coachB,client`) narrow a run. Every run adds new coaches and a new client, so earlier runs don't interfere.
+The run prints each finding and writes `results.json` and the screenshots to `SMOKE_OUT`. `SMOKE_LANGS` (default `en,ar`) and `SMOKE_ROLES` (`admin,coachA,coachB,client`) narrow a run. `SMOKE_SMTP_PORT` (default `2525`) is where the script receives mail; the API sends it once a minute, so the run starts with a short wait. Where the API sends real mail (staging), invite a client by hand and pass their sign-in as `SMOKE_CLIENT_EMAIL` and `SMOKE_CLIENT_PASSWORD`. Every run adds new coaches and a new client, so earlier runs don't interfere.
 
 **Expected findings:** Coach B opening Coach A's client gets 404s (one finding per width and language); that is tenant isolation working.

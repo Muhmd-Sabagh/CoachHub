@@ -5,10 +5,8 @@ using CoachHub.Application.Common.Exceptions;
 using CoachHub.Application.Common.Localization;
 using CoachHub.Application.Communications;
 using CoachHub.Domain.Auth;
-using CoachHub.Domain.Clients;
 using CoachHub.Domain.Communications;
 using CoachHub.Infrastructure.Auth.Persistence;
-using CoachHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -22,24 +20,23 @@ public sealed class AuthExperienceOptions
 }
 
 /// <summary>
-/// Administrator and Client login accounts. Coach accounts are managed with their coach by
-/// <see cref="Coaches.CoachAdministrationService"/>.
+/// Administrator login accounts, and password resets for everyone. Coach accounts are managed with their coach by
+/// <see cref="Coaches.CoachAdministrationService"/>; a client's login comes from their coach's invitation, and
+/// administrators neither list nor change it (P25).
 /// </summary>
-public sealed class AccountService(UserManager<User> users, RoleManager<Role> roles, CoachHubDbContext db,
+public sealed class AccountService(UserManager<User> users, RoleManager<Role> roles,
     NotificationService notifications, SessionService sessions, IOptions<AuthExperienceOptions> options) : IAccountService
 {
     public async Task<IReadOnlyList<AccountResponse>> ListAsync(CancellationToken token)
     {
-        var rows = await users.Users.AsNoTracking().OrderBy(x => x.Email).Take(500).ToArrayAsync(token);
-        var output = new List<AccountResponse>(rows.Length);
-        foreach (var user in rows) output.Add(await Map(user));
-        return output;
+        var rows = await users.Users.AsNoTracking().Where(x => x.CoachId == null && x.ClientId == null).OrderBy(x => x.Email).Take(500).ToArrayAsync(token);
+        return rows.Select(Map).ToArray();
     }
 
     public async Task<AccountResponse> CreateAsync(CreateAccountInput input, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var role = await ValidateAsync(input, token);
+        Validate(input);
         var user = new User
         {
             UserName = AccountRules.UserName(input.UserName, input.Email),
@@ -47,15 +44,14 @@ public sealed class AccountService(UserManager<User> users, RoleManager<Role> ro
             EmailConfirmed = true,
             DisplayName = input.DisplayName.Trim(),
             IsActive = true,
-            ClientId = role == AuthRoles.Client ? input.ClientId : null,
             LockoutEnabled = true
         };
         AccountRules.Ensure(string.IsNullOrWhiteSpace(input.Password)
             ? await users.CreateAsync(user)
             : await users.CreateAsync(user, input.Password));
-        await AccountRules.EnsureRoleAsync(roles, role);
-        AccountRules.Ensure(await users.AddToRoleAsync(user, role));
-        return await Map(user);
+        await AccountRules.EnsureRoleAsync(roles, AuthRoles.Administrator);
+        AccountRules.Ensure(await users.AddToRoleAsync(user, AuthRoles.Administrator));
+        return Map(user);
     }
 
     public async Task<AccountResponse> UpdateAsync(Guid id, UpdateAccountInput input, CancellationToken token)
@@ -63,14 +59,15 @@ public sealed class AccountService(UserManager<User> users, RoleManager<Role> ro
         token.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(input.DisplayName) || input.DisplayName.Trim().Length > 200)
             throw Validation("displayName", "A display name of at most 200 characters is required.");
-        var user = await users.FindByIdAsync(id.ToString()) ?? throw new NotFoundException("Account", id);
+        var user = await users.FindByIdAsync(id.ToString());
+        if (user is null || user.ClientId.HasValue) throw new NotFoundException("Account", id);
         if (user.CoachId.HasValue)
             throw new ConflictException("Coach accounts are managed through coach administration.");
         user.DisplayName = input.DisplayName.Trim();
         user.IsActive = input.IsActive;
         AccountRules.Ensure(await users.UpdateAsync(user));
         if (!user.IsActive) await sessions.RevokeAllAsync(user.Id, null, SessionEndReason.AccountDisabled, token);
-        return await Map(user);
+        return Map(user);
     }
 
     public async Task RequestPasswordResetAsync(string email, CancellationToken token)
@@ -112,34 +109,17 @@ public sealed class AccountService(UserManager<User> users, RoleManager<Role> ro
         await users.VerifyUserTokenAsync(user, Clients.InvitationTokenProviderOptions.ProviderName,
             Clients.InvitationTokenProviderOptions.Purpose, token);
 
-    private async Task<string> ValidateAsync(CreateAccountInput input, CancellationToken token)
+    private static void Validate(CreateAccountInput input)
     {
         var errors = new Dictionary<string, string[]>();
         if (string.IsNullOrWhiteSpace(input.Email)) errors["email"] = ["An email address is required."];
         if (string.IsNullOrWhiteSpace(input.DisplayName) || input.DisplayName.Trim().Length > 200)
             errors["displayName"] = ["A display name of at most 200 characters is required."];
-        var role = AuthRoles.All.SingleOrDefault(x => string.Equals(x, input.Role?.Trim(), StringComparison.OrdinalIgnoreCase));
-        if (role is null || role == AuthRoles.Coach)
-            errors["role"] = ["Choose Administrator or Client. Coach accounts are created with their coach."];
-        else if (role == AuthRoles.Client && !input.ClientId.HasValue)
-            errors["clientId"] = ["A Client account must be linked to a client."];
-        else if (role != AuthRoles.Client && input.ClientId.HasValue)
-            errors["clientId"] = ["Only Client accounts can be linked to a client."];
         if (errors.Count > 0) throw new ValidationException(errors);
-
-        if (role == AuthRoles.Client)
-        {
-            if (!await db.Set<Client>().AnyAsync(x => x.Id == input.ClientId, token))
-                throw new NotFoundException("Client", input.ClientId!.Value);
-            if (await users.Users.AnyAsync(x => x.ClientId == input.ClientId, token))
-                throw new ConflictException("The client already has a login account.");
-        }
-        return role!;
     }
 
-    private async Task<AccountResponse> Map(User user) => new(user.Id, user.Email ?? string.Empty,
-        user.UserName ?? string.Empty, user.DisplayName, user.IsActive,
-        (await users.GetRolesAsync(user)).FirstOrDefault() ?? string.Empty, user.CoachId, user.ClientId);
+    private static AccountResponse Map(User user) =>
+        new(user.Id, user.Email ?? string.Empty, user.UserName ?? string.Empty, user.DisplayName, user.IsActive);
 
     private static ValidationException Validation(string field, string message) =>
         new(new Dictionary<string, string[]> { [field] = [message] });

@@ -39,7 +39,7 @@ Prepared in P18 for the multi-coach release (P0–P17, P10A) and updated in P23 
 - [ ] Exact release commit passed `scripts/Verify-Release.ps1`; results attached.
 - [ ] Migrations applied from a reviewed idempotent script by the migration identity with `sqlcmd -I -b`; backup taken first; `/health/ready` answers `200`.
 - [ ] Browser smoke test (`scripts/smoke`) on staging in English and Arabic, phone and desktop: no findings other than the expected tenant-isolation 404s; output attached.
-- [ ] Manual staging pass (runbook step 7) completed as Administrator, Coach A, Coach B and Client: plans and versions (including a mid-day new version), tracking, check-ins, tests, live chat and files, calendar, billing and revenue, subscription access and scheduling, reports and PDFs (EN/AR), CSV exports, transfer; the client and coach passes repeated in Arabic with metric units.
+- [ ] Manual staging pass (runbook step 7) completed as Administrator, Coach A, Coach B and Client: plans and versions (including a mid-day new version), tracking, check-ins, tests, live chat and files, calendar, billing and revenue, subscription access and scheduling, reports and PDFs (EN/AR), CSV exports; the client and coach passes repeated in Arabic with metric units.
 - [ ] Overdue-invoice suspension decided: off, or on after ______ days.
 - [ ] Anonymous `401`, `429` throttling, `no-store` responses and audit contents verified (runbook steps 8–9).
 - [ ] Immutable artifacts, rollback artifact, database recovery procedure, and monitoring window recorded.
