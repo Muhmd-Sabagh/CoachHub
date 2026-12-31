@@ -14,7 +14,10 @@ internal static class PlanContentLock
 {
     private const int TimeoutMilliseconds = 15_000;
 
-    /// <summary>Runs the save in one transaction that holds the lock of the plan kind until it commits.</summary>
+    /// <summary>
+    /// Runs the save in one transaction that holds the lock of the plan kind until it commits: the caller's when there is
+    /// one (an automatic step, P31), otherwise its own.
+    /// </summary>
     public static async Task RunAsync(
         CoachHubDbContext dbContext, PlanKind kind, bool deletes, Func<Task> save, CancellationToken cancellationToken)
     {
@@ -23,7 +26,9 @@ internal static class PlanContentLock
             await save();
             return;
         }
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = dbContext.Database.CurrentTransaction is null
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
         var result = new SqlParameter("@result", System.Data.SqlDbType.Int) { Direction = System.Data.ParameterDirection.Output };
         await dbContext.Database.ExecuteSqlRawAsync(
             "EXEC @result = sp_getapplock @Resource = @resource, @LockMode = @mode, @LockOwner = 'Transaction', @LockTimeout = @timeout",
@@ -31,6 +36,6 @@ internal static class PlanContentLock
                 new SqlParameter("@timeout", TimeoutMilliseconds)], cancellationToken);
         if ((int)result.Value < 0) throw new ConflictException("The entry was changed at the same time. Reload and try again.");
         await save();
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
     }
 }

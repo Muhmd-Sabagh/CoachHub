@@ -1,6 +1,7 @@
 using CoachHub.Application.Auditing;
 using CoachHub.Application.Adherence;
 using CoachHub.Application.Assessments;
+using CoachHub.Application.Automations;
 using CoachHub.Application.Calendar;
 using CoachHub.Application.Chat;
 using CoachHub.Application.CheckIns;
@@ -61,6 +62,11 @@ public static class DependencyInjection
         services.AddScoped<HandoverService>();
         services.AddScoped<HandoverReceiver>();
         services.AddScoped<SystemWorkScope>();
+        // P31: automatic steps.
+        services.AddScoped<AutomationService>();
+        services.AddScoped<INewClientAutomations>(sp => sp.GetRequiredService<AutomationService>());
+        services.AddScoped<AutomationRunner>();
+        services.AddScoped<AutomationStepWork>();
         services.AddScoped<SubscriptionService>();
         services.AddScoped<SubscriptionScheduleService>();
         services.AddScoped<DietPlanService>();

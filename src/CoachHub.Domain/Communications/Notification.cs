@@ -27,7 +27,11 @@ public enum NotificationEvent
     /// <summary>The coach's own platform plan ended: it is due, or the workspace became read-only (P26).</summary>
     PlatformPlanEnded,
     /// <summary>A client is offered to another coach, or an offer was answered (P29).</summary>
-    ClientHandover
+    ClientHandover,
+    /// <summary>The coach's automatic steps ask the client to fill in a form (P31).</summary>
+    FormRequested,
+    /// <summary>One of the coach's automatic steps could not run (P31).</summary>
+    AutomationProblem
 }
 
 public sealed class Notification : Entity, IOptionalTenantOwned
@@ -216,6 +220,8 @@ public enum NotificationEmailEvents
     PlatformPlanEnding = 1 << (int)NotificationEvent.PlatformPlanEnding,
     PlatformPlanEnded = 1 << (int)NotificationEvent.PlatformPlanEnded,
     ClientHandover = 1 << (int)NotificationEvent.ClientHandover,
+    FormRequested = 1 << (int)NotificationEvent.FormRequested,
+    AutomationProblem = 1 << (int)NotificationEvent.AutomationProblem,
     All = NewWorkout | NewDiet | NewProgram | ProgramUpdated | CheckInRequired | CheckInReviewed | NewMessage | SubscriptionExpired | SubscriptionEndingSoon |
-        PlatformPlanEnding | PlatformPlanEnded | ClientHandover
+        PlatformPlanEnding | PlatformPlanEnded | ClientHandover | FormRequested | AutomationProblem
 }

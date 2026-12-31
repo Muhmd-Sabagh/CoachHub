@@ -6,7 +6,7 @@ This runbook defines the minimum production configuration and release evidence f
 
 ## Topology (version 1)
 
-- **One API instance.** It serves the REST API, the SignalR hub (`/api/v1/realtime`) and three background workers: the notification outbox (`NotificationDispatcher`), the hourly event scanner (`EventNotificationWorker`) and the hourly subscription pass (`SubscriptionScheduleWorker`, P22: scheduled resume dates and the optional overdue-invoice suspension).
+- **One API instance.** It serves the REST API, the SignalR hub (`/api/v1/realtime`) and four background workers: the notification outbox (`NotificationDispatcher`), the hourly event scanner (`EventNotificationWorker`), the automatic steps every ten minutes (`AutomationWorker`, P31) and the hourly subscription pass (`SubscriptionScheduleWorker`, P22: scheduled resume dates and the optional overdue-invoice suspension).
   - Run **exactly one instance**.
   - SignalR has no backplane, so a second instance would miss live messages for users connected elsewhere.
   - A host may overlap two processes for a moment while it recycles the site. Each worker pass takes a database lock (`WorkerPass`), so nothing is sent twice.

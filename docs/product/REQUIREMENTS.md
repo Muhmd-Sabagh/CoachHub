@@ -753,6 +753,8 @@ Notifications for:
 - New message
 - Subscription expired
 - New program
+- Form to fill in (P31)
+- An automatic step that did not run, for the coach (P31)
 
 ## 43. Files
 
@@ -1042,6 +1044,17 @@ The database and backend must be designed to support in the future:
 - Brand-specific Login Page
 
 Adding a new brand or coach must not require rebuilding the system.
+
+## 64. Automatic Steps
+
+Added on 2026-12-31 (P31). A coach sets up lists of steps that run on a chosen day after a client starts:
+
+- Send a chat message
+- Ask for a form
+- Give a diet or workout plan from a template
+- Start the check-ins
+
+A list starts for every new client or by hand. Day 1 is the day the client sets their password. The coach sees each client's progress through the steps and can skip, repeat or stop them.
 
 ---
 

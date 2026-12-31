@@ -1,6 +1,6 @@
 # CoachHub Product Roadmap: Phases to Implement docs/product/REQUIREMENTS.md
 
-**Status:** Approved by the owner on 2026-10-12. P0–P18, P10A, P18A and P19–P22 are delivered, and P23's repository work is done; staging and the owner's sign-off remain. Extended on 2026-12-31 with **P25–P30** ([Platform and tenants](#platform-and-tenants-p25p30)), which run before the release. Extended on 2026-10-22 with **P18A and P19–P23** ([Completion](#completion-p18a-p19p23)), which close the gaps found when the delivered product was compared with the requirements. [REQUIREMENTS.md](REQUIREMENTS.md) remains the source of truth. This roadmap fixes phase scope and order. Each phase is refined against the code when it starts, and its outcome is recorded in `docs/product/phases/`.
+**Status:** Approved by the owner on 2026-10-12. P0–P18, P10A, P18A and P19–P22 are delivered, and P23's repository work is done; staging and the owner's sign-off remain. Extended on 2026-12-31 with **P25–P30** ([Platform and tenants](#platform-and-tenants-p25p30)), which run before the release, and with **[P31](#after-the-platform-plan-p31)**. Extended on 2026-10-22 with **P18A and P19–P23** ([Completion](#completion-p18a-p19p23)), which close the gaps found when the delivered product was compared with the requirements. [REQUIREMENTS.md](REQUIREMENTS.md) remains the source of truth. This roadmap fixes phase scope and order. Each phase is refined against the code when it starts, and its outcome is recorded in `docs/product/phases/`.
 
 ## Context
 
@@ -69,7 +69,7 @@ Fixes        P10A (any time before P18; recommended before P11)
 Cleanup      P18A (first; before P19 so legacy screens are removed rather than translated)
 Completion   P18A → P19 → P20 → P22 → P23
              P19 → P21 (may run alongside P20 and P22; must finish before P23)
-Platform     P25 → P26 → P28 → P29 → P30 (P27 is postponed)
+Platform     P25 → P26 → P28 → P29 → P30 → P31 (P27 is postponed)
 ```
 
 ---
@@ -574,6 +574,16 @@ The owner postponed it on 2026-12-31. It needs a new decision before it starts.
 
 - A full test as Administrator, coach and client, in both languages, on phone and desktop, then staging and the owner's sign-off.
 
+## After the platform plan (P31)
+
+The plan of 2026-12-31 lists features for later. The owner asked for the next phase that evening.
+
+### P31: Automatic steps (M), covering §64
+
+**Delivered 2026-12-31** (see `docs/product/phases/P31_AUTOMATIC_STEPS.md`).
+
+- A coach's lists of steps by day: message, form, diet and workout plan, check-ins. They start for every new client or by hand.
+
 ### Backlog (not scheduled)
 
 These are recorded but not planned. Each needs an owner decision before it becomes a phase.
@@ -624,4 +634,4 @@ These are recorded but not planned. Each needs an owner decision before it becom
 
 ## Next step
 
-P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23. P25, P26, P28 and P29 were delivered on 2026-12-31, and P30's full test passed that day. The release waits on staging and the owner's sign-off.
+P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23. P25, P26, P28 and P29 were delivered on 2026-12-31, and P30's full test passed that day. P31 followed the same day. The release waits on staging and the owner's sign-off.

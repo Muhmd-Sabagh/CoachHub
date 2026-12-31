@@ -2,6 +2,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { NgModule, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
+import { RouteReuseStrategy } from '@angular/router';
 import { AppRoutingModule } from './app-routing-module';
 import { App } from './app';
 import { firstValueFrom } from 'rxjs';
@@ -10,6 +11,7 @@ import { languageInterceptor } from './core/i18n/language.interceptor';
 import { timeZoneInterceptor } from './core/i18n/time-zone.interceptor';
 import { AuthService } from './core/auth/auth.service';
 import { provideMissingPageFileReload } from './core/navigation/missing-page-file';
+import { RecordRouteReuse } from './core/navigation/record-route-reuse';
 import { BrandingService } from './core/branding/branding.service';
 import { ShellComponent } from './core/layout/shell.component';
 import { AssessmentsComponent } from './features/assessments/assessments.component';
@@ -53,6 +55,7 @@ import { NotificationBellComponent } from './features/notifications/notification
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideMissingPageFileReload(),
+    { provide: RouteReuseStrategy, useClass: RecordRouteReuse },
     provideHttpClient(withInterceptors([languageInterceptor, timeZoneInterceptor, authInterceptor])),
     // A new tab, or a reload after the access token expired, signs in again from the refresh cookie.
     // Then the brand: the user's coach once signed in, otherwise the host's (D1, §63).

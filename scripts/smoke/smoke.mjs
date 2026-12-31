@@ -146,6 +146,10 @@ async function seed() {
   await call(coachToken, 'POST', `/api/v1/clients/${client.id}/chat/messages`, { text: 'Hi! (smoke test)', mediaIds: [] });
   await call(coachToken, 'PUT', `/api/v1/clients/${client.id}/calendar/training-days`, { weekdays: ['Monday', 'Wednesday', 'Friday'] });
   await call(coachToken, 'POST', '/api/v1/calendar/events', { clientId: client.id, kind: 'Event', title: 'Smoke event', date: today, visibleToClient: true });
+  // Automatic steps the client is on (P31): the first has run, the second waits.
+  const steps = await call(coachToken, 'POST', '/api/v1/automations', { name: `Smoke steps ${tag}`, isActive: true, startsForNewClients: false, runsAt: '00:00:00',
+    steps: [{ day: 1, kind: 'SendMessage', text: 'Welcome, {name}!' }, { day: 7, kind: 'SendMessage', text: 'How was your first week?' }] });
+  await call(coachToken, 'POST', `/api/v1/clients/${client.id}/automations`, { automationId: steps.id });
   // Coach A's own rules for clients, and an open offer to hand the client to coach B, still waiting for the client (P29).
   const rules = await call(coachToken, 'GET', '/api/v1/settings/subscriptions');
   await call(coachToken, 'PUT', '/api/v1/settings/subscriptions', { ...rules, rules: rules.rules.map((x) => (x.status === 'Expired' && x.feature === 'Files' ? { ...x, access: 'Blocked' } : x)) });
@@ -155,7 +159,7 @@ async function seed() {
 }
 
 const coachPages = (clientId) => [
-  '/dashboard', '/clients', `/clients/${clientId}`, '/subscriptions', '/assessments', '/fitness-tests', '/calendar', '/messages',
+  '/dashboard', '/clients', `/clients/${clientId}`, '/subscriptions', '/assessments', '/automations', '/fitness-tests', '/calendar', '/messages',
   '/check-ins', '/nutrition', '/training', '/plans', '/operations', '/audit', '/settings/branding', '/settings/reference-data',
   '/settings/plan', '/account',
 ];
@@ -167,7 +171,7 @@ const clientPages = ['/app', '/app/nutrition', '/app/training', '/app/progress',
   '/app/forms', '/app/account'];
 // The client profile's tabs, opened by their buttons.
 const profileTabs = ['overview', 'profile', 'workout', 'nutrition', 'diary', 'progress', 'measurements', 'photos', 'checkins', 'tests', 'calendar',
-  'reports', 'messages', 'files'];
+  'reports', 'messages', 'files', 'automations'];
 
 const viewports = { phone: { width: 390, height: 844 }, desktop: { width: 1366, height: 900 } };
 

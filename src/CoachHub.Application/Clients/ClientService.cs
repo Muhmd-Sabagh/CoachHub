@@ -1,4 +1,5 @@
 using System.Net.Mail;
+using CoachHub.Application.Automations;
 using CoachHub.Application.Coaches;
 using CoachHub.Application.CoachPlans;
 using CoachHub.Application.Common;
@@ -17,6 +18,7 @@ public sealed class ClientService(
     IClientAccounts accounts,
     ITransactionRunner transactions,
     IWorkspaceLimits limits,
+    INewClientAutomations automations,
     TimeProvider timeProvider)
 {
     public async Task<PagedResult<ClientResponse>> ListAsync(
@@ -68,6 +70,7 @@ public sealed class ClientService(
         {
             await repository.AddAsync(client, token);
             if (input.Invite) await accounts.InviteAsync(client, token);
+            await automations.StartAsync(client, token);
         }, cancellationToken);
         return await MapAsync(client, cancellationToken);
     }

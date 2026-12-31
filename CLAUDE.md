@@ -16,7 +16,7 @@ CoachHub is a multi-coach online coaching platform: a .NET 10 modular monolith A
 | **D6** | Dashboards report **revenue** (per currency, with a defined recognition rule). |
 | **D8** | The Administrator runs the **platform** (coaches, their plans, defaults) and never sees a coach's clients: counts only. |
 
-**[docs/product/ROADMAP.md](docs/product/ROADMAP.md)** sets the approved phase order (P0–P18, then P18A, P19–P24 and P25–P30; P27 is postponed) and per-phase scope. Work one phase at a time on a `phase/pNN-<slug>` branch and record each phase in `docs/product/phases/PNN_<NAME>.md`.
+**[docs/product/ROADMAP.md](docs/product/ROADMAP.md)** sets the approved phase order (P0–P18, then P18A, P19–P24, P25–P30 and P31; P27 is postponed) and per-phase scope. Work one phase at a time on a `phase/pNN-<slug>` branch and record each phase in `docs/product/phases/PNN_<NAME>.md`.
 
 The owner settled these on 2026-10-12, in addition to D1–D6:
 
@@ -124,7 +124,12 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 - **Client rules and handover (D7, D8)** — implemented in P29; see `docs/product/phases/P29_COACH_RULES_HANDOVER.md`.
   - Never read access rules, duration presets or overdue days from `PlatformSettings` directly: `ClientRules` applies the coach's own over the default. Only differences are stored.
   - A client moves between coaches only through `HandoverService`: the client agrees first, then the new coach. Before the client agrees, the new coach learns nothing.
-  - `ISystemWork` lifts the tenant scope for the receiving side of a handover only, and the code inside checks the coach itself. Don't use it to get around a query filter elsewhere.
+  - `ISystemWork.RunAsync` lifts the tenant scope for the receiving side of a handover only, and the code inside checks the coach itself. Don't use it to get around a query filter elsewhere. `RunAsCoachAsync` narrows background work to one coach (P31).
+
+- **Automatic steps (§64)** — implemented in P31; see `docs/product/phases/P31_AUTOMATIC_STEPS.md`.
+  - `Automation` is the coach's list, `AutomationRun` one client's copy of it. Changing a list never changes a run.
+  - `AutomationStepWork` runs each step in its own scope as its coach, marks it done first in the same transaction, and calls the services the coach's screens use. A new kind of step does the same and never writes another module's rows itself.
+  - Runs belong to the coach who started them: a handover deletes them, deactivating the client stops them, and nothing runs while the workspace is read-only.
 
 - **Tenancy (D1, D7)** — implemented in P1; see `docs/product/phases/P01_TENANCY.md`.
   - A coach-owned entity implements `ITenantOwned` (or `IOptionalTenantOwned`) from `Domain/Common/TenantOwnership.cs` and takes `coachId` in its `Create` factory. `TenantModel` then adds its `Coach` foreign key and global query filter automatically; never filter by coach by hand.
@@ -229,7 +234,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 
 The codebase implements phases 0–21 of the legacy migration, reworked by product phases P0–P18. Known gaps against REQUIREMENTS.md:
 
-- product phases P0–P18, P10A, P18A (cleanup), P19 (localisation; the client area in Arabic) P20 (photo privacy, check-in search, uploaded videos, tests in the dashboard and reports, metric units), P21 (every staff screen, server message, PDF label and CSV header in Arabic) and P22 (tracking correctness and subscription operations) are delivered. P23's repository work is done (dependencies, runtime requirement, re-review, query plans, runbook; `docs/product/phases/P23_RELEASE_READINESS.md`). P24 (the coach trial's six features, `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`), P25 (platform boundary), P26 (coach plans), P28 (default foods and exercises per coach) and P29 (coach's client rules, handover) are delivered too. P30's full test passed (`docs/product/phases/P30_FULL_TEST.md`). What remains is staging and the owner's production sign-off (`docs/deployment/PRODUCTION_SIGNOFF.md`).
+- product phases P0–P18, P10A, P18A (cleanup), P19 (localisation; the client area in Arabic) P20 (photo privacy, check-in search, uploaded videos, tests in the dashboard and reports, metric units), P21 (every staff screen, server message, PDF label and CSV header in Arabic) and P22 (tracking correctness and subscription operations) are delivered. P23's repository work is done (dependencies, runtime requirement, re-review, query plans, runbook; `docs/product/phases/P23_RELEASE_READINESS.md`). P24 (the coach trial's six features, `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`), P25 (platform boundary), P26 (coach plans), P28 (default foods and exercises per coach) and P29 (coach's client rules, handover) are delivered too. P30's full test passed (`docs/product/phases/P30_FULL_TEST.md`), and P31 (automatic steps) is delivered. What remains is staging and the owner's production sign-off (`docs/deployment/PRODUCTION_SIGNOFF.md`).
 - Scale-out (more than one API instance) is backlog: SignalR has no backplane.
 
 Treat these as planned rework, not conventions to preserve.

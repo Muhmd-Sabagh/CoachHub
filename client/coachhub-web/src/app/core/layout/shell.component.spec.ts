@@ -16,8 +16,8 @@ describe('ShellComponent menu', () => {
 
   it('lists every coach page once', () => {
     const coach = routes('Coach');
-    expect(coach).toHaveLength(14);
-    expect(new Set(coach).size).toBe(14);
+    expect(coach).toHaveLength(15);
+    expect(new Set(coach).size).toBe(15);
     expect(coach).not.toContain('/coaches');
     expect(coach).not.toContain('/accounts');
   });

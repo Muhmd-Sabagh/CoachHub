@@ -13,9 +13,14 @@ public sealed class ClientServiceTests
     private readonly FakeRepository _repository = new();
     private readonly FakeAccounts _accounts = new();
 
+    private sealed class NoAutomations : CoachHub.Application.Automations.INewClientAutomations
+    {
+        public Task StartAsync(Client client, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
     private ClientService Service() => new(
         _repository, TestTenancy.CoachOwnership(), new FakeCoachRepository(),
-        new MediaService(new NoMediaStorage(), new NoMediaRepository(), new Settings.NullImageProcessor(), new FakeWorkspaceLimits()), _accounts, new Transactions(), new FakeWorkspaceLimits(), TimeProvider.System);
+        new MediaService(new NoMediaStorage(), new NoMediaRepository(), new Settings.NullImageProcessor(), new FakeWorkspaceLimits()), _accounts, new Transactions(), new FakeWorkspaceLimits(), new NoAutomations(), TimeProvider.System);
 
     [Fact]
     public async Task Creating_a_client_assigns_the_coach_and_starts_on_track()

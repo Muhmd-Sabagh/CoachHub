@@ -1,3 +1,4 @@
+using CoachHub.Infrastructure.Automations;
 using CoachHub.Infrastructure.Clients;
 using CoachHub.Infrastructure.Communications;
 using CoachHub.Infrastructure.Notifications;
@@ -39,6 +40,7 @@ public sealed class WorkerPassTests(CoachHubSqlApiFactory factory) : IClassFixtu
     }
 
     [Theory]
+    [InlineData(typeof(AutomationWorker))]
     [InlineData(typeof(NotificationDispatcher))]
     [InlineData(typeof(EventNotificationWorker))]
     [InlineData(typeof(SubscriptionScheduleWorker))]
@@ -60,7 +62,7 @@ public sealed class WorkerPassTests(CoachHubSqlApiFactory factory) : IClassFixtu
     [Fact]
     public void Every_hosted_worker_is_covered() =>
         Assert.Equal(
-            [nameof(EventNotificationWorker), nameof(NotificationDispatcher), nameof(SubscriptionScheduleWorker)],
+            [nameof(AutomationWorker), nameof(EventNotificationWorker), nameof(NotificationDispatcher), nameof(SubscriptionScheduleWorker)],
             factory.Services.GetServices<IHostedService>().OfType<BackgroundService>()
                 .Where(x => x.GetType().Namespace!.StartsWith("CoachHub", StringComparison.Ordinal))
                 .Select(x => x.GetType().Name).Order());
