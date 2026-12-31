@@ -117,8 +117,12 @@ async function seed() {
   }
   const coachToken = await login({ login: coachA.email, password: coachA.password });
   const clientEmail = `client.${tag}@smoke.test`;
-  const client = await call(coachToken, 'POST', '/api/v1/clients', { name: `Smoke Client ${tag}`, phone: null, email: clientEmail, joinDate: today });
+  // A client who already accepted (staging) is coach A's own; otherwise a new one is invited.
   let clientLogin = accepted('CLIENT');
+  const client = clientLogin
+    ? (await call(coachToken, 'GET', `/api/v1/clients?searchTerm=${encodeURIComponent(clientLogin.email)}`)).items[0]
+    : await call(coachToken, 'POST', '/api/v1/clients', { name: `Smoke Client ${tag}`, phone: null, email: clientEmail, joinDate: today });
+  if (!client) throw new Error('SMOKE_CLIENT_EMAIL is not a client of coach A.');
   if (!clientLogin) {
     await call(coachToken, 'POST', `/api/v1/clients/${client.id}/invite`);
     clientLogin = await accept(clientEmail);
@@ -145,7 +149,8 @@ async function seed() {
   // Coach A's own rules for clients, and an open offer to hand the client to coach B, still waiting for the client (P29).
   const rules = await call(coachToken, 'GET', '/api/v1/settings/subscriptions');
   await call(coachToken, 'PUT', '/api/v1/settings/subscriptions', { ...rules, rules: rules.rules.map((x) => (x.status === 'Expired' && x.feature === 'Files' ? { ...x, access: 'Blocked' } : x)) });
-  await call(coachToken, 'POST', `/api/v1/clients/${client.id}/handover`, { coachEmail: coachB.email, message: 'Smoke handover' });
+  const { offered } = await call(coachToken, 'GET', '/api/v1/handovers');
+  if (!offered.some((x) => x.clientId === client.id)) await call(coachToken, 'POST', `/api/v1/clients/${client.id}/handover`, { coachEmail: coachB.email, message: 'Smoke handover' });
   return { coachA, coachB, clientLogin, clientId: client.id };
 }
 

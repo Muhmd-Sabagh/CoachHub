@@ -35,8 +35,12 @@ function Send-Json([string] $url, $body) {
 function Content-Type([string] $name) {
     switch([IO.Path]::GetExtension($name).ToLowerInvariant()) { '.gif'{'image/gif'} '.png'{'image/png'} '.webp'{'image/webp'} '.jfif'{'image/jpeg'} '.jpeg'{'image/jpeg'} default{'image/jpeg'} }
 }
+function Remove-Media([string] $id) {
+    $response=$client.DeleteAsync("$ApiBaseUrl/api/v1/media/$id").GetAwaiter().GetResult()
+    if(-not $response.IsSuccessStatusCode){throw "Unused media $id was not deleted: HTTP $([int]$response.StatusCode)"}
+}
 function Upload-Media([string] $folder, [string] $imagePath) {
-    $name=[IO.Path]::GetFileName($imagePath.Replace('/','\')); $path=Join-Path (Join-Path $MediaRoot $folder) $name
+    $name=[IO.Path]::GetFileName($imagePath.Replace('\','/')); $path=Join-Path (Join-Path $MediaRoot $folder) $name
     if(-not (Test-Path -LiteralPath $path -PathType Leaf)){throw "Media file not found: $path"}
     $multipart=New-Object System.Net.Http.MultipartFormDataContent
     $stream=[IO.File]::OpenRead($path); $fileContent=New-Object System.Net.Http.StreamContent($stream)
@@ -58,6 +62,8 @@ foreach($catalog in @([ordered]@{name='food';file='foods.import.json';folder='Fo
         if($null -ne $row.imagePath -and -not [string]::IsNullOrWhiteSpace([string]$row.imagePath)){$row.mediaId=Upload-Media $catalog.folder $row.imagePath}
         $result=Send-Json "$ApiBaseUrl/$($catalog.endpoint)" (, $row)
         $outcome=$result.rows[0]
+        # An earlier run already stored this row with its picture, so the one just uploaded has no use.
+        if($outcome.status -eq 'AlreadyImported' -and $null -ne $row.mediaId){Remove-Media $row.mediaId; $row.mediaId=$null}
         $receipt.items += [ordered]@{catalog=$catalog.name;legacyId=[int]$row.legacyId;status=[string]$outcome.status;targetId=if($catalog.name -eq 'food'){$outcome.foodItemId}else{$outcome.exerciseId};mediaId=$row.mediaId;messages=@($outcome.messages)}
         Save-Receipt $receipt
         if($outcome.status -eq 'Invalid'){throw "$($catalog.name) $($row.legacyId) was rejected: $($outcome.messages -join '; ')"}
