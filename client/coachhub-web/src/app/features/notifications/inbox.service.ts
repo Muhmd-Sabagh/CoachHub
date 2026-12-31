@@ -6,10 +6,11 @@ import { PagedResult } from '../../shared/models/paged-result';
 
 export type NotificationEvent =
   | 'NewWorkout' | 'NewDiet' | 'NewProgram' | 'ProgramUpdated' | 'CheckInRequired' | 'CheckInReviewed' | 'NewMessage' | 'SubscriptionEndingSoon' | 'SubscriptionExpired'
-  | 'PlatformPlanEnding' | 'PlatformPlanEnded';
+  | 'ClientHandover' | 'PlatformPlanEnding' | 'PlatformPlanEnded';
 
 export const notificationEvents: NotificationEvent[] = [
   'NewWorkout', 'NewDiet', 'NewProgram', 'ProgramUpdated', 'CheckInRequired', 'CheckInReviewed', 'NewMessage', 'SubscriptionEndingSoon', 'SubscriptionExpired',
+  'ClientHandover',
 ];
 /** About a coach's own plan with the platform (P26); nobody else receives them. */
 export const coachNotificationEvents: NotificationEvent[] = ['PlatformPlanEnding', 'PlatformPlanEnded'];

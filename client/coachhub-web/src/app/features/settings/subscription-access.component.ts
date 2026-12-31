@@ -1,7 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, Injectable, OnInit, signal } from '@angular/core';
+import { Component, Injectable, OnInit, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
@@ -11,8 +13,7 @@ export type ClientFeature = 'Nutrition' | 'Training' | 'Progress' | 'FormsAndChe
 export type FeatureAccess = 'Full' | 'ReadOnly' | 'Blocked';
 
 export interface AccessRule { status: RestrictableStatus; feature: ClientFeature; access: FeatureAccess; isDefault?: boolean; }
-export interface SubscriptionSettings { durationPresets: number[]; rules: AccessRule[]; overdueSuspensionDays?: number | null; }
-
+export interface SubscriptionSettings { durationPresets: number[]; rules: AccessRule[]; overdueSuspensionDays?: number | null; hasOwnRules?: boolean; }
 
 /** Subscription presets and access rules (§47, §57). */
 @Injectable({ providedIn: 'root' })
@@ -21,12 +22,15 @@ export class SubscriptionSettingsService {
   constructor(private readonly http: HttpClient) {}
   get() { return this.http.get<SubscriptionSettings>(this.url); }
   save(input: SubscriptionSettings) { return this.http.put<SubscriptionSettings>(this.url, input); }
+  /** A coach's way back to the Administrator's rules (P29). */
+  followDefault() { return this.http.delete<SubscriptionSettings>(this.url); }
 }
 
 /**
- * The Administrator's subscription rules (§47, §57): the duration presets coaches pick from, and for each status other
- * than Active and each part of the client area, Full, Read-only (history visible, nothing new) or Blocked. Rules
- * never delete data.
+ * The subscription rules (§47, §57): the duration presets, and for each status other than Active and each part of the
+ * client area, Full, Read-only (history visible, nothing new) or Blocked. The Administrator sets the starting values;
+ * a coach sets their own for their clients, and what they leave alone follows the Administrator (P29). Rules never
+ * delete data.
  */
 @Component({
   selector: 'app-subscription-access',
@@ -34,7 +38,8 @@ export class SubscriptionSettingsService {
   imports: [FormsModule, ...I18N_PIPES],
   template: `
     <section class="card workbench access">
-      <div class="section-heading"><h2>{{ 'access.title' | translate }}</h2><span>{{ 'access.hint' | translate }}</span></div>
+      <div class="section-heading"><h2>{{ (coach() ? 'access.coachTitle' : 'access.title') | translate }}</h2><span>{{ 'access.hint' | translate }}</span></div>
+      <p class="muted">{{ (coach() ? 'access.coachIntro' : 'access.platformIntro') | translate }}</p>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       @if (saved()) { <p class="success-message" role="status">{{ 'access.saved' | translate }}</p> }
       <label><span>{{ 'access.presets' | translate }}</span>
@@ -51,7 +56,7 @@ export class SubscriptionSettingsService {
                 <td [attr.data-label]="statusKey(s) | translate"><select [ngModel]="cell(s, f)" (ngModelChange)="set(s, f, $event)" [name]="s + f"
                   [attr.aria-label]="'access.cellLabel' | translate: { feature: (f | enumLabel: 'clientFeature'), status: (statusKey(s) | translate) }">
                   <option value="Full">{{ 'access.full' | translate }}</option><option value="ReadOnly">{{ 'access.readOnly' | translate }}</option><option value="Blocked">{{ 'access.blocked' | translate }}</option>
-                </select></td>
+                </select>@if (isOwn(s, f)) { <small class="own">{{ 'access.own' | translate }}</small> }</td>
               }
             </tr>
           }
@@ -60,12 +65,14 @@ export class SubscriptionSettingsService {
       <p class="muted">{{ 'access.explain' | translate }}</p>
       <div class="form-actions">
         <button type="button" class="button button-primary" (click)="save()" [disabled]="busy()">{{ 'access.save' | translate }}</button>
-        <button type="button" class="button button-secondary" (click)="reset()" [disabled]="busy()">{{ 'access.restore' | translate }}</button>
+        @if (!coach()) { <button type="button" class="button button-secondary" (click)="reset()" [disabled]="busy()">{{ 'access.restore' | translate }}</button> }
+        @else if (hasOwnRules()) { <button type="button" class="button button-secondary" (click)="followDefault()" [disabled]="busy()">{{ 'access.followDefault' | translate }}</button> }
       </div>
     </section>
   `,
   styles: [`
     .access { display: grid; gap: 12px; } .access label { display: grid; gap: 4px; max-width: 320px; }
+    .own { display: block; color: var(--brand-ink); }
     /* P18: on phones each feature becomes a card of labelled choices instead of a sideways-scrolling grid. */
     @media (max-width: 760px) {
       .access-grid { min-width: 0; }
@@ -80,6 +87,9 @@ export class SubscriptionSettingsService {
   `],
 })
 export class SubscriptionAccessComponent implements OnInit {
+  /** For a coach's own clients rather than the platform's starting values. */
+  readonly coach = input(false);
+  readonly hasOwnRules = signal(false);
   readonly statuses: RestrictableStatus[] = ['Expired', 'Suspended', 'Pending', 'Inactive'];
   readonly features: ClientFeature[] = ['Nutrition', 'Training', 'Progress', 'FormsAndCheckIns', 'Chat', 'Files', 'Calendar'];
   readonly rules = signal<AccessRule[]>([]);
@@ -90,7 +100,7 @@ export class SubscriptionAccessComponent implements OnInit {
   /** P22: days after an invoice's due date before its subscription is suspended; empty is off. */
   overdueDays: number | null = null;
 
-  constructor(private readonly api: SubscriptionSettingsService) {}
+  constructor(private readonly api: SubscriptionSettingsService, private readonly i18n: I18nService) {}
 
   statusKey(status: RestrictableStatus): TranslationKey { return `access.status.${status}`; }
 
@@ -98,6 +108,11 @@ export class SubscriptionAccessComponent implements OnInit {
 
   cell(status: RestrictableStatus, feature: ClientFeature): FeatureAccess {
     return this.rules().find(x => x.status === status && x.feature === feature)?.access ?? 'Full';
+  }
+
+  /** Whether the coach set this cell differently from the Administrator, as last saved. */
+  isOwn(status: RestrictableStatus, feature: ClientFeature): boolean {
+    return this.coach() && this.rules().some(x => x.status === status && x.feature === feature && x.isDefault === false);
   }
 
   set(status: RestrictableStatus, feature: ClientFeature, access: FeatureAccess): void {
@@ -115,15 +130,22 @@ export class SubscriptionAccessComponent implements OnInit {
 
   reset(): void { this.send({ durationPresets: [1, 3, 6, 12], rules: [] }); }
 
-  private send(input: SubscriptionSettings): void {
+  followDefault(): void {
+    if (confirm(this.i18n.translate('access.confirmFollow'))) this.finish(this.api.followDefault());
+  }
+
+  private send(settings: SubscriptionSettings): void { this.finish(this.api.save(settings)); }
+
+  private finish(request: Observable<SubscriptionSettings>): void {
     this.busy.set(true);
-    this.api.save(input).subscribe({
+    request.subscribe({
       next: x => { this.show(x); this.busy.set(false); this.saved.set(true); this.error.set(''); },
       error: e => { this.busy.set(false); this.error.set(apiErrorMessage(e)); },
     });
   }
 
   private show(settings: SubscriptionSettings): void {
+    this.hasOwnRules.set(settings.hasOwnRules ?? false);
     this.rules.set(settings.rules);
     this.presets = settings.durationPresets.join(', ');
     this.overdueDays = settings.overdueSuspensionDays ?? null;

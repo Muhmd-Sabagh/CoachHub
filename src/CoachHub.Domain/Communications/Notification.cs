@@ -25,7 +25,9 @@ public enum NotificationEvent
     /// <summary>The coach's own platform plan ends within a week (P26).</summary>
     PlatformPlanEnding,
     /// <summary>The coach's own platform plan ended: it is due, or the workspace became read-only (P26).</summary>
-    PlatformPlanEnded
+    PlatformPlanEnded,
+    /// <summary>A client is offered to another coach, or an offer was answered (P29).</summary>
+    ClientHandover
 }
 
 public sealed class Notification : Entity, IOptionalTenantOwned
@@ -213,6 +215,7 @@ public enum NotificationEmailEvents
     SubscriptionEndingSoon = 1 << (int)NotificationEvent.SubscriptionEndingSoon,
     PlatformPlanEnding = 1 << (int)NotificationEvent.PlatformPlanEnding,
     PlatformPlanEnded = 1 << (int)NotificationEvent.PlatformPlanEnded,
+    ClientHandover = 1 << (int)NotificationEvent.ClientHandover,
     All = NewWorkout | NewDiet | NewProgram | ProgramUpdated | CheckInRequired | CheckInReviewed | NewMessage | SubscriptionExpired | SubscriptionEndingSoon |
-        PlatformPlanEnding | PlatformPlanEnded
+        PlatformPlanEnding | PlatformPlanEnded | ClientHandover
 }

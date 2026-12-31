@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -6,6 +6,7 @@ import { emptyPage, PagedResult } from '../../shared/models/paged-result';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { ReferenceDataService, ReferenceRecord } from '../settings/reference-data.service';
 import { Client, ClientDetail, ClientsService, Subscription } from './clients.service';
+import { HandoversComponent } from './handovers.component';
 import { addDays, isoDate } from '../nutrition-tracking/nutrition-tracking.service';
 import { ReportsService, saveFile } from '../reports/reports.service';
 @Component({
@@ -37,6 +38,9 @@ export class ClientsComponent implements OnInit {
   readonly packages = signal<ReferenceRecord[]>([]);
   readonly currencies = signal<ReferenceRecord[]>([]);
   readonly accounts = signal<ReferenceRecord[]>([]);
+  /** P29: the client being offered to another coach. */
+  readonly handingOver = signal<Client | null>(null);
+  private readonly handovers = viewChild(HandoversComponent);
   readonly suspending = signal<Subscription | null>(null);
   readonly suspension = signal({ reason: '', resumesOn: '' });
   readonly tomorrow = addDays(isoDate(new Date()), 1);
@@ -57,6 +61,8 @@ export class ClientsComponent implements OnInit {
     this.clientStatus.set(route.snapshot.queryParamMap.get('status') ?? '');
     this.endsSoon.set(route.snapshot.queryParamMap.get('endsSoon') === 'true');
     this.quiet.set(route.snapshot.queryParamMap.get('quiet') === 'true');
+    // The dashboard's "Add a new client" links here with ?action=new.
+    if (route.snapshot.queryParamMap.get('action') === 'new') this.create();
   }
   ngOnInit(): void {
     forkJoin({
@@ -241,6 +247,12 @@ export class ClientsComponent implements OnInit {
         },
         error: (e) => (this.error.set(apiErrorMessage(e))),
       });
+  }
+  /** The offer now shows above the list, where it can be cancelled. */
+  handoverOffered(): void {
+    this.handingOver.set(null);
+    this.detailOpen.set(false);
+    this.handovers()?.load();
   }
   suspendSubscription(s: Subscription): void {
     this.error.set('');

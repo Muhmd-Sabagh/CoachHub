@@ -1102,6 +1102,11 @@ input[type='file']::file-selector-button {
   color: var(--brand-ink);
   font-weight: 600;
 }
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
 .modal-actions {
   display: flex;
   justify-content: flex-end;

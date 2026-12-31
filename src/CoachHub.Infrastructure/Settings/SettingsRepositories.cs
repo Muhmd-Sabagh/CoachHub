@@ -65,7 +65,13 @@ public sealed class SettingsRepository(CoachHubDbContext db) : ISettingsReposito
     public Task<CoachSettings?> FindCoachAsync(Guid coachId, CancellationToken cancellationToken) =>
         db.Set<CoachSettings>().SingleOrDefaultAsync(settings => settings.CoachId == coachId, cancellationToken);
 
+    /// <summary>Tenant-filtered too; a client reads their own coach's.</summary>
+    public Task<CoachClientRules?> FindClientRulesAsync(Guid coachId, CancellationToken cancellationToken) =>
+        db.Set<CoachClientRules>().SingleOrDefaultAsync(rules => rules.CoachId == coachId, cancellationToken);
+
     public void Add(object settings) => db.Add(settings);
+
+    public void Remove(object settings) => db.Remove(settings);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }

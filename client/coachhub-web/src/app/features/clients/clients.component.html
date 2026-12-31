@@ -3,6 +3,7 @@
   <h1>{{ (subscriptionsWorkspace ? 'clients.subscriptionsTitle' : 'clients.title') | translate }}</h1>
   <p>{{ (subscriptionsWorkspace ? 'clients.subscriptionsIntro' : 'clients.intro') | translate }}</p>
 </section>
+@if (!subscriptionsWorkspace) { <app-handovers /> }
 <section class="card workbench">
   <div class="toolbar">
     <form class="filter-row" (ngSubmit)="applySearch()">
@@ -140,6 +141,7 @@
         <div>
           <span>{{ 'common.status' | translate }}</span><app-status-badge [value]="d.client.status" enumName="clientStatus" />
           <a class="link-button" [routerLink]="['/clients', d.client.id]">{{ 'clients.openProfile' | translate }}</a>
+          @if (!subscriptionsWorkspace && d.client.isActive) { <button class="link-button" type="button" (click)="handingOver.set(d.client)">{{ 'handover.open' | translate }}</button> }
         </div>
         <div>
           <span>{{ 'clients.joined' | translate }}</span><strong>{{ d.client.joinDate | localDate: 'd MMM y' }}</strong>
@@ -342,4 +344,7 @@
       </form>
     </section>
   </div>
+}
+@if (handingOver(); as c) {
+  <app-handover-dialog [clientId]="c.id" [clientName]="c.name" (closed)="handingOver.set(null)" (offered)="handoverOffered()" />
 }

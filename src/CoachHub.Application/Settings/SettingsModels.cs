@@ -154,7 +154,9 @@ public interface ISettingsRepository
 {
     Task<PlatformSettings?> FindPlatformAsync(CancellationToken cancellationToken);
     Task<CoachSettings?> FindCoachAsync(Guid coachId, CancellationToken cancellationToken);
+    Task<CoachClientRules?> FindClientRulesAsync(Guid coachId, CancellationToken cancellationToken);
     void Add(object settings);
+    void Remove(object settings);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
 
@@ -174,10 +176,12 @@ public sealed record SubscriptionAccessRuleItem(
 
 /// <summary>
 /// The subscription settings (§47, §57): duration presets in months, and access per status and feature. The
-/// response lists every cell, marking those that use the default.
+/// response lists every cell, marking those that use the default: for a coach, the Administrator's (P29).
 /// </summary>
+/// <param name="HasOwnRules">Whether the coach changed anything; always false for the Administrator.</param>
 public sealed record SubscriptionSettingsResponse(
-    IReadOnlyList<int> DurationPresets, IReadOnlyList<SubscriptionAccessRuleItem> Rules, int? OverdueSuspensionDays = null);
+    IReadOnlyList<int> DurationPresets, IReadOnlyList<SubscriptionAccessRuleItem> Rules, int? OverdueSuspensionDays = null,
+    bool HasOwnRules = false);
 
 /// <param name="OverdueSuspensionDays">Automatic suspension for overdue invoices (P22); null turns it off.</param>
 public sealed record SubscriptionSettingsInput(

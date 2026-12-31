@@ -1108,6 +1108,75 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.ToTable("ClientFoodPreferences", (string)null);
                 });
 
+            modelBuilder.Entity("CoachHub.Domain.Clients.ClientHandover", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ClientAnsweredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClientName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CoachId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("FromCoachName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("OfferedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("ToCoachId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ToCoachName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId")
+                        .IsUnique()
+                        .HasFilter("[ClosedAt] IS NULL");
+
+                    b.HasIndex("CoachId");
+
+                    b.HasIndex("ToCoachId");
+
+                    b.ToTable("ClientHandovers", (string)null);
+                });
+
             modelBuilder.Entity("CoachHub.Domain.Clients.ClientProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3762,6 +3831,67 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.ToTable("Brands", (string)null);
                 });
 
+            modelBuilder.Entity("CoachHub.Domain.Settings.CoachAccessRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Access")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("CoachClientRulesId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Feature")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoachClientRulesId", "Status", "Feature")
+                        .IsUnique();
+
+                    b.ToTable("CoachAccessRules", (string)null);
+                });
+
+            modelBuilder.Entity("CoachHub.Domain.Settings.CoachClientRules", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CoachId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DurationPresetList")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("HasOwnOverdueSuspension")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("OverdueSuspensionDays")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoachId")
+                        .IsUnique();
+
+                    b.ToTable("CoachClientRules", (string)null);
+                });
+
             modelBuilder.Entity("CoachHub.Domain.Settings.CoachSettings", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5426,6 +5556,27 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CoachHub.Domain.Clients.ClientHandover", b =>
+                {
+                    b.HasOne("CoachHub.Domain.Clients.Client", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CoachHub.Domain.Coaches.Coach", null)
+                        .WithMany()
+                        .HasForeignKey("CoachId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoachHub.Domain.Coaches.Coach", null)
+                        .WithMany()
+                        .HasForeignKey("ToCoachId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CoachHub.Domain.Clients.ClientProfile", b =>
                 {
                     b.HasOne("CoachHub.Domain.Clients.Client", null)
@@ -6076,6 +6227,24 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("CoachHub.Domain.Settings.CoachAccessRule", b =>
+                {
+                    b.HasOne("CoachHub.Domain.Settings.CoachClientRules", null)
+                        .WithMany("AccessRules")
+                        .HasForeignKey("CoachClientRulesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoachHub.Domain.Settings.CoachClientRules", b =>
+                {
+                    b.HasOne("CoachHub.Domain.Coaches.Coach", null)
+                        .WithMany()
+                        .HasForeignKey("CoachId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CoachHub.Domain.Settings.CoachSettings", b =>
                 {
                     b.HasOne("CoachHub.Domain.Coaches.Coach", null)
@@ -6482,6 +6651,11 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("CoachHub.Domain.Nutrition.FoodItem", b =>
                 {
                     b.Navigation("Units");
+                });
+
+            modelBuilder.Entity("CoachHub.Domain.Settings.CoachClientRules", b =>
+                {
+                    b.Navigation("AccessRules");
                 });
 
             modelBuilder.Entity("CoachHub.Domain.Settings.PlatformSettings", b =>

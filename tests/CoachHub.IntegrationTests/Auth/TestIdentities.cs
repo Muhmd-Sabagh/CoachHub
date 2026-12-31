@@ -53,8 +53,8 @@ public static class TestIdentities
     }
 
     /// <summary>
-    /// Moves a client to another coach (§56) as the platform's own work. Administrators can't reach a client since P25,
-    /// and the coaches' own handover comes in P29.
+    /// Moves a client to another coach (§56) as the platform's own work, for tests about what a move does. In the app a
+    /// client moves only through a handover that everybody accepted (P29, <c>ClientHandoverTests</c>).
     /// </summary>
     public static async Task<ClientResponse> TransferClientAsync(
         this WebApplicationFactory<Program> factory, Guid clientId, Guid coachId)

@@ -12,6 +12,7 @@ using CoachHub.Application.Auth.Sessions;
 using CoachHub.Application.Billing;
 using CoachHub.Application.Coaches;
 using CoachHub.Application.CoachPlans;
+using CoachHub.Application.Common.Tenancy;
 using CoachHub.Application.Communications;
 using CoachHub.Application.Clients;
 using CoachHub.Application.Dashboards;
@@ -57,6 +58,9 @@ public static class DependencyInjection
         services.AddScoped<FormSubmissionService>();
         services.AddScoped<AssessmentAdminQueryService>();
         services.AddScoped<ClientService>();
+        services.AddScoped<HandoverService>();
+        services.AddScoped<HandoverReceiver>();
+        services.AddScoped<SystemWorkScope>();
         services.AddScoped<SubscriptionService>();
         services.AddScoped<SubscriptionScheduleService>();
         services.AddScoped<DietPlanService>();

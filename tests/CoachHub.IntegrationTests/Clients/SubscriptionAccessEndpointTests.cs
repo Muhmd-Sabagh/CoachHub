@@ -136,15 +136,13 @@ public sealed class SubscriptionAccessEndpointTests(CoachHubSqlApiFactory factor
         await RunPassAsync();
         Assert.Equal(SubscriptionStatus.Active, (await CurrentAsync(debtorId)).Status);
 
-        // Only the Administrator sets the rule (0–90 days).
+        // The Administrator's default rule (0–90 days); a coach's own is in CoachClientRulesTests.
         using var admin = factory.CreateAdminClient();
         var settings = (await admin.GetFromJsonAsync<SubscriptionSettingsResponse>("/api/v1/settings/subscriptions"))!;
         Assert.Null(settings.OverdueSuspensionDays);
         var rules = settings.Rules.Where(x => !x.IsDefault).ToArray();
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/v1/settings/subscriptions",
             new SubscriptionSettingsInput(settings.DurationPresets, rules, 91))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await s.Coach.PutAsJsonAsync("/api/v1/settings/subscriptions",
-            new SubscriptionSettingsInput(settings.DurationPresets, rules, 3))).StatusCode);
         Assert.Equal(3, (await ReadAsync<SubscriptionSettingsResponse>(await admin.PutAsJsonAsync("/api/v1/settings/subscriptions",
             new SubscriptionSettingsInput(settings.DurationPresets, rules, 3)))).OverdueSuspensionDays);
         try
@@ -229,14 +227,13 @@ public sealed class SubscriptionAccessEndpointTests(CoachHubSqlApiFactory factor
         // The account and notifications are never restricted.
         Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync("/api/v1/inbox/unread-count")).StatusCode);
 
-        // The Administrator's rules: coaches read them, only the Administrator changes them.
+        // The Administrator's default rules, which a coach without their own follows.
         var settings = (await s.Coach.GetFromJsonAsync<SubscriptionSettingsResponse>("/api/v1/settings/subscriptions"))!;
         Assert.Equal([1, 3, 6, 12], settings.DurationPresets);
         Assert.Equal(SubscriptionAccessDefaults.RestrictableStatuses.Count * Enum.GetValues<ClientFeature>().Length, settings.Rules.Count);
         Assert.All(settings.Rules, x => Assert.True(x.IsDefault));
         var input = new SubscriptionSettingsInput([1, 6, 12],
             [new(SubscriptionStatus.Expired, ClientFeature.Chat, FeatureAccess.Blocked), new(SubscriptionStatus.Expired, ClientFeature.Progress, FeatureAccess.Full)]);
-        Assert.Equal(HttpStatusCode.Forbidden, (await s.Coach.PutAsJsonAsync("/api/v1/settings/subscriptions", input)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/v1/settings/subscriptions",
             input with { Rules = [new(SubscriptionStatus.Active, ClientFeature.Chat, FeatureAccess.Blocked)] })).StatusCode);
         settings = await ReadAsync<SubscriptionSettingsResponse>(await admin.PutAsJsonAsync("/api/v1/settings/subscriptions", input));

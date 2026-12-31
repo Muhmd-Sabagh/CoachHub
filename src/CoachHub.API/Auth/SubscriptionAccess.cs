@@ -20,8 +20,8 @@ public sealed class ClientFeatureAttribute(ClientFeature feature) : Attribute
 public sealed class SubscriptionAccessRequirement : IAuthorizationRequirement;
 
 /// <summary>
-/// Applies the Administrator's access rules (§57) to client endpoints that declare a <see cref="ClientFeatureAttribute"/>:
-/// reading (GET, HEAD) needs Full or Read-only access, anything else needs Full. Endpoints without a feature, such as
+/// Applies the access rules (§57), the coach's own over the Administrator's default (P29), to client
+/// endpoints that declare a <see cref="ClientFeatureAttribute"/>: reading (GET, HEAD) needs Full or Read-only access, anything else needs Full. Endpoints without a feature, such as
 /// the account, notifications and the access summary, are never restricted.
 /// </summary>
 public sealed class SubscriptionAccessHandler : AuthorizationHandler<SubscriptionAccessRequirement>

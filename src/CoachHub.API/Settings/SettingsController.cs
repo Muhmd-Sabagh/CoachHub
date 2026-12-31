@@ -27,7 +27,7 @@ public sealed class SettingsController(SettingsService settings) : ControllerBas
     public Task<PlatformSettingsResponse> UpdatePlatform(PlatformSettingsInput input, CancellationToken cancellationToken) =>
         settings.UpdatePlatformAsync(input, cancellationToken);
 
-    /// <summary>Subscription duration presets and access rules (§47, §57); coaches read them for the presets.</summary>
+    /// <summary>Subscription duration presets and access rules (§47, §57): a coach's own, or the Administrator's default (P29).</summary>
     [HttpGet("subscriptions")]
     [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
     public Task<SubscriptionSettingsResponse> Subscriptions(CancellationToken cancellationToken) =>
@@ -35,9 +35,15 @@ public sealed class SettingsController(SettingsService settings) : ControllerBas
 
     /// <summary>Sets the presets and the access per subscription status and client feature; data is never deleted.</summary>
     [HttpPut("subscriptions")]
-    [Authorize(Policy = AuthPolicies.AdminOnly)]
+    [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
     public Task<SubscriptionSettingsResponse> UpdateSubscriptions(SubscriptionSettingsInput input, CancellationToken cancellationToken) =>
         settings.UpdateSubscriptionsAsync(input, cancellationToken);
+
+    /// <summary>The coach goes back to the Administrator's default.</summary>
+    [HttpDelete("subscriptions")]
+    [Authorize(Policy = AuthPolicies.CoachOnly)]
+    public Task<SubscriptionSettingsResponse> ResetSubscriptions(CancellationToken cancellationToken) =>
+        settings.ResetClientRulesAsync(cancellationToken);
 
     /// <summary>The caller's coaching defaults.</summary>
     [HttpGet("coach")]

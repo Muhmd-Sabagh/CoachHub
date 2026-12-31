@@ -108,4 +108,4 @@
   </section>
 }
 
-@if (platform()) { <app-subscription-access /> }
+@if (platform()) { <app-subscription-access /> } @else if (defaults()) { <app-subscription-access [coach]="true" /> }

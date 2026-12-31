@@ -265,7 +265,10 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
     public async Task TransferAsync(Client client, Guid toCoachId, DateOnly today, CancellationToken cancellationToken)
     {
         var fromCoachId = client.CoachId;
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        // The handover (P29) runs this inside its own transaction.
+        await using var transaction = dbContext.Database.CurrentTransaction is null
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
         // The check-in schedule names the previous coach's form, so it ends; the new coach sets their own (P12).
         // Its terms up to yesterday stay as a closed period, which moves with the client (P22).
         var schedule = await dbContext.Set<CheckInSchedule>().SingleOrDefaultAsync(x => x.ClientId == client.Id, cancellationToken);
@@ -399,7 +402,7 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
                 ["MediaMoved"] = (null, media)
             });
         await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
     }
     // Deliberately cross-tenant: the transfer moves the client's rows from the old coach to the new one.
     private Task<int> MoveAsync<T>(Guid clientId, Guid fromCoachId, Guid toCoachId, CancellationToken cancellationToken)
