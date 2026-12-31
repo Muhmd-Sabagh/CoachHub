@@ -570,6 +570,8 @@ The owner postponed it on 2026-12-31. It needs a new decision before it starts.
 
 ### P30: Full test and release (M)
 
+**Full test passed 2026-12-31** (see `docs/product/phases/P30_FULL_TEST.md`). Staging and the owner's sign-off are open.
+
 - A full test as Administrator, coach and client, in both languages, on phone and desktop, then staging and the owner's sign-off.
 
 ### Backlog (not scheduled)
@@ -622,4 +624,4 @@ These are recorded but not planned. Each needs an owner decision before it becom
 
 ## Next step
 
-P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23. P25, P26, P28 and P29 were delivered on 2026-12-31; P30 is next, and the release waits on it.
+P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23. P25, P26, P28 and P29 were delivered on 2026-12-31, and P30's full test passed that day. The release waits on staging and the owner's sign-off.

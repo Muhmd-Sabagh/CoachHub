@@ -1,6 +1,6 @@
 # Production deployment
 
-This runbook defines the minimum production configuration and release evidence for CoachHub. It does not authorize a deployment by itself. Updated in P18 for multi-coach tenancy, branding, SignalR, reverse proxies and the product phases P0–P17, and in P23 for P19–P22 (Arabic, metric units, uploaded videos, subscription scheduling) and the runtime requirement.
+This runbook defines the minimum production configuration and release evidence for CoachHub. It does not authorize a deployment by itself. Updated in P18 for multi-coach tenancy, branding, SignalR, reverse proxies and the product phases P0–P17, and in P23 for P19–P22 (Arabic, metric units, uploaded videos, subscription scheduling) and the runtime requirement, and in P30 for P25–P29 (platform boundary, coach plans, handover).
 
 **The chosen host is MonsterASP (2026-12-27).** [MONSTERASP.md](MONSTERASP.md) has its steps and limits; this runbook holds the rules that apply on any host.
 
@@ -101,10 +101,10 @@ Invitation links (7 days) and password-reset links (1 day) are signed with ASP.N
 ## Tenancy and data rules to verify in staging
 
 - **Coaches are tenants (D1).** Coach A must get `404` for Coach B's clients, plans, files, photos and chats. Administrators get `403` for anything about clients (D8); clients see only their own data (D5).
-- **Transfers (D7).** Not available in the app until the handover of P29. When a client moves, coaching records follow the client to the new coach, commercial records stay with the selling coach, and the previous chat is archived for the client.
+- **Transfers (D7).** A client moves only through a handover: their coach offers, the client agrees, the new coach accepts (P29). Then coaching records follow the client to the new coach, commercial records stay with the selling coach, and the previous chat is archived for the client.
 - **Revenue (D6).** The coach's dashboard reports settled payments minus refunds in the period, per currency, never subscription prices.
 - **Audit (D2).** Every change records entity, client, user, operation, previous and new values, and UTC time; no secrets.
-- **Subscription access (P16).** Expired and Suspended clients are read-only by default; the Administrator's rules apply.
+- **Subscription access (P16).** Expired and Suspended clients are read-only by default; each coach's rules apply, starting from the Administrator's default (P29).
 
 ## Release procedure
 
@@ -120,17 +120,19 @@ Invitation links (7 days) and password-reset links (1 day) are signed with ASP.N
    - **Legacy catalog (first deployment only).** Import foods and exercises as an Administrator: `./scripts/migration/Import-LegacyCatalog.ps1 -ApiBaseUrl https://<staging host> -MediaRoot <legacy media folder>` with `COACHHUB_ACCESS_TOKEN` set to an Administrator's access token. Expect 91 foods and 156 exercises with zero `Invalid` rows. Run it a second time: every row must report `AlreadyImported`. Keep the receipt (`artifacts/migration/legacy-catalog-receipt.json`) with the release record.
 6. Run the browser smoke test (`scripts/smoke`, see its README) against staging with a throwaway administrator, two coaches and a client who accepted their invitations (`SMOKE_COACH_A_…`, `SMOKE_COACH_B_…` and `SMOKE_CLIENT_EMAIL`, `…_PASSWORD`), because staging sends real mail. It must report no stuck screens, no horizontal scrolling, no console errors, no API 5xx and no accessibility findings, in English and Arabic at phone and desktop widths. The only expected findings are Coach B's 404s on Coach A's client.
 7. **Manual staging pass** (the smoke test only opens screens):
-   - Administrator: create two coaches, give each a subdomain on the Coaches page, and confirm the dashboard shows counts and the menu has nothing about clients (D8). Each coach sets their brand, and the login page shows it on their host.
+   - Administrator: create a coach plan, invite two coaches with it (one on a trial), record a payment for the other, give each a subdomain on the Coaches page, and confirm the dashboard shows counts and the menu has nothing about clients (D8). Each coach sets their brand, and the login page shows it on their host.
    - Coach A: create a client and invite them, build and deliver a diet and a workout plan (save in place and as a new version, D4), schedule a check-in, assign a test, add training days and an event.
    - Client (on a phone): set the password from the invitation, log food and a workout, record weight and a photo, submit the check-in, record the test, chat with a file attached, and open the calendar.
    - Coach A: review the check-in, see the live chat message arrive without reloading, and open the client's weekly report and its PDF in English and Arabic.
    - Coach B: confirm `404` on Coach A's client in the browser and through the API.
    - Billing: issue an invoice, settle it partly and then fully, refund part, and confirm the coach dashboard shows net revenue per currency. Suspend and resume the subscription, and confirm the client's banner and refused actions while it's suspended.
-   - Subscription scheduling (P22): suspend with a resume date of tomorrow and confirm it runs again the next day. If the business wants automatic suspension for overdue invoices, the Administrator sets the days under Subscription access rules; confirm an overdue invoice suspends the subscription within an hour and paying it resumes it.
+   - Subscription scheduling (P22): suspend with a resume date of tomorrow and confirm it runs again the next day. If the business wants automatic suspension for overdue invoices, the Administrator sets the default days under Settings, or a coach their own; confirm an overdue invoice suspends the subscription within an hour and paying it resumes it.
    - Plans (P22): while the client has logged a meal today, the coach saves the diet as a new version; the client's day keeps the chosen option and the logged meal.
    - Arabic: repeat the client's phone pass and the coach's review in Arabic. Units read كجم، جم، سم، مل (metric only, owner decision 2026-11-02).
    - Exports: download the coach's CSVs and the Administrator's list of coaches and open them in a spreadsheet app, including Arabic text.
-   - Transfer the client to Coach B, and confirm the archived chat and that the records moved per D7.
+   - Default library: Coach A changes the calories of a default food and hides a default exercise; Coach B still sees the defaults, and Coach A can go back to them.
+   - Coach A sets one rule of their own for clients without a subscription; it applies to their client only.
+   - Hand the client over: Coach A offers them to Coach B, the client agrees, and Coach B accepts. Confirm the archived chat and that the records moved per D7.
 8. Confirm anonymous requests receive `401` on staff, client and media routes, login throttling returns `429` per client address (through the proxy), and responses carry `Cache-Control: no-store`.
 9. In the audit trail, confirm the staging changes name the actor, client and previous values, and contain no passwords or tokens.
 10. Dispatch test email/WhatsApp notifications and confirm bounded failures when a provider is intentionally disabled.
