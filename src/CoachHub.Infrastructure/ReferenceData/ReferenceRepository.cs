@@ -108,17 +108,21 @@ public sealed class ReferenceRepository<TEntity>(CoachHubDbContext dbContext)
     {
         // Every coach's records count, and an administrator doesn't see them, so these checks deliberately read across
         // tenants (standalone queries that answer yes or no).
-        if (entity is FoodCategory category && await dbContext.Set<FoodItem>().IgnoreQueryFilters()
-                .AnyAsync(food => food.FoodCategoryId == category.Id, cancellationToken))
+        if (entity is FoodCategory category &&
+            (await dbContext.Set<FoodItem>().IgnoreQueryFilters()
+                .AnyAsync(food => food.FoodCategoryId == category.Id, cancellationToken) ||
+             await dbContext.Set<FoodItemChange>().IgnoreQueryFilters()
+                .AnyAsync(change => change.FoodCategoryId == category.Id, cancellationToken)))
         {
             throw new ConflictException(
                 "Food category cannot be deleted while food items reference it. Deactivate it instead.");
         }
 
-        if (entity is ExerciseCategory exerciseCategory && await dbContext.Set<Exercise>().IgnoreQueryFilters()
-                .AnyAsync(exercise =>
-                    exercise.ExerciseCategoryId == exerciseCategory.Id,
-                    cancellationToken))
+        if (entity is ExerciseCategory exerciseCategory &&
+            (await dbContext.Set<Exercise>().IgnoreQueryFilters()
+                .AnyAsync(exercise => exercise.ExerciseCategoryId == exerciseCategory.Id, cancellationToken) ||
+             await dbContext.Set<ExerciseChange>().IgnoreQueryFilters()
+                .AnyAsync(change => change.ExerciseCategoryId == exerciseCategory.Id, cancellationToken)))
         {
             throw new ConflictException(
                 "Exercise category cannot be deleted while exercises reference it. Deactivate it instead.");
@@ -127,10 +131,15 @@ public sealed class ReferenceRepository<TEntity>(CoachHubDbContext dbContext)
             (await dbContext.Set<Exercise>().IgnoreQueryFilters()
                 .AnyAsync(exercise => exercise.PrimaryMuscleGroupId == muscle.Id, cancellationToken) ||
              await dbContext.Set<ExerciseSecondaryMuscle>()
+                .AnyAsync(link => link.MuscleGroupId == muscle.Id, cancellationToken) ||
+             await dbContext.Set<ExerciseChange>().IgnoreQueryFilters()
+                .AnyAsync(change => change.PrimaryMuscleGroupId == muscle.Id, cancellationToken) ||
+             await dbContext.Set<ExerciseChangeMuscle>()
                 .AnyAsync(link => link.MuscleGroupId == muscle.Id, cancellationToken)))
             throw new ConflictException("Muscle group is used by exercises. Deactivate it instead.");
         if (entity is Equipment equipment &&
-            await dbContext.Set<ExerciseEquipment>().AnyAsync(link => link.EquipmentId == equipment.Id, cancellationToken))
+            (await dbContext.Set<ExerciseEquipment>().AnyAsync(link => link.EquipmentId == equipment.Id, cancellationToken) ||
+             await dbContext.Set<ExerciseChangeEquipment>().AnyAsync(link => link.EquipmentId == equipment.Id, cancellationToken)))
             throw new ConflictException("Equipment is used by exercises. Deactivate it instead.");
         if (entity is Package package && await dbContext.Set<Subscription>()
                 .AnyAsync(subscription => subscription.PackageId == package.Id, cancellationToken))

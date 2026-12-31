@@ -55,8 +55,8 @@ public sealed class ExportRepository(CoachHubDbContext dbContext, ICurrentUser c
         var sessions = await dbContext.Set<WorkoutSession>().AsNoTracking().Where(x => x.ClientId == clientId).ToArrayAsync(cancellationToken);
         var ids = sessions.SelectMany(x => x.Exercises).Select(x => x.ExerciseId).Distinct().ToArray();
         // The catalog filter applies: a previous coach's custom exercise shows without its name after a transfer.
-        var names = await dbContext.Set<Exercise>().AsNoTracking().Where(x => ids.Contains(x.Id))
-            .ToDictionaryAsync(x => x.Id, x => x.NameEn, cancellationToken);
+        var exercises = await dbContext.Set<Exercise>().AsNoTracking().Where(x => ids.Contains(x.Id)).ToArrayAsync(cancellationToken);
+        var names = (await dbContext.AsSeenAsync(exercises, cancellationToken)).ToDictionary(x => x.Id, x => x.NameEn);
         return (sessions, names);
     }
 

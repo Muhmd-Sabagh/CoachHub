@@ -38,14 +38,30 @@ public sealed class CatalogVideoTests(CoachHubSqlApiFactory factory) : IClassFix
         var category = await ReadAsync<BilingualReferenceResponse>(await admin.PostAsJsonAsync("/api/v1/reference-data/exercise-categories",
             new BilingualReferenceInput("Videos " + tag, null, true)));
 
-        // A platform exercise: only an administrator uploads; the video is platform media every role can open.
+        // A platform exercise: the administrator's video is platform media every role can open.
         var platform = await ReadAsync<ExerciseResponse>(await admin.PostAsJsonAsync("/api/v1/training/exercises",
             new ExerciseInput("Platform squat " + tag, null, category.Id, null, null, PrimaryMuscleGroupId: TestWorkouts.Quadriceps)));
-        Assert.Equal(HttpStatusCode.Forbidden, (await PutVideoAsync(coach, $"/api/v1/training/exercises/{platform.Id}/video", Mp4, "video/mp4")).StatusCode);
         var withVideo = await ReadAsync<ExerciseResponse>(await PutVideoAsync(admin, $"/api/v1/training/exercises/{platform.Id}/video", Mp4, "video/mp4"));
         var platformVideo = withVideo.VideoMediaId!.Value;
         Assert.Equal(HttpStatusCode.OK, (await otherCoach.GetAsync($"/api/v1/media/{platformVideo}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync($"/api/v1/media/{platformVideo}")).StatusCode);
+
+        // A coach's own video of it (P28) plays for them and their client only; the default keeps the platform's.
+        var own = (await ReadAsync<ExerciseResponse>(await PutVideoAsync(coach, $"/api/v1/training/exercises/{platform.Id}/video", Mp4, "video/mp4"))).VideoMediaId!.Value;
+        Assert.NotEqual(platformVideo, own);
+        Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync($"/api/v1/media/{own}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await otherCoach.GetAsync($"/api/v1/media/{own}")).StatusCode);
+        Assert.Equal(platformVideo, (await otherCoach.GetFromJsonAsync<ExerciseResponse>($"/api/v1/training/exercises/{platform.Id}"))!.VideoMediaId);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.DeleteAsync($"/api/v1/training/exercises/{platform.Id}")).StatusCode);
+        var replaced = (await ReadAsync<ExerciseResponse>(await PutVideoAsync(coach, $"/api/v1/training/exercises/{platform.Id}/video", Mp4, "video/mp4"))).VideoMediaId!.Value;
+        Assert.Equal(HttpStatusCode.NotFound, (await coach.GetAsync($"/api/v1/media/{own}")).StatusCode);
+        // Removing it leaves no video for this coach; going back shows the platform's again. The platform's file stays.
+        Assert.Null((await ReadAsync<ExerciseResponse>(await coach.DeleteAsync($"/api/v1/training/exercises/{platform.Id}/video"))).VideoMediaId);
+        Assert.Equal(HttpStatusCode.NotFound, (await coach.GetAsync($"/api/v1/media/{replaced}")).StatusCode);
+        var last = (await ReadAsync<ExerciseResponse>(await PutVideoAsync(coach, $"/api/v1/training/exercises/{platform.Id}/video", Mp4, "video/mp4"))).VideoMediaId!.Value;
+        var original = await ReadAsync<ExerciseResponse>(await coach.DeleteAsync($"/api/v1/training/exercises/{platform.Id}/changes"));
+        Assert.Equal((platformVideo, false), (original.VideoMediaId!.Value, original.IsChanged));
+        Assert.Equal(HttpStatusCode.NotFound, (await coach.GetAsync($"/api/v1/media/{last}")).StatusCode);
 
         // Only MP4, WebM or MOV videos are accepted.
         Assert.Equal(HttpStatusCode.BadRequest, (await PutVideoAsync(admin, $"/api/v1/training/exercises/{platform.Id}/video", MeEndpointTests.Png, "image/png")).StatusCode);

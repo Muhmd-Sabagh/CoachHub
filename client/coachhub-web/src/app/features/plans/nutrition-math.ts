@@ -11,6 +11,8 @@ export interface FoodUnit {
   nameEn: string;
   nameAr?: string | null;
   baseQuantity: number;
+  /** A default food's own unit, which a coach may change but not remove (P28). */
+  isDefault?: boolean;
 }
 
 export interface NutritionFood {

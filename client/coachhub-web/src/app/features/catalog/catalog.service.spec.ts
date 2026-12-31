@@ -22,6 +22,11 @@ describe('CatalogService (§5, §17: food and exercise libraries)', () => {
     http.expectOne('/api/v1/training/exercises?pageNumber=2').flush({ items: [] });
   });
 
+  it('goes back to the default entry (P28)', () => {
+    service.reset('foods', 'f').subscribe();
+    expect(http.expectOne('/api/v1/nutrition/foods/f/changes').request.method).toBe('DELETE');
+  });
+
   it('uploads and removes an exercise video (P20)', () => {
     service.uploadVideo('e', new File(['x'], 'squat.mp4', { type: 'video/mp4' })).subscribe();
     const upload = http.expectOne('/api/v1/training/exercises/e/video');

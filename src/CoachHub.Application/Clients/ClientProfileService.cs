@@ -163,7 +163,7 @@ public sealed class ClientProfileService(
         {
             var list = new List<NamedReference>();
             foreach (var item in profile.Foods.Where(food => food.Kind == kind))
-                if (await foods.FindAsync(item.FoodItemId, cancellationToken) is { } food)
+                if (await foods.FindSeenAsync(item.FoodItemId, cancellationToken) is { } food)
                     list.Add(new(food.Id, food.NameEn, food.NameAr));
             return list;
         }

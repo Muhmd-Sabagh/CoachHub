@@ -2730,15 +2730,107 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("CoachHub.Domain.Nutrition.FoodUnit", b =>
+            modelBuilder.Entity("CoachHub.Domain.Nutrition.FoodItemChange", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BaseUnit")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal?>("CaloriesPer100")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("CarbohydratesPer100")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Changed")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("CoachId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("FatPer100")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("FiberPer100")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid?>("FoodCategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FoodItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool?>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("MediaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NameAr")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("PieceNameAr")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PieceNameEn")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal?>("ProteinPer100")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ServingSize")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("SodiumMgPer100")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("SugarPer100")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FoodCategoryId");
+
+                    b.HasIndex("FoodItemId");
+
+                    b.HasIndex("MediaId");
+
+                    b.HasIndex("CoachId", "FoodItemId")
+                        .IsUnique();
+
+                    b.ToTable("FoodItemChanges", (string)null);
+                });
+
+            modelBuilder.Entity("CoachHub.Domain.Nutrition.FoodUnit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("BaseQuantity")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<Guid?>("CoachId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("FoodItemId")
                         .HasColumnType("uniqueidentifier");
@@ -2755,7 +2847,16 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("ReplacesUnitId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ReplacesUnitId");
+
+                    b.HasIndex("CoachId", "ReplacesUnitId")
+                        .IsUnique()
+                        .HasFilter("[ReplacesUnitId] IS NOT NULL");
 
                     b.HasIndex("FoodItemId", "Order");
 
@@ -3920,10 +4021,139 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                     b.ToTable("Exercises", (string)null);
                 });
 
-            modelBuilder.Entity("CoachHub.Domain.Training.ExerciseEquipment", b =>
+            modelBuilder.Entity("CoachHub.Domain.Training.ExerciseChange", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Changed")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("CoachId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CoachingCuesAr")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("CoachingCuesEn")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("CommonMistakesAr")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("CommonMistakesEn")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Difficulty")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("ExerciseCategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InstructionsAr")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("InstructionsEn")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool?>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("MediaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NameAr")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<Guid?>("PrimaryMuscleGroupId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("VideoMediaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("YouTubeUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciseCategoryId");
+
+                    b.HasIndex("ExerciseId");
+
+                    b.HasIndex("MediaId");
+
+                    b.HasIndex("PrimaryMuscleGroupId");
+
+                    b.HasIndex("VideoMediaId");
+
+                    b.HasIndex("CoachId", "ExerciseId")
+                        .IsUnique();
+
+                    b.ToTable("ExerciseChanges", (string)null);
+                });
+
+            modelBuilder.Entity("CoachHub.Domain.Training.ExerciseChangeEquipment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ExerciseChangeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EquipmentId");
+
+                    b.HasIndex("ExerciseChangeId", "EquipmentId")
+                        .IsUnique();
+
+                    b.ToTable("ExerciseChangeEquipment", (string)null);
+                });
+
+            modelBuilder.Entity("CoachHub.Domain.Training.ExerciseChangeMuscle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ExerciseChangeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MuscleGroupId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MuscleGroupId");
+
+                    b.HasIndex("ExerciseChangeId", "MuscleGroupId")
+                        .IsUnique();
+
+                    b.ToTable("ExerciseChangeMuscles", (string)null);
+                });
+
+            modelBuilder.Entity("CoachHub.Domain.Training.ExerciseEquipment", b =>
+                {
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EquipmentId")
@@ -3945,7 +4175,6 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("CoachHub.Domain.Training.ExerciseSecondaryMuscle", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("ExerciseId")
@@ -5600,13 +5829,48 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("CoachHub.Domain.Nutrition.FoodItemChange", b =>
+                {
+                    b.HasOne("CoachHub.Domain.Coaches.Coach", null)
+                        .WithMany()
+                        .HasForeignKey("CoachId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoachHub.Domain.ReferenceData.FoodCategory", null)
+                        .WithMany()
+                        .HasForeignKey("FoodCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CoachHub.Domain.Nutrition.FoodItem", null)
+                        .WithMany()
+                        .HasForeignKey("FoodItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoachHub.Domain.Media.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("MediaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("CoachHub.Domain.Nutrition.FoodUnit", b =>
                 {
+                    b.HasOne("CoachHub.Domain.Coaches.Coach", null)
+                        .WithMany()
+                        .HasForeignKey("CoachId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CoachHub.Domain.Nutrition.FoodItem", null)
                         .WithMany("Units")
                         .HasForeignKey("FoodItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("CoachHub.Domain.Nutrition.FoodUnit", null)
+                        .WithMany()
+                        .HasForeignKey("ReplacesUnitId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("CoachHub.Domain.Nutrition.LegacyFoodImportRecord", b =>
@@ -5857,6 +6121,71 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("VideoMediaId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CoachHub.Domain.Training.ExerciseChange", b =>
+                {
+                    b.HasOne("CoachHub.Domain.Coaches.Coach", null)
+                        .WithMany()
+                        .HasForeignKey("CoachId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoachHub.Domain.ReferenceData.ExerciseCategory", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CoachHub.Domain.Training.Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoachHub.Domain.Media.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("MediaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CoachHub.Domain.ReferenceData.MuscleGroup", null)
+                        .WithMany()
+                        .HasForeignKey("PrimaryMuscleGroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CoachHub.Domain.Media.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("VideoMediaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CoachHub.Domain.Training.ExerciseChangeEquipment", b =>
+                {
+                    b.HasOne("CoachHub.Domain.ReferenceData.Equipment", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoachHub.Domain.Training.ExerciseChange", null)
+                        .WithMany("Equipment")
+                        .HasForeignKey("ExerciseChangeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoachHub.Domain.Training.ExerciseChangeMuscle", b =>
+                {
+                    b.HasOne("CoachHub.Domain.Training.ExerciseChange", null)
+                        .WithMany("SecondaryMuscles")
+                        .HasForeignKey("ExerciseChangeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CoachHub.Domain.ReferenceData.MuscleGroup", null)
+                        .WithMany()
+                        .HasForeignKey("MuscleGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CoachHub.Domain.Training.ExerciseEquipment", b =>
@@ -6161,6 +6490,13 @@ namespace CoachHub.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("CoachHub.Domain.Training.Exercise", b =>
+                {
+                    b.Navigation("Equipment");
+
+                    b.Navigation("SecondaryMuscles");
+                });
+
+            modelBuilder.Entity("CoachHub.Domain.Training.ExerciseChange", b =>
                 {
                     b.Navigation("Equipment");
 

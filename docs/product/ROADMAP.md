@@ -556,6 +556,8 @@ The owner postponed it on 2026-12-31. It needs a new decision before it starts.
 
 ### P28: Default foods and exercises, changed per coach (L), covering D8, §5, §17
 
+**Delivered 2026-12-31** (see `docs/product/phases/P28_SHARED_CATALOGUE.md`).
+
 - A coach changes or hides a default food or exercise for their own workspace. Only the changed fields are stored, one row per coach and entry.
 - Categories, muscle groups, equipment and the starter fitness tests stay with the Administrator.
 
@@ -618,4 +620,4 @@ These are recorded but not planned. Each needs an owner decision before it becom
 
 ## Next step
 
-P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23. P25 and P26 were delivered on 2026-12-31; P28 is next, and the release waits on P30.
+P0 started on branch `phase/p00-groundwork` after the 2026-10-12 approval. P18A was delivered on 2026-10-22 and P19 on 2026-10-23. P20 and P21 were delivered on 2026-11-02, and P22 on 2026-11-23. P23's repository work was done on 2026-11-23. P25, P26 and P28 were delivered on 2026-12-31; P29 is next, and the release waits on P30.

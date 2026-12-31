@@ -18,6 +18,7 @@ public sealed class SavedPlanQueryRepository(CoachHubDbContext dbContext) : ISav
         // Lists show each plan as its current version (D4); archived versions are history.
         // The projections below avoid "x == null ? a : b" over left-joined rows: SQL Server cannot
         // run the Concat once EF evaluates such a projection on the client. Missing rows yield NULL.
+        var coachId = dbContext.TenantCoachId;
         var currentDiets = dbContext.Set<DietPlanRevision>().Where(x => x.Status != PlanRevisionStatus.Archived);
         // Rows convert their unit to base units (P7). Foods stay tenant-filtered here: IgnoreQueryFilters would
         // lift the filters of the whole query, plans included. This query filters and sorts; the page's totals are
@@ -35,16 +36,30 @@ public sealed class SavedPlanQueryRepository(CoachHubDbContext dbContext) : ISav
             join food in dbContext.Set<FoodItem>() on row.FoodItemId equals food.Id
             join unitValue in dbContext.Set<FoodUnit>() on row.FoodUnitId equals (Guid?)unitValue.Id into units
             from unit in units.DefaultIfEmpty()
-            let amount = row.Quantity * ((decimal?)unit!.BaseQuantity ?? 1m)
-            group new { amount, food } by revision.PlanId into groupRows
+            // The coach's version of a default food and its units (P28).
+            join versionValue in dbContext.Set<FoodUnit>().Where(x => x.CoachId == coachId && x.ReplacesUnitId != null)
+                on row.FoodUnitId equals versionValue.ReplacesUnitId into unitVersions
+            from version in unitVersions.DefaultIfEmpty()
+            join changeValue in dbContext.Set<FoodItemChange>().Where(x => x.CoachId == coachId)
+                on food.Id equals changeValue.FoodItemId into changes
+            from change in changes.DefaultIfEmpty()
+            let amount = row.Quantity * ((decimal?)version!.BaseQuantity ?? (decimal?)unit!.BaseQuantity ?? 1m)
+            group new
+            {
+                amount,
+                Calories = change!.CaloriesPer100 ?? food.CaloriesPer100,
+                Protein = change!.ProteinPer100 ?? food.ProteinPer100,
+                Carbohydrates = change!.CarbohydratesPer100 ?? food.CarbohydratesPer100,
+                Fat = change!.FatPer100 ?? food.FatPer100
+            } by revision.PlanId into groupRows
             select new
             {
                 PlanId = groupRows.Key,
                 Weight = groupRows.Sum(x => x.amount),
-                Calories = groupRows.Sum(x => x.food.CaloriesPer100 * x.amount / 100m),
-                Protein = groupRows.Sum(x => x.food.ProteinPer100 * x.amount / 100m),
-                Carbohydrates = groupRows.Sum(x => x.food.CarbohydratesPer100 * x.amount / 100m),
-                Fat = groupRows.Sum(x => x.food.FatPer100 * x.amount / 100m)
+                Calories = groupRows.Sum(x => x.Calories * x.amount / 100m),
+                Protein = groupRows.Sum(x => x.Protein * x.amount / 100m),
+                Carbohydrates = groupRows.Sum(x => x.Carbohydrates * x.amount / 100m),
+                Fat = groupRows.Sum(x => x.Fat * x.amount / 100m)
             };
 
         var dietRows =
@@ -128,18 +143,15 @@ public sealed class SavedPlanQueryRepository(CoachHubDbContext dbContext) : ISav
             select new { revision.PlanId, row.FoodItemId, row.FoodUnitId, row.Quantity })
             .AsNoTracking().ToArrayAsync(cancellationToken);
         var foodIds = rows.Select(x => x.FoodItemId).Distinct().ToArray();
-        var unitIds = rows.Where(x => x.FoodUnitId.HasValue).Select(x => x.FoodUnitId!.Value).Distinct().ToArray();
         // Standalone and limited to what the visible plan rows name: lifting the filters here exposes nothing else.
-        var foods = await dbContext.Set<FoodItem>().IgnoreQueryFilters().AsNoTracking()
-            .Where(x => foodIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, cancellationToken);
-        var units = await dbContext.Set<FoodUnit>().IgnoreQueryFilters().AsNoTracking()
-            .Where(x => unitIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.BaseQuantity, cancellationToken);
+        var foods = (await dbContext.AsSeenAsync(await dbContext.Set<FoodItem>().IgnoreQueryFilters().AsNoTracking()
+            .Where(x => foodIds.Contains(x.Id)).ToArrayAsync(cancellationToken), cancellationToken)).ToDictionary(x => x.Id);
         return rows.Where(x => foods.ContainsKey(x.FoodItemId)).GroupBy(x => x.PlanId).ToDictionary(group => group.Key, group =>
         {
             var parts = group.Select(x =>
             {
-                var amount = x.Quantity * (x.FoodUnitId is { } unit && units.TryGetValue(unit, out var size) ? size : 1m);
-                return (Amount: amount, Food: foods[x.FoodItemId]);
+                var food = foods[x.FoodItemId];
+                return (Amount: x.Quantity * (food.FindUnit(x.FoodUnitId)?.BaseQuantity ?? 1m), Food: food);
             }).ToArray();
             return new PlanTotals(
                 parts.Sum(x => x.Amount),

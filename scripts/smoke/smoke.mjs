@@ -124,6 +124,17 @@ async function seed() {
     clientLogin = await accept(clientEmail);
   }
   mail.close();
+  // A default food and exercise that coach A changed or hid for their workspace (P28).
+  const foodCategory = await call(adminToken, 'POST', '/api/v1/reference-data/food-categories', { nameEn: `Smoke foods ${tag}`, nameAr: `أطعمة ${tag}`, isActive: true });
+  const food = { nameEn: `Smoke rice ${tag}`, nameAr: `أرز ${tag}`, foodCategoryId: foodCategory.id, baseUnit: 'Gram', servingSize: 100, caloriesPer100: 130,
+    proteinPer100: 3, carbohydratesPer100: 28, fatPer100: 0.3, isActive: true, units: [{ id: null, nameEn: 'cup', nameAr: 'كوب', baseQuantity: 80 }] };
+  const storedFood = await call(adminToken, 'POST', '/api/v1/nutrition/foods', food);
+  await call(coachToken, 'PUT', `/api/v1/nutrition/foods/${storedFood.id}`, { ...food, caloriesPer100: 140, units: [...storedFood.units, { id: null, nameEn: 'bowl', nameAr: 'طبق', baseQuantity: 250 }] });
+  const exerciseCategory = await call(adminToken, 'POST', '/api/v1/reference-data/exercise-categories', { nameEn: `Smoke moves ${tag}`, nameAr: `حركات ${tag}`, isActive: true });
+  const muscle = (await call(adminToken, 'GET', '/api/v1/reference-data/muscle-groups')).items[0];
+  const exercise = { nameEn: `Smoke press ${tag}`, nameAr: `ضغط ${tag}`, exerciseCategoryId: exerciseCategory.id, primaryMuscleGroupId: muscle.id, isActive: true };
+  const storedExercise = await call(adminToken, 'POST', '/api/v1/training/exercises', exercise);
+  await call(coachToken, 'PUT', `/api/v1/training/exercises/${storedExercise.id}`, { ...exercise, isActive: false });
   const clientToken = await login({ login: clientLogin.email, password: clientLogin.password });
   await call(clientToken, 'PUT', `/api/v1/me/progress/weight/${today}`, { weightKg: 81.2, notes: 'smoke' });
   await call(clientToken, 'PUT', `/api/v1/me/progress/steps/${today}`, { steps: 8400, notes: null });

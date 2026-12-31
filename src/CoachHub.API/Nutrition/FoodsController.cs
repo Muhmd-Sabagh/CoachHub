@@ -28,7 +28,7 @@ public sealed class FoodsController(
         foodService.GetAsync(id, cancellationToken);
 
     [HttpPost]
-    // Coaches write their own custom foods; platform foods stay administrator-only (FoodService).
+    // Coaches write their own custom foods, and their own version of a default food (P28, FoodService).
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<FoodResponse>> Create(
@@ -40,7 +40,7 @@ public sealed class FoodsController(
     }
 
     [HttpPut("{id:guid}")]
-    // Coaches write their own custom foods; platform foods stay administrator-only (FoodService).
+    // Coaches write their own custom foods, and their own version of a default food (P28, FoodService).
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -51,7 +51,7 @@ public sealed class FoodsController(
         foodService.UpdateAsync(id, input, cancellationToken);
 
     [HttpDelete("{id:guid}")]
-    // Coaches write their own custom foods; platform foods stay administrator-only (FoodService).
+    // Coaches write their own custom foods, and their own version of a default food (P28, FoodService).
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
@@ -59,6 +59,12 @@ public sealed class FoodsController(
         await foodService.DeleteAsync(id, cancellationToken);
         return NoContent();
     }
+
+    /// <summary>Goes back to the default food: removes what the coach changed for their workspace (P28).</summary>
+    [HttpDelete("{id:guid}/changes")]
+    [Authorize(Policy = AuthPolicies.CoachOnly)]
+    public Task<FoodResponse> Reset(Guid id, CancellationToken cancellationToken) =>
+        foodService.ResetAsync(id, cancellationToken);
 
     [HttpPost("legacy-import")]
     [Authorize(Policy = AuthPolicies.AdminOnly)]

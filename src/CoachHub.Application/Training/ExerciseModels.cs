@@ -46,11 +46,12 @@ public sealed record ExerciseResponse(
     string? CoachingCuesAr = null,
     string? CommonMistakesEn = null,
     string? CommonMistakesAr = null,
-    Guid? VideoMediaId = null);
+    Guid? VideoMediaId = null,
+    bool IsChanged = false);
 
 /// <summary>Which exercises a search covers: both catalogs (default), the platform's, or the coach's own.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ExerciseScope>))]
-public enum ExerciseScope { All, Platform, Custom }
+public enum ExerciseScope { All, Platform, Custom, Changed }
 
 public sealed record ExerciseQuery
 {

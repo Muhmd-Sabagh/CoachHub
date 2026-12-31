@@ -61,6 +61,8 @@ public sealed class FoodItem : Entity, ICatalogEntry
 
     public IReadOnlyCollection<FoodUnit> Units => _units;
     public bool IsPlatform => CoachId is null;
+    /// <summary>A default food as its coach changed it (P28); such a food is a copy that is never saved.</summary>
+    public bool IsChanged { get; private set; }
 
     /// <summary>The short label of the base unit: "g", "ml", or the piece name.</summary>
     public string BaseUnitLabel => BaseUnit switch
@@ -121,6 +123,83 @@ public sealed class FoodItem : Entity, ICatalogEntry
     }
 
     /// <summary>
+    /// This food as a coach sees it (P28): the default food with the coach's changes and units. The result is a copy
+    /// with the same id and must not be saved.
+    /// </summary>
+    public FoodItem AsSeenBy(Guid? coachId, FoodItemChange? change)
+    {
+        var seen = new FoodItem
+        {
+            Id = Id,
+            CoachId = CoachId,
+            IsChanged = change is not null,
+            NameEn = change?.NameEn ?? NameEn,
+            NameAr = change is null ? NameAr : change.Pick(FoodFields.NameAr, change.NameAr, NameAr),
+            FoodCategoryId = change?.FoodCategoryId ?? FoodCategoryId,
+            BaseUnit = change?.BaseUnit ?? BaseUnit,
+            PieceNameEn = change is null ? PieceNameEn : change.Pick(FoodFields.Nutrition, change.PieceNameEn, PieceNameEn),
+            PieceNameAr = change is null ? PieceNameAr : change.Pick(FoodFields.Nutrition, change.PieceNameAr, PieceNameAr),
+            ServingSize = change?.ServingSize ?? ServingSize,
+            CaloriesPer100 = change?.CaloriesPer100 ?? CaloriesPer100,
+            ProteinPer100 = change?.ProteinPer100 ?? ProteinPer100,
+            CarbohydratesPer100 = change?.CarbohydratesPer100 ?? CarbohydratesPer100,
+            FatPer100 = change?.FatPer100 ?? FatPer100,
+            FiberPer100 = change is null ? FiberPer100 : change.Pick(FoodFields.Nutrition, change.FiberPer100, FiberPer100),
+            SugarPer100 = change is null ? SugarPer100 : change.Pick(FoodFields.Nutrition, change.SugarPer100, SugarPer100),
+            SodiumMgPer100 = change is null ? SodiumMgPer100 : change.Pick(FoodFields.Nutrition, change.SodiumMgPer100, SodiumMgPer100),
+            MediaId = change is null ? MediaId : change.Pick(FoodFields.Media, change.MediaId, MediaId),
+            IsActive = change?.IsActive ?? IsActive
+        };
+        foreach (var unit in _units.Where(unit => unit.ReplacesUnitId is null).OrderBy(unit => unit.Order))
+            seen._units.Add(unit.Copy(_units.SingleOrDefault(own => own.ReplacesUnitId == unit.Id && own.CoachId == coachId)));
+        return seen;
+    }
+
+    /// <summary>
+    /// Records a coach's version of this default food (P28) and returns it, or null when nothing differs from the
+    /// default. The food itself stays as it is; only the coach's own unit rows are added, changed or removed.
+    /// </summary>
+    public FoodItemChange? ChangeFor(
+        Guid coachId, FoodItemChange? change, FoodValues values, IReadOnlyCollection<FoodUnitValues> units)
+    {
+        if (!IsPlatform) throw new InvalidOperationException("Only default foods have a coach's version.");
+        var wanted = AsSeenBy(coachId, change);
+        wanted.Update(values, units);
+        if (_units.Any(unit => unit.CoachId is null && wanted.FindUnit(unit.Id) is null))
+            throw new ArgumentException("A default unit can be changed but not removed.", "units");
+
+        _units.RemoveAll(unit => unit.CoachId == coachId && unit.ReplacesUnitId is null && wanted.FindUnit(unit.Id) is null);
+        foreach (var unit in wanted._units) ChangeUnit(coachId, unit);
+
+        change ??= FoodItemChange.Create(coachId, Id);
+        change.Record(this, wanted, ownUnits: _units.Any(unit => unit.CoachId == coachId));
+        return change.Changed == FoodFields.None ? null : change;
+    }
+
+    /// <summary>Removes the coach's units, for going back to the default food.</summary>
+    public void RemoveUnitsOf(Guid coachId) => _units.RemoveAll(unit => unit.CoachId == coachId);
+
+    private void ChangeUnit(Guid coachId, FoodUnit wanted)
+    {
+        var values = new FoodUnitValues(null, wanted.NameEn, wanted.NameAr, wanted.BaseQuantity);
+        var existing = _units.SingleOrDefault(unit => unit.Id == wanted.Id);
+        if (existing is { CoachId: null })
+        {
+            var own = _units.SingleOrDefault(unit => unit.ReplacesUnitId == existing.Id && unit.CoachId == coachId);
+            if (existing.HasValues(values))
+            {
+                if (own is not null) _units.Remove(own);
+            }
+            else if (own is null) _units.Add(FoodUnit.Create(Id, coachId, values, existing.Order, replacesUnitId: existing.Id));
+            else own.Update(values, existing.Order);
+            return;
+        }
+        // The coach's own units follow the default ones, in the order given.
+        if (existing is null) _units.Add(FoodUnit.Create(Id, coachId, values, MaximumUnits + wanted.Order, id: wanted.Id));
+        else existing.Update(values, MaximumUnits + wanted.Order);
+    }
+
+    /// <summary>
     /// The base-unit amount of <paramref name="quantity"/> in the given unit (the base unit when null).
     /// </summary>
     public decimal BaseAmount(decimal quantity, Guid? unitId)
@@ -146,7 +225,7 @@ public sealed class FoodItem : Entity, ICatalogEntry
         foreach (var values in units)
         {
             var existing = values.Id is { } id ? _units.Single(unit => unit.Id == id) : null;
-            if (existing is null) _units.Add(FoodUnit.Create(Id, values, order));
+            if (existing is null) _units.Add(FoodUnit.Create(Id, CoachId, values, order));
             else existing.Update(values, order);
             order++;
         }
@@ -177,24 +256,45 @@ public sealed class FoodItem : Entity, ICatalogEntry
 /// <summary>
 /// A named household or package unit of a food (§5, §8), worth <see cref="BaseQuantity"/> base units:
 /// "1 cup" of oats = 80 g, "1 scoop" of whey = 30 g, "1 pack" of toast = 10 slices.
+/// A default food can also carry units of a coach (P28): their own, or their version of a default unit.
 /// </summary>
-public sealed class FoodUnit : Entity
+public sealed class FoodUnit : Entity, ICatalogEntry
 {
     public const decimal MaximumBaseQuantity = 10000m;
 
     private FoodUnit() { }
     public Guid FoodItemId { get; private set; }
+    /// <summary>The coach who owns the unit; null for a default unit.</summary>
+    public Guid? CoachId { get; private set; }
+    /// <summary>The default unit whose name and size this row replaces for its coach; plans keep the default unit's id.</summary>
+    public Guid? ReplacesUnitId { get; private set; }
     public string NameEn { get; private set; } = string.Empty;
     public string? NameAr { get; private set; }
     public decimal BaseQuantity { get; private set; }
     public int Order { get; private set; }
 
-    internal static FoodUnit Create(Guid foodItemId, FoodUnitValues values, int order)
+    internal static FoodUnit Create(
+        Guid foodItemId, Guid? coachId, FoodUnitValues values, int order, Guid? replacesUnitId = null, Guid? id = null)
     {
-        var unit = new FoodUnit { FoodItemId = foodItemId };
+        var unit = new FoodUnit { Id = id ?? Guid.NewGuid(), FoodItemId = foodItemId, CoachId = coachId, ReplacesUnitId = replacesUnitId };
         unit.Update(values, order);
         return unit;
     }
+
+    /// <summary>A copy, with the name and size of the coach's version when there is one.</summary>
+    internal FoodUnit Copy(FoodUnit? version) => new()
+    {
+        Id = Id,
+        FoodItemId = FoodItemId,
+        CoachId = CoachId,
+        NameEn = (version ?? this).NameEn,
+        NameAr = (version ?? this).NameAr,
+        BaseQuantity = (version ?? this).BaseQuantity,
+        Order = Order
+    };
+
+    internal bool HasValues(FoodUnitValues values) =>
+        NameEn == values.NameEn && NameAr == values.NameAr && BaseQuantity == values.BaseQuantity;
 
     internal void Update(FoodUnitValues values, int order)
     {

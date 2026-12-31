@@ -57,6 +57,7 @@ public sealed class MediaRepository(CoachHubDbContext dbContext) : IMediaReposit
         }
         // Videos of exercises and tests (P20), also across tenants: standalone reads that return only a yes or no.
         if (await dbContext.Set<Exercise>().IgnoreQueryFilters().AnyAsync(exercise => exercise.VideoMediaId == media.Id, cancellationToken) ||
+            await dbContext.Set<ExerciseChange>().IgnoreQueryFilters().AnyAsync(change => change.VideoMediaId == media.Id, cancellationToken) ||
             await dbContext.Set<TestDefinition>().IgnoreQueryFilters().AnyAsync(test => test.VideoMediaId == media.Id, cancellationToken))
         {
             throw new ConflictException("Media used as an exercise or test video cannot be deleted here.");

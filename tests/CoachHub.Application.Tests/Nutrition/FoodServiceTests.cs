@@ -66,12 +66,14 @@ public sealed class FoodServiceTests
     }
 
     [Fact]
-    public async Task Coaches_cannot_change_or_delete_platform_foods()
+    public async Task Coaches_leave_the_platform_food_as_it_is_and_cannot_delete_it()
     {
         var platform = FoodItem.Create(null, new FoodValues("Chicken", null, Guid.NewGuid(), FoodBaseUnit.Gram, 100, 165, 31, 0, 3.6m));
         var (coach, _) = Create(FakeCurrentUser.ForCoach(Guid.NewGuid()), existing: platform);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => coach.UpdateAsync(platform.Id, Chicken(), CancellationToken.None));
+        // A coach's change is stored apart from the default food (P28).
+        await coach.UpdateAsync(platform.Id, Chicken(protein: 35), CancellationToken.None);
+        Assert.Equal(31m, platform.ProteinPer100);
         await Assert.ThrowsAsync<ForbiddenException>(() => coach.DeleteAsync(platform.Id, CancellationToken.None));
 
         var (admin, _) = Create(FakeCurrentUser.Administrator(), existing: platform);
@@ -95,6 +97,10 @@ public sealed class FoodServiceTests
             Task.FromResult(new PagedResult<FoodItem>([], query.PageNumber, query.PageSize, 0));
         public Task<FoodItem?> FindAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(existing?.Id == id ? existing : null);
+        public Task<FoodItem?> FindSeenAsync(Guid id, CancellationToken cancellationToken) => FindAsync(id, cancellationToken);
+        public Task<FoodItemChange?> FindChangeAsync(Guid foodItemId, CancellationToken cancellationToken) => Task.FromResult<FoodItemChange?>(null);
+        public Task<bool> IsChangedByACoachAsync(Guid foodItemId, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SaveChangeAsync(FoodItemChange? existing, FoodItemChange? wanted, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task AddAsync(FoodItem food, CancellationToken cancellationToken) { Added = food; return Task.CompletedTask; }
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
         public Task DeleteAsync(FoodItem food, CancellationToken cancellationToken) => Task.CompletedTask;

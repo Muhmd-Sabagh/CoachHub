@@ -45,12 +45,15 @@ public sealed class NutritionEngineTests(CoachHubSqlApiFactory factory) : IClass
         Assert.Equal(HttpStatusCode.NotFound, (await coachB.GetAsync($"/api/v1/nutrition/foods/{custom.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await coachB.PutAsJsonAsync($"/api/v1/nutrition/foods/{custom.Id}", Food("x", category))).StatusCode);
 
-        // Coaches edit their own foods only; platform foods stay with administrators.
+        // Coaches edit their own foods; a default food can't be deleted by a coach (changing it: CoachCatalogTests).
         var unitId = custom.Units.Single().Id;
         var edited = await ReadAsync<FoodResponse>(await coachA.PutAsJsonAsync($"/api/v1/nutrition/foods/{custom.Id}",
             Food("House granola " + tag, category) with { Units = [new(unitId, "bowl", "وعاء", 70)] }));
         Assert.Equal((unitId, 70m), (edited.Units.Single().Id, edited.Units.Single().BaseQuantity));
-        Assert.Equal(HttpStatusCode.Forbidden, (await coachA.PutAsJsonAsync($"/api/v1/nutrition/foods/{platform.Id}", Food("Mine now", category))).StatusCode);
+        // A unit added to a stored food is a new row (P28 found that this answered 409).
+        edited = await ReadAsync<FoodResponse>(await coachA.PutAsJsonAsync($"/api/v1/nutrition/foods/{custom.Id}",
+            Food("House granola " + tag, category) with { Units = [new(unitId, "bowl", "وعاء", 70), new(null, "spoon", null, 15)] }));
+        Assert.Equal(["bowl", "spoon"], edited.Units.Select(x => x.NameEn));
         Assert.Equal(HttpStatusCode.Forbidden, (await coachA.DeleteAsync($"/api/v1/nutrition/foods/{platform.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await coachA.PostAsJsonAsync("/api/v1/nutrition/foods",
             Food("No piece name", category) with { BaseUnit = FoodBaseUnit.Piece })).StatusCode);
