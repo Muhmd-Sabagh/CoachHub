@@ -9,6 +9,8 @@ export interface CatalogItem {
   /** Foods (§5): null for platform foods, the owning coach for custom foods. */
   coachId?: string | null;
   isCustom?: boolean;
+  /** A default entry the coach changed for their own workspace (P28). */
+  isChanged?: boolean;
   baseUnit?: FoodBaseUnit;
   baseUnitLabel?: string;
   pieceNameEn?: string | null;

@@ -50,7 +50,7 @@ export const enumValues = {
     'AuditEntry', 'BodyFatEntry', 'BodyMeasurement', 'Brand', 'CalendarEvent', 'ChatAttachment', 'ChatMessage', 'CheckIn', 'CheckInReply',
     'CheckInSchedule', 'CheckInSubmission', 'Client', 'ClientEquipment', 'ClientFile', 'ClientFoodPreference', 'ClientProfile', 'Coach',
     'CoachSettings', 'Conversation', 'DataExport', 'DeliveredPlan', 'DietPlan', 'DietPlanNote', 'DietPlanRevision', 'DietPlanVariant',
-    'DietReplacementGroup', 'DietReplacementOption', 'Exercise', 'FoodItem', 'FoodLogEntry', 'FormDefinition', 'FormSubmission', 'Invoice',
+    'DietReplacementGroup', 'DietReplacementOption', 'Exercise', 'ExerciseChange', 'ExerciseChangeEquipment', 'ExerciseChangeMuscle', 'FoodItem', 'FoodItemChange', 'FoodLogEntry', 'FormDefinition', 'FormSubmission', 'Invoice',
     'LifestyleTargets', 'LoggedExercise', 'LoggedSet', 'Meal', 'MealFoodItem', 'MealOption', 'MediaAsset', 'Notification', 'NutritionDay',
     'Payment', 'PersonalRecord', 'PlatformSettings', 'PrescribedSet', 'ProgressPhoto', 'Refund', 'SleepEntry', 'StepsEntry', 'Subscription',
     'SubscriptionRenewal', 'TestAssignment', 'TestDefinition', 'TestResult', 'TrainingDays', 'User', 'WaterEntry', 'WeightEntry', 'WorkoutDay',

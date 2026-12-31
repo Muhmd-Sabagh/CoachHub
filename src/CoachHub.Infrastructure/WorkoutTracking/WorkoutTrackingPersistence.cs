@@ -181,11 +181,14 @@ public sealed class WorkoutTrackingRepository(CoachHubDbContext dbContext) : IWo
     // Deliberately cross-tenant: only called for exercises a visible workout or record already references (see the port).
     public async Task<IReadOnlyDictionary<Guid, Exercise>> FindReferencedExercisesAsync(
         IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
-        await dbContext.Set<Exercise>().IgnoreQueryFilters().AsNoTracking().Where(x => ids.Contains(x.Id))
-            .ToDictionaryAsync(x => x.Id, cancellationToken);
+        (await dbContext.AsSeenAsync(await dbContext.Set<Exercise>().IgnoreQueryFilters().AsNoTracking().Where(x => ids.Contains(x.Id))
+            .ToArrayAsync(cancellationToken), cancellationToken)).ToDictionary(x => x.Id);
 
-    public Task<Exercise?> FindVisibleExerciseAsync(Guid id, CancellationToken cancellationToken) =>
-        dbContext.Set<Exercise>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+    public async Task<Exercise?> FindVisibleExerciseAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var exercise = await dbContext.Set<Exercise>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        return exercise is null ? null : (await dbContext.AsSeenAsync([exercise], cancellationToken))[0];
+    }
 
     public async Task<IReadOnlyDictionary<Guid, MuscleName>> ListMuscleNamesAsync(CancellationToken cancellationToken) =>
         await dbContext.Set<MuscleGroup>().AsNoTracking()

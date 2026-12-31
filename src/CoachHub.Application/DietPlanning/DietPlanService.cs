@@ -44,7 +44,7 @@ public sealed class DietPlanService(
             revision.SetTargets(input.Targets ?? DietTargets.None);
         });
         var aggregate = Build(plan!, revision!, input);
-        await ValidateReferencesAsync(aggregate, new HashSet<Guid>(), cancellationToken);
+        await ValidateReferencesAsync(aggregate, null, cancellationToken);
         await repository.AddAsync(aggregate, cancellationToken);
         return await MapAsync(aggregate, cancellationToken);
     }
@@ -64,7 +64,7 @@ public sealed class DietPlanService(
         });
         // Rows saved in place keep their lineage (P22).
         var aggregate = Build(existing.Plan, existing.Revision, input, Lineages(existing));
-        await ValidateReferencesAsync(aggregate, FoodIds(existing), cancellationToken);
+        await ValidateReferencesAsync(aggregate, existing, cancellationToken);
         await repository.ReplaceContentAsync(aggregate, cancellationToken);
         return await MapAsync(aggregate, cancellationToken);
     }
@@ -94,7 +94,7 @@ public sealed class DietPlanService(
         var lineages = Lineages(existing);
         var aggregate = Build(existing.Plan, next!, fresh, origins
             .Where(x => lineages.ContainsKey(x.Value)).ToDictionary(x => x.Key, x => lineages[x.Value]));
-        await ValidateReferencesAsync(aggregate, FoodIds(existing), cancellationToken);
+        await ValidateReferencesAsync(aggregate, existing, cancellationToken);
         existing.Revision.Archive(now);
         await repository.AddRevisionAsync(aggregate, cancellationToken);
         return await MapAsync(aggregate, cancellationToken);
@@ -335,12 +335,13 @@ public sealed class DietPlanService(
     /// <summary>
     /// Every food must be one the caller can see (platform or the coach's own), except foods the version
     /// already used: a transferred client's plan may keep the previous coach's custom foods (D7).
-    /// Units must belong to their food.
+    /// Units must belong to their food; a unit the previous coach added to a default food stays usable the same way (P28).
     /// </summary>
     private async Task ValidateReferencesAsync(
-        DietPlanAggregate aggregate, IReadOnlySet<Guid> alreadyUsed, CancellationToken cancellationToken)
+        DietPlanAggregate aggregate, DietPlanAggregate? previous, CancellationToken cancellationToken)
     {
         var ids = FoodIds(aggregate).ToArray();
+        var alreadyUsed = previous is null ? [] : FoodIds(previous);
         var visible = await repository.FindFoodsAsync(ids, cancellationToken);
         var kept = ids.Where(id => !visible.ContainsKey(id) && alreadyUsed.Contains(id)).ToArray();
         var foods = kept.Length == 0
@@ -348,11 +349,15 @@ public sealed class DietPlanService(
             : visible.Concat(await repository.FindReferencedFoodsAsync(kept, cancellationToken))
                 .ToDictionary(pair => pair.Key, pair => pair.Value);
         if (ids.Any(id => !foods.ContainsKey(id))) throw Validation("foodItemIds", "One or more food items do not exist.");
-        if (aggregate.FoodItems.Any(row => row.FoodUnitId is { } unit && foods[row.FoodItemId].FindUnit(unit) is null) ||
-            aggregate.ReplacementOptions.Any(option => option.FoodUnitId is { } unit &&
-                foods[option.ReplacementFoodItemId!.Value].FindUnit(unit) is null))
+        var keptUnits = previous is null ? [] : FoodUnits(previous).ToHashSet();
+        if (FoodUnits(aggregate).Any(use => foods[use.FoodId].FindUnit(use.UnitId) is null && !keptUnits.Contains(use)))
             throw Validation("foodUnitId", "A unit does not belong to its food.");
     }
+
+    private static IEnumerable<(Guid FoodId, Guid UnitId)> FoodUnits(DietPlanAggregate aggregate) =>
+        aggregate.FoodItems.Where(x => x.FoodUnitId.HasValue).Select(x => (x.FoodItemId, x.FoodUnitId!.Value))
+            .Concat(aggregate.ReplacementOptions.Where(x => x.FoodUnitId.HasValue)
+                .Select(x => (x.ReplacementFoodItemId!.Value, x.FoodUnitId!.Value)));
 
     private static HashSet<Guid> FoodIds(DietPlanAggregate aggregate) =>
         aggregate.FoodItems.Select(x => x.FoodItemId)

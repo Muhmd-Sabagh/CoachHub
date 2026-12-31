@@ -53,9 +53,15 @@ public sealed class WorkoutBuilderTests(CoachHubSqlApiFactory factory) : IClassF
         Assert.Equal(platform.Id, Assert.Single((await ListAsync(coachB, $"searchTerm={tag}")).Items).Id);
         Assert.Equal(HttpStatusCode.NotFound, (await coachB.GetAsync($"/api/v1/training/exercises/{custom.Id}")).StatusCode);
 
-        // Coaches write only their own exercises; a primary muscle is required.
-        Assert.Equal(HttpStatusCode.Forbidden, (await coachA.PutAsJsonAsync($"/api/v1/training/exercises/{platform.Id}",
-            Exercise("Mine now", category))).StatusCode);
+        // Muscles and equipment added to a stored exercise are saved.
+        var extended = await ReadAsync<ExerciseResponse>(await coachA.PutAsJsonAsync($"/api/v1/training/exercises/{custom.Id}",
+            Exercise("House press " + tag, category) with { PrimaryMuscleGroupId = TestWorkouts.Triceps, SecondaryMuscleGroupIds = [TestWorkouts.Chest], EquipmentIds = [bench] }));
+        Assert.Equal([TestWorkouts.Chest], extended.SecondaryMuscleGroupIds!);
+        Assert.Equal([bench], extended.EquipmentIds!);
+
+        // Coaches delete and change only their own exercises (their version of a default one: CoachCatalogTests);
+        // a primary muscle is required.
+        Assert.Equal(HttpStatusCode.Forbidden, (await coachA.DeleteAsync($"/api/v1/training/exercises/{platform.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await coachB.PutAsJsonAsync($"/api/v1/training/exercises/{custom.Id}",
             Exercise("Mine now", category))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await coachA.PostAsJsonAsync("/api/v1/training/exercises",

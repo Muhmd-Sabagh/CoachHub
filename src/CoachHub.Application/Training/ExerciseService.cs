@@ -11,7 +11,9 @@ namespace CoachHub.Application.Training;
 
 /// <summary>
 /// The exercise library (§17): platform exercises managed by administrators, plus each coach's custom
-/// exercises. Searches cover both; the query filter hides other coaches' custom exercises.
+/// exercises. Searches cover both; the query filter hides other coaches' custom exercises. A coach also changes or
+/// hides a default exercise for their own workspace (P28); every read answers the coach's version to the coach and
+/// their clients.
 /// </summary>
 public sealed class ExerciseService(
     IExerciseRepository repository,
@@ -36,7 +38,7 @@ public sealed class ExerciseService(
     }
 
     public async Task<ExerciseResponse> GetAsync(Guid id, CancellationToken cancellationToken) =>
-        Map(await FindRequiredAsync(id, cancellationToken));
+        Map(await repository.FindSeenAsync(id, cancellationToken) ?? throw new NotFoundException("Exercise", id));
 
     public async Task<ExerciseResponse> CreateAsync(ExerciseInput input, CancellationToken cancellationToken)
     {
@@ -53,8 +55,15 @@ public sealed class ExerciseService(
         ExerciseInput input,
         CancellationToken cancellationToken)
     {
+        var exercise = await FindRequiredAsync(id, cancellationToken);
+        if (IsDefaultForCoach(exercise))
+        {
+            // An imported default can lack a primary muscle; a coach may still hide it.
+            Validate(input, requirePrimaryMuscle: exercise.PrimaryMuscleGroupId is not null);
+            await ValidateReferencesAsync(input, ownership.ForNewRecord(), cancellationToken);
+            return await ChangeDefaultAsync(exercise, wanted => wanted.Update(Values(input)), cancellationToken);
+        }
         Validate(input, requirePrimaryMuscle: true);
-        var exercise = await FindWritableAsync(id, cancellationToken);
         await ValidateReferencesAsync(input, exercise.CoachId, cancellationToken);
         DomainValidation.Run(() => exercise.Update(Values(input)), "exercise");
         await repository.SaveChangesAsync(cancellationToken);
@@ -71,7 +80,13 @@ public sealed class ExerciseService(
     /// <summary>Uploads the exercise's video (§17, P20), replacing the previous one.</summary>
     public async Task<ExerciseResponse> SetVideoAsync(Guid id, MediaUpload upload, CancellationToken cancellationToken)
     {
-        var exercise = await FindWritableAsync(id, cancellationToken);
+        var exercise = await FindRequiredAsync(id, cancellationToken);
+        if (IsDefaultForCoach(exercise))
+        {
+            // The coach's video of a default exercise sits in their own library (P28).
+            var own = await videos.UploadAsync(ownership.ForNewRecord(), upload, cancellationToken);
+            return await ChangeDefaultAsync(exercise, wanted => wanted.ChangeVideo(own.Id), cancellationToken);
+        }
         var stored = await videos.UploadAsync(exercise.CoachId, upload, cancellationToken);
         var previous = exercise.VideoMediaId;
         exercise.ChangeVideo(stored.Id);
@@ -82,12 +97,42 @@ public sealed class ExerciseService(
 
     public async Task<ExerciseResponse> RemoveVideoAsync(Guid id, CancellationToken cancellationToken)
     {
-        var exercise = await FindWritableAsync(id, cancellationToken);
+        var exercise = await FindRequiredAsync(id, cancellationToken);
+        if (IsDefaultForCoach(exercise))
+            return await ChangeDefaultAsync(exercise, wanted => wanted.ChangeVideo(null), cancellationToken);
         var previous = exercise.VideoMediaId;
         exercise.ChangeVideo(null);
         await repository.SaveChangesAsync(cancellationToken);
         await videos.DeleteAsync(previous, cancellationToken);
         return Map(exercise);
+    }
+
+    /// <summary>Goes back to the default exercise: the coach's changes and video are removed (P28).</summary>
+    public async Task<ExerciseResponse> ResetAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await FindRequiredAsync(id, cancellationToken);
+        if (await repository.FindChangeAsync(id, cancellationToken) is { } change)
+        {
+            await repository.SaveChangeAsync(change, null, cancellationToken);
+            await videos.DeleteAsync(change.VideoMediaId, cancellationToken);
+        }
+        return await GetAsync(id, cancellationToken);
+    }
+
+    private bool IsDefaultForCoach(Exercise exercise) => exercise.IsPlatform && !currentUser.IsAdministrator;
+
+    /// <summary>Stores what the coach's version of a default exercise changes; the default stays as it is.</summary>
+    private async Task<ExerciseResponse> ChangeDefaultAsync(
+        Exercise exercise, Action<Exercise> edit, CancellationToken cancellationToken)
+    {
+        var existing = await repository.FindChangeAsync(exercise.Id, cancellationToken);
+        var previousVideo = existing?.VideoMediaId;
+        ExerciseChange? wanted = null;
+        DomainValidation.Run(() => { wanted = exercise.ChangeFor(ownership.ForNewRecord(), existing, edit); }, "exercise");
+        await repository.SaveChangeAsync(existing, wanted, cancellationToken);
+        // Only the coach's own replaced video goes; the default exercise keeps its own.
+        if (previousVideo != wanted?.VideoMediaId) await videos.DeleteAsync(previousVideo, cancellationToken);
+        return await GetAsync(exercise.Id, cancellationToken);
     }
 
     internal static void Validate(ExerciseInput input, bool requirePrimaryMuscle = false)
@@ -135,7 +180,8 @@ public sealed class ExerciseService(
         exercise.CoachingCuesAr,
         exercise.CommonMistakesEn,
         exercise.CommonMistakesAr,
-        exercise.VideoMediaId);
+        exercise.VideoMediaId,
+        exercise.IsChanged);
 
     private async Task ValidateReferencesAsync(ExerciseInput input, Guid? owner, CancellationToken cancellationToken)
     {
@@ -166,7 +212,7 @@ public sealed class ExerciseService(
     {
         var exercise = await FindRequiredAsync(id, cancellationToken);
         if (!currentUser.IsAdministrator && exercise.CoachId != currentUser.CoachId)
-            throw new ForbiddenException("Platform exercises are managed by administrators. Create a custom exercise instead.");
+            throw new ForbiddenException("Default exercises can be changed or hidden, not deleted.");
         return exercise;
     }
 

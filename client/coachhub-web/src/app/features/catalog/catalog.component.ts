@@ -38,8 +38,10 @@ export class CatalogComponent implements OnInit {
   readonly saving = signal(false);
   readonly editorOpen = signal(false);
   readonly editingId = signal<string | null>(null);
+  /** A coach edits a default entry: the changes are theirs alone (P28). */
+  readonly editingDefault = signal(false);
   readonly error = signal('');
-  readonly editor = signal(this.emptyEditor());
+  readonly editor = signal<Editor>(emptyEditor());
   /** The edited exercise's uploaded video (P20); changed at once, apart from Save. */
   readonly videoMediaId = signal<string | null>(null);
   readonly uploading = signal(false);
@@ -105,44 +107,17 @@ export class CatalogComponent implements OnInit {
   create(): void {
     this.error.set('');
     this.editingId.set(null);
+    this.editingDefault.set(false);
     this.videoMediaId.set(null);
-    this.editor.set(this.emptyEditor());
+    this.editor.set(emptyEditor());
     this.editorOpen.set(true);
   }
   edit(item: CatalogItem): void {
     this.error.set('');
     this.editingId.set(item.id);
     this.videoMediaId.set(item.videoMediaId ?? null);
-    this.editor.set({
-      nameEn: item.nameEn,
-      nameAr: item.nameAr ?? '',
-      categoryId: item.foodCategoryId ?? item.exerciseCategoryId ?? '',
-      baseUnit: item.baseUnit ?? 'Gram',
-      pieceNameEn: item.pieceNameEn ?? '',
-      pieceNameAr: item.pieceNameAr ?? '',
-      servingSize: item.servingSize ?? 100,
-      calories: item.caloriesPer100 ?? 0,
-      protein: item.proteinPer100 ?? 0,
-      carbs: item.carbohydratesPer100 ?? 0,
-      fat: item.fatPer100 ?? 0,
-      fiber: item.fiberPer100 ?? null,
-      sugar: item.sugarPer100 ?? null,
-      sodium: item.sodiumMgPer100 ?? null,
-      units: (item.units ?? []).map((u) => ({ ...u })),
-      youTubeUrl: item.youTubeUrl ?? '',
-      mediaId: item.mediaId ?? '',
-      isActive: item.isActive,
-      difficulty: item.difficulty ?? '',
-      primaryMuscleGroupId: item.primaryMuscleGroupId ?? '',
-      secondaryMuscleGroupIds: new Set(item.secondaryMuscleGroupIds ?? []),
-      equipmentIds: new Set(item.equipmentIds ?? []),
-      instructionsEn: item.instructionsEn ?? '',
-      instructionsAr: item.instructionsAr ?? '',
-      coachingCuesEn: item.coachingCuesEn ?? '',
-      coachingCuesAr: item.coachingCuesAr ?? '',
-      commonMistakesEn: item.commonMistakesEn ?? '',
-      commonMistakesAr: item.commonMistakesAr ?? '',
-    });
+    this.editingDefault.set(!this.isAdmin && !item.isCustom);
+    this.editor.set(this.editorOf(item));
     this.editorOpen.set(true);
   }
   close(): void {
@@ -156,52 +131,7 @@ export class CatalogComponent implements OnInit {
       return;
     }
     const editingId = this.editingId();
-    const common = {
-      nameEn: this.editor().nameEn,
-      nameAr: this.editor().nameAr || null,
-      mediaId: this.editor().mediaId || null,
-      isActive: this.editor().isActive,
-    };
-    const input =
-      this.kind === 'foods'
-        ? {
-            ...common,
-            foodCategoryId: this.editor().categoryId,
-            baseUnit: this.editor().baseUnit,
-            pieceNameEn: this.editor().baseUnit === 'Piece' ? this.editor().pieceNameEn || null : null,
-            pieceNameAr: this.editor().baseUnit === 'Piece' ? this.editor().pieceNameAr || null : null,
-            servingSize: this.editor().servingSize,
-            caloriesPer100: this.editor().calories,
-            proteinPer100: this.editor().protein,
-            carbohydratesPer100: this.editor().carbs,
-            fatPer100: this.editor().fat,
-            fiberPer100: nullable(this.editor().fiber),
-            sugarPer100: nullable(this.editor().sugar),
-            sodiumMgPer100: nullable(this.editor().sodium),
-            units: this.editor().units.map((u: any) => ({
-              id: u.id ?? null,
-              nameEn: u.nameEn,
-              nameAr: u.nameAr || null,
-              baseQuantity: u.baseQuantity,
-            })),
-          }
-        : {
-            ...common,
-            exerciseCategoryId: this.editor().categoryId,
-            youTubeUrl: this.editor().youTubeUrl || null,
-            difficulty: this.editor().difficulty || null,
-            primaryMuscleGroupId: this.editor().primaryMuscleGroupId || null,
-            secondaryMuscleGroupIds: [...this.editor().secondaryMuscleGroupIds].filter(
-              (x) => x !== this.editor().primaryMuscleGroupId,
-            ),
-            equipmentIds: [...this.editor().equipmentIds],
-            instructionsEn: this.editor().instructionsEn || null,
-            instructionsAr: this.editor().instructionsAr || null,
-            coachingCuesEn: this.editor().coachingCuesEn || null,
-            coachingCuesAr: this.editor().coachingCuesAr || null,
-            commonMistakesEn: this.editor().commonMistakesEn || null,
-            commonMistakesAr: this.editor().commonMistakesAr || null,
-          };
+    const input = this.inputOf(this.editor());
     this.saving.set(true);
     const req = editingId
       ? this.data.update(this.kind, editingId, input)
@@ -220,9 +150,23 @@ export class CatalogComponent implements OnInit {
         .delete(this.kind, item.id)
         .subscribe({ next: () => this.load(), error: (e) => (this.error.set(apiErrorMessage(e))) });
   }
-  /** Administrators edit the platform's foods and exercises; a coach edits only their own. */
-  canEdit(item: CatalogItem): boolean {
+  /** Administrators delete default entries and a coach their own; a coach hides a default entry instead (P28). */
+  canDelete(item: CatalogItem): boolean {
     return this.isAdmin || !!item.isCustom;
+  }
+  /** Hides a default entry from the coach's workspace, or shows it again. */
+  setHidden(item: CatalogItem, hidden: boolean): void {
+    this.error.set('');
+    this.data
+      .update(this.kind, item.id, this.inputOf({ ...this.editorOf(item), isActive: !hidden }))
+      .subscribe({ next: () => this.load(), error: (e) => this.error.set(apiErrorMessage(e)) });
+  }
+  goBackToDefault(item: CatalogItem): void {
+    if (!confirm(this.i18n.translate('catalog.confirmReset', { name: this.i18n.name(item) }))) return;
+    this.error.set('');
+    this.data
+      .reset(this.kind, item.id)
+      .subscribe({ next: () => this.load(), error: (e) => this.error.set(apiErrorMessage(e)) });
   }
   toggle(set: Set<string>, id: string): void {
     if (set.has(id)) set.delete(id);
@@ -302,38 +246,120 @@ export class CatalogComponent implements OnInit {
     const category = this.categories().find((x) => x.id === id);
     return category ? this.localName(category) : '—';
   }
-  private emptyEditor() {
+  private editorOf(item: CatalogItem): Editor {
     return {
-      nameEn: '',
-      nameAr: '',
-      categoryId: '',
-      baseUnit: 'Gram' as 'Gram' | 'Milliliter' | 'Piece',
-      pieceNameEn: '',
-      pieceNameAr: '',
-      servingSize: 100,
-      calories: 0,
-      protein: 0,
-      carbs: 0,
-      fat: 0,
-      fiber: null as number | null,
-      sugar: null as number | null,
-      sodium: null as number | null,
-      units: [] as any[],
-      youTubeUrl: '',
-      mediaId: '',
-      isActive: true,
-      difficulty: '' as string,
-      primaryMuscleGroupId: '',
-      secondaryMuscleGroupIds: new Set<string>(),
-      equipmentIds: new Set<string>(),
-      instructionsEn: '',
-      instructionsAr: '',
-      coachingCuesEn: '',
-      coachingCuesAr: '',
-      commonMistakesEn: '',
-      commonMistakesAr: '',
+      nameEn: item.nameEn,
+      nameAr: item.nameAr ?? '',
+      categoryId: item.foodCategoryId ?? item.exerciseCategoryId ?? '',
+      baseUnit: item.baseUnit ?? 'Gram',
+      pieceNameEn: item.pieceNameEn ?? '',
+      pieceNameAr: item.pieceNameAr ?? '',
+      servingSize: item.servingSize ?? 100,
+      calories: item.caloriesPer100 ?? 0,
+      protein: item.proteinPer100 ?? 0,
+      carbs: item.carbohydratesPer100 ?? 0,
+      fat: item.fatPer100 ?? 0,
+      fiber: item.fiberPer100 ?? null,
+      sugar: item.sugarPer100 ?? null,
+      sodium: item.sodiumMgPer100 ?? null,
+      units: (item.units ?? []).map((u) => ({ ...u })),
+      youTubeUrl: item.youTubeUrl ?? '',
+      mediaId: item.mediaId ?? '',
+      isActive: item.isActive,
+      difficulty: item.difficulty ?? '',
+      primaryMuscleGroupId: item.primaryMuscleGroupId ?? '',
+      secondaryMuscleGroupIds: new Set(item.secondaryMuscleGroupIds ?? []),
+      equipmentIds: new Set(item.equipmentIds ?? []),
+      instructionsEn: item.instructionsEn ?? '',
+      instructionsAr: item.instructionsAr ?? '',
+      coachingCuesEn: item.coachingCuesEn ?? '',
+      coachingCuesAr: item.coachingCuesAr ?? '',
+      commonMistakesEn: item.commonMistakesEn ?? '',
+      commonMistakesAr: item.commonMistakesAr ?? '',
     };
   }
+  private inputOf(editor: Editor): object {
+    const common = {
+      nameEn: editor.nameEn,
+      nameAr: editor.nameAr || null,
+      mediaId: editor.mediaId || null,
+      isActive: editor.isActive,
+    };
+    return this.kind === 'foods'
+      ? {
+          ...common,
+          foodCategoryId: editor.categoryId,
+          baseUnit: editor.baseUnit,
+          pieceNameEn: editor.baseUnit === 'Piece' ? editor.pieceNameEn || null : null,
+          pieceNameAr: editor.baseUnit === 'Piece' ? editor.pieceNameAr || null : null,
+          servingSize: editor.servingSize,
+          caloriesPer100: editor.calories,
+          proteinPer100: editor.protein,
+          carbohydratesPer100: editor.carbs,
+          fatPer100: editor.fat,
+          fiberPer100: nullable(editor.fiber),
+          sugarPer100: nullable(editor.sugar),
+          sodiumMgPer100: nullable(editor.sodium),
+          units: editor.units.map((u: any) => ({
+            id: u.id ?? null,
+            nameEn: u.nameEn,
+            nameAr: u.nameAr || null,
+            baseQuantity: u.baseQuantity,
+          })),
+        }
+      : {
+          ...common,
+          exerciseCategoryId: editor.categoryId,
+          youTubeUrl: editor.youTubeUrl || null,
+          difficulty: editor.difficulty || null,
+          primaryMuscleGroupId: editor.primaryMuscleGroupId || null,
+          secondaryMuscleGroupIds: [...editor.secondaryMuscleGroupIds].filter(
+            (x) => x !== editor.primaryMuscleGroupId,
+          ),
+          equipmentIds: [...editor.equipmentIds],
+          instructionsEn: editor.instructionsEn || null,
+          instructionsAr: editor.instructionsAr || null,
+          coachingCuesEn: editor.coachingCuesEn || null,
+          coachingCuesAr: editor.coachingCuesAr || null,
+          commonMistakesEn: editor.commonMistakesEn || null,
+          commonMistakesAr: editor.commonMistakesAr || null,
+        };
+  }
+}
+
+type Editor = ReturnType<typeof emptyEditor>;
+
+function emptyEditor() {
+  return {
+    nameEn: '',
+    nameAr: '',
+    categoryId: '',
+    baseUnit: 'Gram' as 'Gram' | 'Milliliter' | 'Piece',
+    pieceNameEn: '',
+    pieceNameAr: '',
+    servingSize: 100,
+    calories: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0,
+    fiber: null as number | null,
+    sugar: null as number | null,
+    sodium: null as number | null,
+    units: [] as any[],
+    youTubeUrl: '',
+    mediaId: '',
+    isActive: true,
+    difficulty: '' as string,
+    primaryMuscleGroupId: '',
+    secondaryMuscleGroupIds: new Set<string>(),
+    equipmentIds: new Set<string>(),
+    instructionsEn: '',
+    instructionsAr: '',
+    coachingCuesEn: '',
+    coachingCuesAr: '',
+    commonMistakesEn: '',
+    commonMistakesAr: '',
+  };
 }
 
 /** An empty number input means "not recorded". */

@@ -25,6 +25,10 @@ export class CatalogService {
   delete(kind: CatalogKind, id: string) {
     return this.http.delete<void>(`${this.url(kind)}/${id}`);
   }
+  /** Goes back to the default entry: removes what the coach changed (P28). */
+  reset(kind: CatalogKind, id: string) {
+    return this.http.delete<CatalogItem>(`${this.url(kind)}/${id}/changes`);
+  }
   /** An exercise's uploaded video (P20): MP4, WebM or MOV up to 50 MB, replacing the previous one. */
   uploadVideo(id: string, file: File) {
     const form = new FormData();

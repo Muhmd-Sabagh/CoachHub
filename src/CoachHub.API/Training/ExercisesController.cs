@@ -13,7 +13,8 @@ namespace CoachHub.API.Training;
 [ApiController]
 [Authorize(Policy = AuthPolicies.CoachOrAdmin)]
 [Route(ApiRoutes.V1 + "/training/exercises")]
-// Writes: administrators manage platform exercises; coaches their own custom ones (checked in ExerciseService).
+// Writes: administrators manage platform exercises; coaches their own custom ones and their version
+// of a default one (P28, ExerciseService).
 public sealed class ExercisesController(
     ExerciseService exerciseService,
     LegacyExerciseImportService importService) : ControllerBase
@@ -63,6 +64,12 @@ public sealed class ExercisesController(
     [HttpDelete("{id:guid}/video")]
     public Task<ExerciseResponse> RemoveVideo(Guid id, CancellationToken cancellationToken) =>
         exerciseService.RemoveVideoAsync(id, cancellationToken);
+
+    /// <summary>Goes back to the default exercise: removes what the coach changed for their workspace (P28).</summary>
+    [HttpDelete("{id:guid}/changes")]
+    [Authorize(Policy = AuthPolicies.CoachOnly)]
+    public Task<ExerciseResponse> Reset(Guid id, CancellationToken cancellationToken) =>
+        exerciseService.ResetAsync(id, cancellationToken);
 
     [HttpPost("legacy-import")]
     [Authorize(Policy = AuthPolicies.AdminOnly)]

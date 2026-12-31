@@ -53,6 +53,8 @@ public sealed class CoachHubDbContextTests
         Assert.Contains(typeof(CoachHub.Domain.DietPlanning.DietPlan), entityTypes);
         Assert.Contains(typeof(CoachHub.Domain.DietPlanning.DietPlanRevision), entityTypes);
         Assert.Contains(typeof(CoachHub.Domain.Nutrition.FoodUnit), entityTypes);
+        Assert.Contains(typeof(CoachHub.Domain.Nutrition.FoodItemChange), entityTypes);
+        Assert.Contains(typeof(CoachHub.Domain.Training.ExerciseChange), entityTypes);
         Assert.Contains(typeof(CoachHub.Domain.DietPlanning.DietPlanVariant), entityTypes);
         Assert.Contains(typeof(CoachHub.Domain.WorkoutPlanning.WorkoutPlanRevision), entityTypes);
         Assert.Contains(typeof(CoachHub.Domain.DietPlanning.Meal), entityTypes);
@@ -142,9 +144,9 @@ public sealed class CoachHubDbContextTests
         // 14 coach-owned business types (P1; P18A removed the form import profile), MediaAsset (P2), AuditEntry (P3), Brand and
         // CoachSettings (P4), FoodItem (P7, a catalog entry), FoodLogEntry and NutritionDay (P8), Exercise
         // (P9, a catalog entry), WorkoutSession and PersonalRecord (P10), and six tracking entries, ProgressPhoto and
-        // LifestyleTargets (P11), CheckInSchedule and CheckIn (P12), and CheckInSchedulePeriod (P22). MediaAsset, AuditEntry, Brand, FoodItem and
-        // Exercise also admit platform rows.
-        Assert.Equal(45, owned.Length);
+        // LifestyleTargets (P11), CheckInSchedule and CheckIn (P12), CheckInSchedulePeriod (P22), and FoodItemChange, ExerciseChange and
+        // FoodUnit (P28). MediaAsset, AuditEntry, Brand, FoodItem, FoodUnit and Exercise also admit platform rows.
+        Assert.Equal(48, owned.Length);
         Assert.Contains(owned, type => type.ClrType == typeof(CoachHub.Domain.CheckIns.CheckIn));
         Assert.DoesNotContain(owned, type => type.ClrType == typeof(CoachHub.Domain.Progress.ProgressEntry));
         Assert.Contains(owned, type => type.ClrType == typeof(CoachHub.Domain.Progress.ProgressPhoto));

@@ -233,6 +233,8 @@ The Admin (default foods) and the Coach (their own workspace, D8) must be able t
 - Categorize foods
 - Create custom foods
 
+A coach changes or hides a default food for their own workspace only (D8, P28). The default stays one shared entry.
+
 ## 6. Meal Builder
 
 The coach can create a meal containing multiple foods. Example — Breakfast: Eggs 3, Oats 80g, Banana 120g.
@@ -414,7 +416,7 @@ Each exercise includes:
 - Common Mistakes
 - Difficulty
 
-The Coach/Admin can add new exercises: the Admin to the default list, a coach to their own workspace (D8).
+The Coach/Admin can add new exercises: the Admin to the default list, a coach to their own workspace (D8). A coach also changes or hides a default exercise for their own workspace (P28).
 
 ## 18. Client Workout Tracking
 

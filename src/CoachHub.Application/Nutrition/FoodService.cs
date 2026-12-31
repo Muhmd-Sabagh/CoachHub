@@ -11,7 +11,8 @@ namespace CoachHub.Application.Nutrition;
 
 /// <summary>
 /// The food catalog (§5): platform foods managed by administrators, plus each coach's custom foods.
-/// Searches cover both; the query filter hides other coaches' custom foods.
+/// Searches cover both; the query filter hides other coaches' custom foods. A coach also changes or hides a default
+/// food for their own workspace (P28); every read answers the coach's version to the coach and their clients.
 /// </summary>
 public sealed class FoodService(
     IFoodRepository repository,
@@ -33,7 +34,7 @@ public sealed class FoodService(
     }
 
     public async Task<FoodResponse> GetAsync(Guid id, CancellationToken cancellationToken) =>
-        Map(await FindRequiredAsync(id, cancellationToken));
+        Map(await repository.FindSeenAsync(id, cancellationToken) ?? throw new NotFoundException("Food item", id));
 
     public async Task<FoodResponse> CreateAsync(FoodInput input, CancellationToken cancellationToken)
     {
@@ -49,8 +50,12 @@ public sealed class FoodService(
         FoodInput input,
         CancellationToken cancellationToken)
     {
-        var food = await FindWritableAsync(id, cancellationToken);
+        var food = await FindRequiredAsync(id, cancellationToken);
+        if (food.IsPlatform && !currentUser.IsAdministrator) return await ChangeDefaultAsync(food, input, cancellationToken);
         await ValidateReferencesAsync(input, food.CoachId, cancellationToken);
+        // A coach's calories are per 100 of the unit they were entered for.
+        if (food.IsPlatform && food.BaseUnit != input.BaseUnit && await repository.IsChangedByACoachAsync(id, cancellationToken))
+            throw new ConflictException("Coaches changed this food, so what it is measured in can't change. Create a new food instead.");
         DomainValidation.Run(() => food.Update(Values(input), UnitValues(input)), "food");
         await repository.SaveChangesAsync(cancellationToken);
         return Map(food);
@@ -60,6 +65,31 @@ public sealed class FoodService(
     {
         var food = await FindWritableAsync(id, cancellationToken);
         await repository.DeleteAsync(food, cancellationToken);
+    }
+
+    /// <summary>Goes back to the default food: the coach's changes and units are removed (P28).</summary>
+    public async Task<FoodResponse> ResetAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var food = await FindRequiredAsync(id, cancellationToken);
+        var coachId = ownership.ForNewRecord();
+        if (await repository.FindChangeAsync(id, cancellationToken) is { } change)
+        {
+            food.RemoveUnitsOf(coachId);
+            await repository.SaveChangeAsync(change, null, cancellationToken);
+        }
+        return await GetAsync(id, cancellationToken);
+    }
+
+    /// <summary>Stores what the coach's version of a default food changes; the default stays as it is.</summary>
+    private async Task<FoodResponse> ChangeDefaultAsync(FoodItem food, FoodInput input, CancellationToken cancellationToken)
+    {
+        var coachId = ownership.ForNewRecord();
+        await ValidateReferencesAsync(input, coachId, cancellationToken);
+        var existing = await repository.FindChangeAsync(food.Id, cancellationToken);
+        FoodItemChange? wanted = null;
+        DomainValidation.Run(() => { wanted = food.ChangeFor(coachId, existing, Values(input), UnitValues(input)); }, "food");
+        await repository.SaveChangeAsync(existing, wanted, cancellationToken);
+        return await GetAsync(food.Id, cancellationToken);
     }
 
     internal static FoodValues Values(FoodInput input) => new(
@@ -106,9 +136,10 @@ public sealed class FoodService(
         food.SugarPer100,
         food.SodiumMgPer100,
         food.Units.OrderBy(unit => unit.Order)
-            .Select(unit => new FoodUnitResponse(unit.Id, unit.NameEn, unit.NameAr, unit.BaseQuantity)).ToArray(),
+            .Select(unit => new FoodUnitResponse(unit.Id, unit.NameEn, unit.NameAr, unit.BaseQuantity, unit.CoachId is null)).ToArray(),
         food.MediaId,
-        food.IsActive);
+        food.IsActive,
+        food.IsChanged);
 
     private async Task ValidateReferencesAsync(FoodInput input, Guid? owner, CancellationToken cancellationToken)
     {
@@ -133,7 +164,7 @@ public sealed class FoodService(
     {
         var food = await FindRequiredAsync(id, cancellationToken);
         if (!currentUser.IsAdministrator && food.CoachId != currentUser.CoachId)
-            throw new ForbiddenException("Platform foods are managed by administrators. Create a custom food instead.");
+            throw new ForbiddenException("Default foods can be changed or hidden, not deleted.");
         return food;
     }
 

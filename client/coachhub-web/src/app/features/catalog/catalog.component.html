@@ -28,6 +28,7 @@
         ><select name="scope" [(ngModel)]="scope">
           <option value="">{{ 'catalog.scopeAll' | translate }}</option>
           <option value="Platform">{{ 'catalog.scopePlatform' | translate }}</option>
+          @if (!isAdmin) { <option value="Changed">{{ 'catalog.scopeChanged' | translate }}</option> }
           <option value="Custom">{{ (kind === 'foods' ? 'catalog.scopeCustomFoods' : 'catalog.scopeCustomExercises') | translate }}</option>
         </select></label
       >
@@ -78,7 +79,7 @@
             <td>
               <strong translate="no"><bdi>{{ item.nameEn }}</bdi></strong
               ><small
-                ><span translate="no">{{ item.nameAr || '—' }}</span>@if (item.isCustom) {{{ 'catalog.custom' | translate }}}
+                ><span translate="no">{{ item.nameAr || '—' }}</span>@if (item.isCustom) {{{ 'catalog.custom' | translate }}}@if (item.isChanged) {{{ 'catalog.changed' | translate }}}
               </small>
             </td>
             <td translate="no" [attr.data-label]="'catalog.category' | translate">{{ categoryName(item.foodCategoryId || item.exerciseCategoryId) }}</td>
@@ -108,13 +109,18 @@
             }
             <td [attr.data-label]="'catalog.status' | translate">
               <span class="status-badge" [class.success]="item.isActive" [class.neutral]="!item.isActive">{{
-                (item.isActive ? 'catalog.active' : 'catalog.inactive') | translate
+                (item.isActive ? 'catalog.active' : canDelete(item) ? 'catalog.inactive' : 'catalog.hidden') | translate
               }}</span>
             </td>
             <td class="actions">
-              @if (canEdit(item)) {
-                <button class="link-button" (click)="edit(item)">{{ 'catalog.edit' | translate }}</button
-                ><button class="link-button danger" (click)="remove(item)">{{ 'catalog.delete' | translate }}</button>
+              <button class="link-button" (click)="edit(item)">{{ 'catalog.edit' | translate }}</button>
+              @if (canDelete(item)) {
+                <button class="link-button danger" (click)="remove(item)">{{ 'catalog.delete' | translate }}</button>
+              } @else {
+                <button class="link-button" (click)="setHidden(item, item.isActive)">{{ (item.isActive ? 'catalog.hide' : 'catalog.show') | translate }}</button>
+                @if (item.isChanged) {
+                  <button class="link-button" (click)="goBackToDefault(item)">{{ 'catalog.backToDefault' | translate }}</button>
+                }
               }
             </td>
           </tr>
@@ -145,6 +151,7 @@
         <button class="icon-button" type="button" [attr.aria-label]="'catalog.close' | translate" (click)="close()">×</button>
       </header>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+      @if (editingDefault()) { <p class="muted">{{ (kind === 'foods' ? 'catalog.defaultFoodNote' : 'catalog.defaultExerciseNote') | translate }}</p> }
       <form class="form-grid" (ngSubmit)="save()">
         <label
           ><span>{{ 'catalog.nameEn' | translate }}</span
@@ -232,7 +239,7 @@
                   step="any"
                   [attr.aria-label]="'catalog.baseUnitsPerUnit' | translate"
                 /><small>{{ editorUnit() }}</small
-                ><button class="link-button danger" type="button" (click)="removeUnit(ui)">{{ 'catalog.remove' | translate }}</button>
+                >@if (!editingDefault() || !u.isDefault) { <button class="link-button danger" type="button" (click)="removeUnit(ui)">{{ 'catalog.remove' | translate }}</button> }
               </div>
             }
           </div>

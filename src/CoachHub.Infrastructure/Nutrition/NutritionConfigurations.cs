@@ -27,6 +27,7 @@ public sealed class FoodItemConfiguration : IEntityTypeConfiguration<FoodItem>
         builder.Property(food => food.SodiumMgPer100).HasPrecision(18, 2);
         builder.Property(food => food.IsActive).IsRequired();
         builder.Ignore(food => food.IsPlatform);
+        builder.Ignore(food => food.IsChanged);
         builder.Ignore(food => food.BaseUnitLabel);
         builder.Ignore(food => food.BaseUnitLabelAr);
         builder.HasIndex(food => food.NameEn);
@@ -53,10 +54,44 @@ public sealed class FoodUnitConfiguration : IEntityTypeConfiguration<FoodUnit>
     {
         builder.ToTable("FoodUnits");
         builder.HasKey(unit => unit.Id);
+        // The id is set by the food, so a unit added to a stored food is a new row, not a changed one.
+        builder.Property(unit => unit.Id).ValueGeneratedNever();
         builder.Property(unit => unit.NameEn).HasMaxLength(50).IsRequired();
         builder.Property(unit => unit.NameAr).HasMaxLength(50);
         builder.Property(unit => unit.BaseQuantity).HasPrecision(18, 3).IsRequired();
         builder.HasIndex(unit => new { unit.FoodItemId, unit.Order });
+        // A coach has one version of a default unit (P28).
+        builder.HasIndex(unit => new { unit.CoachId, unit.ReplacesUnitId }).IsUnique().HasFilter("[ReplacesUnitId] IS NOT NULL");
+        builder.HasOne<FoodUnit>().WithMany().HasForeignKey(unit => unit.ReplacesUnitId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class FoodItemChangeConfiguration : IEntityTypeConfiguration<FoodItemChange>
+{
+    public void Configure(EntityTypeBuilder<FoodItemChange> builder)
+    {
+        builder.ToTable("FoodItemChanges");
+        builder.HasKey(change => change.Id);
+        // A [Flags] set is stored as its integer value, unlike single-valued enums.
+        builder.Property(change => change.Changed).HasConversion<int>();
+        builder.Property(change => change.NameEn).HasMaxLength(255);
+        builder.Property(change => change.NameAr).HasMaxLength(255);
+        builder.Property(change => change.BaseUnit).HasConversion<string>().HasMaxLength(20);
+        builder.Property(change => change.PieceNameEn).HasMaxLength(50);
+        builder.Property(change => change.PieceNameAr).HasMaxLength(50);
+        builder.Property(change => change.ServingSize).HasPrecision(18, 2);
+        builder.Property(change => change.CaloriesPer100).HasPrecision(18, 2);
+        builder.Property(change => change.ProteinPer100).HasPrecision(18, 2);
+        builder.Property(change => change.CarbohydratesPer100).HasPrecision(18, 2);
+        builder.Property(change => change.FatPer100).HasPrecision(18, 2);
+        builder.Property(change => change.FiberPer100).HasPrecision(18, 2);
+        builder.Property(change => change.SugarPer100).HasPrecision(18, 2);
+        builder.Property(change => change.SodiumMgPer100).HasPrecision(18, 2);
+        builder.HasIndex(change => new { change.CoachId, change.FoodItemId }).IsUnique();
+        // A default food that a coach changed is deactivated, not deleted.
+        builder.HasOne<FoodItem>().WithMany().HasForeignKey(change => change.FoodItemId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<FoodCategory>().WithMany().HasForeignKey(change => change.FoodCategoryId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<MediaAsset>().WithMany().HasForeignKey(change => change.MediaId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 

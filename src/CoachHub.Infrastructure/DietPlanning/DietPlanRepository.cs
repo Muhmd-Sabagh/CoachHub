@@ -41,13 +41,14 @@ public sealed class DietPlanRepository(CoachHubDbContext dbContext) : IDietPlanR
 
     public async Task<IReadOnlyDictionary<Guid, FoodItem>> FindFoodsAsync(
         IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
-        await dbContext.Set<FoodItem>().AsNoTracking().Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, cancellationToken);
+        (await dbContext.AsSeenAsync(await dbContext.Set<FoodItem>().AsNoTracking().Where(x => ids.Contains(x.Id))
+            .ToArrayAsync(cancellationToken), cancellationToken)).ToDictionary(x => x.Id);
 
     // Deliberately cross-tenant: only called for foods a visible plan already references (see the port).
     public async Task<IReadOnlyDictionary<Guid, FoodItem>> FindReferencedFoodsAsync(
         IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
-        await dbContext.Set<FoodItem>().IgnoreQueryFilters().AsNoTracking().Where(x => ids.Contains(x.Id))
-            .ToDictionaryAsync(x => x.Id, cancellationToken);
+        (await dbContext.AsSeenAsync(await dbContext.Set<FoodItem>().IgnoreQueryFilters().AsNoTracking().Where(x => ids.Contains(x.Id))
+            .ToArrayAsync(cancellationToken), cancellationToken)).ToDictionary(x => x.Id);
 
     public Task<Guid?> FindClientCoachIdAsync(Guid clientId, CancellationToken cancellationToken) =>
         dbContext.Set<Client>().Where(x => x.Id == clientId).Select(x => (Guid?)x.CoachId)

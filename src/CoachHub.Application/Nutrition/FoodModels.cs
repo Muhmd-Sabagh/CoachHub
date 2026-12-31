@@ -30,7 +30,8 @@ public sealed record FoodInput(
 /// <summary>A named unit worth <paramref name="BaseQuantity"/> base units; send the id to keep an existing unit.</summary>
 public sealed record FoodUnitInput(Guid? Id, string NameEn, string? NameAr, decimal BaseQuantity);
 
-public sealed record FoodUnitResponse(Guid Id, string NameEn, string? NameAr, decimal BaseQuantity);
+/// <param name="IsDefault">A default food's own unit, which a coach may change but not remove (P28).</param>
+public sealed record FoodUnitResponse(Guid Id, string NameEn, string? NameAr, decimal BaseQuantity, bool IsDefault = false);
 
 public sealed record FoodResponse(
     Guid Id,
@@ -53,11 +54,12 @@ public sealed record FoodResponse(
     decimal? SodiumMgPer100,
     IReadOnlyList<FoodUnitResponse> Units,
     Guid? MediaId,
-    bool IsActive);
+    bool IsActive,
+    bool IsChanged = false);
 
 /// <summary>Which foods a search covers: both catalogs (default), the platform's, or the coach's own.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<FoodScope>))]
-public enum FoodScope { All, Platform, Custom }
+public enum FoodScope { All, Platform, Custom, Changed }
 
 public sealed record FoodQuery
 {
