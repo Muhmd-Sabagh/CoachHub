@@ -35,7 +35,7 @@ interface PlanDraft extends TermsDraft { id: string | null; nameEn: string; name
           @for (p of plans(); track p.id) {
             <tr>
               <td><strong translate="no">{{ p | localName }}</strong></td>
-              <td [attr.data-label]="'coachPlan.price' | translate"><span><span translate="no">{{ p.price | localNumber: '1.0-2' }} {{ p.currencyCode }}</span> · {{ 'coachPlan.everyMonths' | translate: { count: p.billingMonths } }}</span></td>
+              <td [attr.data-label]="'coachPlan.price' | translate"><span><span translate="no">{{ p.price | localNumber: '1.2-2' }} {{ p.currencyCode }}</span> · {{ 'coachPlan.everyMonths' | translate: { count: p.billingMonths } }}</span></td>
               <td [attr.data-label]="'coachPlan.activeClients' | translate">{{ p.maxActiveClients ?? ('coachPlan.noLimit' | translate) }}</td>
               <td [attr.data-label]="'coachPlan.storage' | translate">{{ p.storageGigabytes ? ('coachPlan.gigabytes' | translate: { size: (p.storageGigabytes | localNumber: '1.0-2') }) : ('coachPlan.noLimit' | translate) }}</td>
               <td [attr.data-label]="'coaches.title' | translate">{{ p.coachCount }}</td>

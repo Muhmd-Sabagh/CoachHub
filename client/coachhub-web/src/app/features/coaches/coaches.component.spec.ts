@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CoachesComponent } from './coaches.component';
 
 /** Lets the zoneless scheduler run the change detection a signal change queued. */
@@ -37,6 +37,19 @@ describe('CoachesComponent (signal state, P18A)', () => {
     expect(host.textContent).toContain('Payment due');
     expect(host.textContent).toContain('Invited, no password yet');
     expect(host.textContent).not.toContain('Loading…');
+
+    // Deactivating locks the coach out, so it asks first.
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const deactivate = [...host.querySelectorAll('button')].find(x => x.textContent === 'Deactivate')!;
+    deactivate.click();
+    expect(ask).toHaveBeenCalledWith(expect.stringContaining('Coach Sam'));
+    TestBed.inject(HttpTestingController).expectNone('/api/v1/admin/coaches/c1');
+    ask.mockReturnValue(true);
+    deactivate.click();
+    const update = TestBed.inject(HttpTestingController).expectOne('/api/v1/admin/coaches/c1');
+    expect(update.request.body.isActive).toBe(false);
+    update.flush({ title: 'Conflict' }, { status: 409, statusText: 'Conflict' });
+    ask.mockRestore();
   });
 
   it('shows an error response the same way', async () => {

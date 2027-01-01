@@ -1,3 +1,4 @@
+using System.Net;
 using CoachHub.Application.Communications;
 using CoachHub.Infrastructure.Communications;
 
@@ -32,6 +33,23 @@ public sealed class BrandedEmailTests
         Assert.Contains("&lt;script&gt;", html);
         Assert.DoesNotContain("url(x)", html);
         Assert.Contains("#465fff", html);
+    }
+
+    [Fact]
+    public void Web_addresses_are_links_and_cannot_break_out_of_them()
+    {
+        var html = Render("Set it here: https://app.example.test/reset-password?email=a%40b.test&token=x_Y-1.\nSee (http://example.test/help)، thanks");
+        Assert.Contains("<a href=\"https://app.example.test/reset-password?email=a%40b.test&amp;token=x_Y-1\" dir=\"ltr\"", html);
+        Assert.Contains(">https://app.example.test/reset-password?email=a%40b.test&amp;token=x_Y-1</a>.<br>See (<a href=\"http://example.test/help\"", html);
+        Assert.Contains("http://example.test/help</a>)، thanks", WebUtility.HtmlDecode(html));
+
+        var hostile = Render("javascript:alert(1) https://example.test/\"onclick=\"alert(1) https://example.test/<script>");
+        Assert.DoesNotContain("href=\"javascript", hostile);
+        Assert.DoesNotContain("\"onclick", hostile);
+        Assert.DoesNotContain("<script", hostile);
+
+        static string Render(string body) => BrandedEmail.Render(new OutgoingMessage("client@example.test", "Your plan", body,
+            new MessageBranding("Coach A", "Coach A", "#aa0000", null, null))).Html;
     }
 
     [Fact]

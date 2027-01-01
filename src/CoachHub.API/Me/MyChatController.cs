@@ -47,6 +47,7 @@ public sealed class MyChatController(ChatService chat) : ControllerBase
     }
 
     [HttpPost("read")]
+    [AllowedWhenReadOnly]
     public async Task<IActionResult> Read(CancellationToken token)
     {
         await chat.MarkReadAsync(ClientId(), ChatParticipant.Client, token);

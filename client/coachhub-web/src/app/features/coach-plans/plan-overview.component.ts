@@ -18,7 +18,7 @@ import { CoachPayment, CoachPlan } from './coach-plans.service';
         <span><app-status-badge [value]="plan().status" enumName="coachPlanStatus" /></span></article>
       @if (s) {
         <article><span>{{ 'coachPlan.price' | translate }}</span>
-          <strong translate="no">{{ s.price | localNumber: '1.0-2' }} {{ s.currencyCode }}</strong>
+          <strong translate="no">{{ s.price | localNumber: '1.2-2' }} {{ s.currencyCode }}</strong>
           <small>{{ 'coachPlan.everyMonths' | translate: { count: s.billingMonths } }}</small></article>
         <article><span>{{ 'coachPlan.endsOn' | translate }}</span>
           <strong>{{ s.endsOn | localDate: 'd MMM y' }}</strong>

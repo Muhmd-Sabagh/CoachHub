@@ -221,6 +221,10 @@ public sealed class SubscriptionAccessEndpointTests(CoachHubSqlApiFactory factor
         await ReadAsync<SubscriptionSettingsResponse>(await admin.PutAsJsonAsync("/api/v1/settings/subscriptions",
             new SubscriptionSettingsInput([1, 3, 6, 12], [new(SubscriptionStatus.Expired, ClientFeature.Chat, FeatureAccess.ReadOnly)])));
         Assert.Equal(HttpStatusCode.Forbidden, (await portal.PostAsJsonAsync("/api/v1/me/chat/messages", new ChatSendInput("Hello?"))).StatusCode);
+        // Reading a message still counts as read, for the coach too.
+        (await s.Coach.PostAsJsonAsync($"/api/v1/clients/{client.Id}/chat/messages", new ChatSendInput("See you soon"))).EnsureSuccessStatusCode();
+        (await portal.PostAsync("/api/v1/me/chat/read", null)).EnsureSuccessStatusCode();
+        Assert.NotNull((await s.Coach.GetFromJsonAsync<ChatThreadResponse>($"/api/v1/clients/{client.Id}/chat"))!.Messages.Items[0].ReadAt);
         // Read-only still opens the chat's files.
         Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync($"/api/v1/media/{photo.Id}")).StatusCode);
         await ReadAsync<SubscriptionSettingsResponse>(await admin.PutAsJsonAsync("/api/v1/settings/subscriptions", new SubscriptionSettingsInput([1, 3, 6, 12], [])));
@@ -241,6 +245,7 @@ public sealed class SubscriptionAccessEndpointTests(CoachHubSqlApiFactory factor
         Assert.False(settings.Rules.Single(x => x.Status == SubscriptionStatus.Expired && x.Feature == ClientFeature.Chat).IsDefault);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await portal.GetAsync("/api/v1/me/chat")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await portal.PostAsync("/api/v1/me/chat/read", null)).StatusCode);
         // P22: a blocked chat's files are refused by ID too; the coach still opens them.
         var blockedFile = await portal.GetAsync($"/api/v1/media/{photo.Id}");
         Assert.Equal(HttpStatusCode.Forbidden, blockedFile.StatusCode);

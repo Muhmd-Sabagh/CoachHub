@@ -8,7 +8,7 @@ namespace CoachHub.API.Auth;
 
 /// <summary>
 /// A request that changes nothing a coach would call their work, such as a calculation or marking messages read: it
-/// keeps working while the coach's workspace is read-only.
+/// keeps working while the coach's workspace, or that part of the client area, is read-only.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class AllowedWhenReadOnlyAttribute : Attribute;

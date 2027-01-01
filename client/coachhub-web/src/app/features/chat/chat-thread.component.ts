@@ -8,6 +8,7 @@ import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { apiErrorMessage } from '../../shared/services/api-error';
 import { fileSize, fileTooLarge, uploadLimits } from '../../shared/utilities/file-size';
 import { openFile } from '../../shared/utilities/open-file';
+import { MyAccessService, canWrite } from '../client-area/access-banner.component';
 import { ClientFilesService } from '../client-files/client-files.service';
 import {
   ChatAttachment, ChatMessage, ChatParticipant, ChatService, ChatThread, sharedFileAccept,
@@ -37,7 +38,8 @@ import {
           </div>
         } @empty { <p class="muted empty">{{ (archivedId ? 'chat.noMessages' : 'chat.sayHello') | translate }}</p> }
       </div>
-      @if (!archivedId) {
+      @if (readOnly()) { <p class="muted" role="note">{{ 'chat.readOnly' | translate }}</p> }
+      @else if (!archivedId) {
         <form class="composer" (ngSubmit)="send()">
           @if (pending().length) {
             <div class="pending">@for (f of pending(); track f.name) { <span class="chip"><span translate="no"><bdi>{{ f.name }}</bdi></span>&ngsp;<button type="button" class="link-button" (click)="removeFile(f)" [attr.aria-label]="'chat.remove' | translate: { name: f.name }">×</button></span> }</div>
@@ -84,6 +86,8 @@ export class ChatThreadComponent implements OnInit, OnChanges, OnDestroy, AfterV
   readonly busy = signal(false);
   readonly error = signal('');
   readonly thread = signal<ChatThread | null>(null);
+  /** The client may read their chat but not write in it (§57). */
+  readonly readOnly = signal(false);
   text = '';
   private stickToBottom = true;
   private live: Subscription[] = [];
@@ -92,6 +96,7 @@ export class ChatThreadComponent implements OnInit, OnChanges, OnDestroy, AfterV
     private readonly chat: ChatService,
     private readonly realtime: RealtimeService,
     private readonly files: ClientFilesService,
+    private readonly access: MyAccessService,
     private readonly i18n: I18nService,
   ) {}
 
@@ -121,6 +126,7 @@ export class ChatThreadComponent implements OnInit, OnChanges, OnDestroy, AfterV
       },
       error: e => this.error.set(apiErrorMessage(e)),
     });
+    if (!this.clientId) this.access.get().subscribe({ next: x => this.readOnly.set(!canWrite(x, 'Chat')), error: () => undefined });
     void this.realtime.start();
     this.live = [
       this.realtime.chatMessages.subscribe(message => this.receive(message)),
