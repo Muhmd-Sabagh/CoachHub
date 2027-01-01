@@ -79,7 +79,7 @@ import { TrendChartComponent } from './trend-chart.component';
           @if (d.checkIn.latest; as c) {
             <p>{{ 'coachProgress.latestCheckIn' | translate: { date: (c.dueOn | localDate: 'd MMM'), status: (c.status | enumLabel: 'checkInStatus') } }}@if (c.isLate) {{{ 'checkIns.late' | translate }}}{{ 'coachProgress.doneInRange' | translate: { done: d.checkIn.adherence.completed, due: d.checkIn.adherence.due } }}</p>
           } @else { <p class="muted">{{ 'coachProgress.noCheckIns' | translate }}</p> }
-          @if (d.checkIn.latestFeedback; as f) { <p class="muted">{{ 'coachProgress.latestFeedback' | translate }} <span translate="no">“{{ f.text }}”</span></p> }
+          @if (d.checkIn.latestFeedback; as f) { <p class="muted">{{ 'coachProgress.latestFeedback' | translate }} <span translate="no">“<bdi>{{ f.text }}</bdi>”</span></p> }
         } @else if (loading()) { <p class="table-message">{{ 'common.loading' | translate }}</p> }
       </section>
 

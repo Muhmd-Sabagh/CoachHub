@@ -67,7 +67,7 @@ type Section = 'overview' | 'body' | 'photos' | 'lifestyle';
               <span class="muted">{{ d.body.latestPhoto ? ('progress.latest' | translate: { date: (d.body.latestPhoto.date | localDate: 'd MMM') }) : ('progress.noneYet' | translate) }}</span></article>
           </div>
           @if (d.checkIn.latestFeedback; as f) {
-            <section class="card workbench"><h2>{{ 'progress.latestFromCoach' | translate }}</h2><p translate="no">{{ f.text }}</p>
+            <section class="card workbench"><h2>{{ 'progress.latestFromCoach' | translate }}</h2><p translate="no"><bdi>{{ f.text }}</bdi></p>
               <small class="muted">{{ f.createdAt | localDate: 'd MMM, HH:mm' }}</small></section>
           }
           @if (d.training.recentRecords.length) {
@@ -186,7 +186,7 @@ type Section = 'overview' | 'body' | 'photos' | 'lifestyle';
                 </div>
                 <ul class="plain-list">
                   @for (w of day.water; track w.id) {
-                    <li class="line"><span>{{ w.amountMl | localNumber }} {{ 'unit.ml' | translate }} · {{ w.createdAt | localDate: 'shortTime' }}</span>
+                    <li class="line"><span>{{ w.amountMl | localNumber }} {{ 'unit.ml' | translate }} · {{ w.createdAt | localDate: 'HH:mm' }}</span>
                       <button class="link-button danger" type="button" [disabled]="busy()" (click)="deleteWater(w.id)">{{ 'progress.delete' | translate }}</button></li>
                   }
                 </ul>

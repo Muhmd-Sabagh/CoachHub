@@ -34,7 +34,7 @@ import { InboxItem, InboxService, ago } from './inbox.service';
                 <li>
                   <button type="button" class="item" [class.unread]="!n.readAt" (click)="openItem(n)">
                     <strong translate="no">{{ n.title }}</strong>
-                    <span translate="no">{{ n.body }}</span>
+                    <span translate="no"><bdi>{{ n.body }}</bdi></span>
                     <small class="muted">{{ when(n.createdAt) }}</small>
                   </button>
                 </li>

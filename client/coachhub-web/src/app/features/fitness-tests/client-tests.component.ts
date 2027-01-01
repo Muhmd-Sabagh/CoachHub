@@ -86,7 +86,7 @@ interface ResultDraft { testDefinitionId: string; date: string; value: number | 
                         @for (c of classes; track c) { <option [value]="c">{{ c | enumLabel: 'testClassification' }}</option> }
                       </select></td>
                     <td>{{ r.recordedBy | enumLabel: 'testRecorder' }}</td>
-                    <td translate="no">{{ r.notes }}</td>
+                    <td translate="no"><bdi>{{ r.notes }}</bdi></td>
                     <td class="actions">
                       <button type="button" class="link-button" (click)="edit(r)">{{ 'common.edit' | translate }}</button>
                       <button type="button" class="link-button danger" (click)="removeResult(r)">{{ 'common.delete' | translate }}</button>

@@ -19,6 +19,7 @@ describe('ChatThreadComponent (P10A smoke-test finding)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Hi there');
+    expect(fixture.nativeElement.querySelector('p[dir=auto]')?.textContent).toBe('Hi there');
     expect(fixture.nativeElement.querySelector('textarea')).not.toBeNull();
   });
 

@@ -62,7 +62,7 @@
               <strong translate="no"><bdi>{{ displayName(item) }}</bdi></strong>
               @if (item.code) { <small translate="no">{{ item.code }} {{ item.symbol }}</small> }
             </td>
-            <td [attr.data-label]="'ref.details' | translate"><span translate="no">{{ item.nameAr || item.description || item.details || '—' }}</span>
+            <td [attr.data-label]="'ref.details' | translate"><span translate="no"><bdi>{{ item.nameAr || item.description || item.details || '—' }}</bdi></span>
               @if (item.defaultPrice != null) { <small>{{ item.defaultPrice | localNumber: '1.2-2' }} <span translate="no">{{ item.defaultCurrencyCode }}</span></small> }
               @if (item.defaultDurationMonths) { <small>{{ 'ref.months' | translate: { count: item.defaultDurationMonths } }}</small> }</td>
             <td [attr.data-label]="'common.status' | translate"><app-status-badge [label]="item.isActive ? 'common.active' : 'common.inactive'" [success]="item.isActive" /></td>

@@ -58,6 +58,12 @@
 - Actions stand on their own row, not inside a detail tile (`.client-links`).
 - Arabic dates use the Arabic comma: `I18nService.formatDate` replaces Angular's.
 
+Evening round on the owner's computer:
+
+- Text people typed follows its own language: `dir="auto"` on a chat message, `<bdi>` around notes, replies and reasons, and `unicode-bidi: plaintext` on every text box.
+- Times are 24-hour everywhere: use `HH:mm`, never Angular's `shortTime` or `medium`.
+- On a phone an empty `.table-scroll` table shows only its sentence, at the width of the screen.
+
 ## Verification
 
 - Unit tests (new: theme contrast, status tones, menu per role), production build, dead-code check and translation check.

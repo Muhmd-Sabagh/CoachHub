@@ -1637,3 +1637,12 @@ p > a:not([class]) {
   gap: 10px;
   margin-bottom: 16px;
 }
+/* Text people type follows its own language, not the page's direction. */
+textarea {
+  unicode-bidi: plaintext;
+}
+/* A table without rows has nothing to scroll to on a phone: only its sentence shows. */
+@media (max-width: 760px) {
+  .table-scroll table:has(.table-message) { min-width: 0; }
+  .table-scroll table:has(.table-message) thead { display: none; }
+}

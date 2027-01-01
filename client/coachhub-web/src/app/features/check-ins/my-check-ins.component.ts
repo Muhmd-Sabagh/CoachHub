@@ -36,7 +36,7 @@ import { CheckInSchedule, CheckInsService, MyCheckIns, cadenceText } from './che
       @if (resubmit(d); as again) {
         <section class="card workbench resubmit" role="status">
           <strong>{{ 'checkIn.changesAsked' | translate }}</strong>
-          @if (again.replies.at(-1); as last) { <p translate="no">“{{ last.text }}”</p> }
+          @if (again.replies.at(-1); as last) { <p translate="no">“<bdi>{{ last.text }}</bdi>”</p> }
           <a class="button button-primary" [routerLink]="['/app/forms', again.formDefinitionId]">{{ 'checkIn.resubmit' | translate }}</a>
         </section>
       }
