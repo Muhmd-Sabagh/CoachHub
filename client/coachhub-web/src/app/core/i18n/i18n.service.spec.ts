@@ -63,6 +63,7 @@ describe('I18nService', () => {
     const service = new I18nService(document);
     service.setLanguage('ar');
     expect(service.formatDate('2026-10-23', 'd MMMM y')).toBe('23 أكتوبر 2026');
+    expect(service.formatDate('2026-10-23T18:55:00', 'd MMM, HH:mm')).toBe('23 أكتوبر، 18:55');
     expect(service.formatNumber(1234.5, '1.0-1')).toBe('1,234.5');
     expect(service.name({ nameEn: 'Oats', nameAr: 'شوفان' })).toBe('شوفان');
     expect(service.name({ nameEn: 'Oats', nameAr: ' ' })).toBe('Oats');

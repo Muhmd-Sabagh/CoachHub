@@ -46,7 +46,8 @@ export class I18nService {
 
   formatDate(value: string | number | Date | null | undefined, format = 'mediumDate'): string {
     if (value === null || value === undefined || value === '') return '';
-    return formatDate(value, format, this.locale());
+    const text = formatDate(value, format, this.locale());
+    return this.language() === 'ar' ? text.replaceAll(',', '،') : text;
   }
 
   formatNumber(value: number | null | undefined, digitsInfo?: string): string {

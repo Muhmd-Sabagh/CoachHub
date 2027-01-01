@@ -68,6 +68,12 @@ export class AssessmentsComponent implements OnInit {
         error: (e) => (this.error.set(apiErrorMessage(e))),
       });
   }
+  /** Always an empty form: the last one's type would be easy to miss. */
+  startForm(): void {
+    this.error.set('');
+    this.newForm.set({ name: '', formType: 'InitialAssessment' });
+    this.formEditor.set(true);
+  }
   createForm() {
     this.error.set('');
     this.data.create(this.newForm()).subscribe({

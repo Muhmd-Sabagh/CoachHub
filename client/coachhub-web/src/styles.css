@@ -1624,4 +1624,16 @@ th.actions, td.actions { display: table-cell; text-align: end; }
 .workbench > .section-heading.toolbar:first-child {
   margin-top: 0;
   padding: 0;
+  border-bottom: 0;
+}
+/* A link inside a sentence reads as one. */
+p > a:not([class]) {
+  color: var(--brand-ink);
+  text-decoration: underline;
+}
+.client-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
 }
