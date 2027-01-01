@@ -17,6 +17,7 @@ using CoachHub.Domain.ClientFiles;
 using CoachHub.Domain.Coaches;
 using CoachHub.Domain.Communications;
 using CoachHub.Domain.FitnessTests;
+using CoachHub.Domain.Habits;
 using CoachHub.Domain.Progress;
 using CoachHub.Domain.WorkoutTracking;
 using CoachHub.Infrastructure.Auth.Persistence;
@@ -335,6 +336,16 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
         await dbContext.Set<LifestyleTargets>().IgnoreQueryFilters()
             .Where(targets => targets.ClientId == client.Id && targets.CoachId == fromCoachId)
             .ExecuteUpdateAsync(update => update.SetProperty(targets => targets.CoachId, toCoachId), cancellationToken);
+        // Habits with their history too: streaks and badges stay the client's (P32).
+        await dbContext.Set<Habit>().IgnoreQueryFilters()
+            .Where(habit => habit.ClientId == client.Id && habit.CoachId == fromCoachId)
+            .ExecuteUpdateAsync(update => update.SetProperty(habit => habit.CoachId, toCoachId), cancellationToken);
+        await dbContext.Set<HabitTerms>().IgnoreQueryFilters()
+            .Where(terms => terms.ClientId == client.Id && terms.CoachId == fromCoachId)
+            .ExecuteUpdateAsync(update => update.SetProperty(terms => terms.CoachId, toCoachId), cancellationToken);
+        await dbContext.Set<HabitLog>().IgnoreQueryFilters()
+            .Where(log => log.ClientId == client.Id && log.CoachId == fromCoachId)
+            .ExecuteUpdateAsync(update => update.SetProperty(log => log.CoachId, toCoachId), cancellationToken);
         var checkInsMoved = await dbContext.Set<CheckIn>().IgnoreQueryFilters()
             .Where(checkIn => checkIn.ClientId == client.Id && checkIn.CoachId == fromCoachId)
             .ExecuteUpdateAsync(update => update.SetProperty(checkIn => checkIn.CoachId, toCoachId), cancellationToken);

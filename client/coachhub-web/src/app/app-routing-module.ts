@@ -27,6 +27,7 @@ const routes: Routes = [
       { path: 'calendar', loadComponent: () => import('./features/calendar/my-calendar.component').then(m => m.MyCalendarComponent) },
       { path: 'chat', loadComponent: () => import('./features/chat/my-chat.component').then(m => m.MyChatComponent) },
       { path: 'files', loadComponent: () => import('./features/client-files/client-files.component').then(m => m.ClientFilesComponent) },
+      { path: 'habits', loadComponent: () => import('./features/habits/my-habits.component').then(m => m.MyHabitsComponent) },
       { path: 'tests', loadComponent: () => import('./features/fitness-tests/my-tests.component').then(m => m.MyTestsComponent) },
       { path: 'forms', loadComponent: () => import('./features/client-area/my-forms.component').then(m => m.MyFormsComponent) },
       { path: 'forms/:id', canDeactivate: [unsentAnswersGuard], loadComponent: () => import('./features/client-area/my-form.component').then(m => m.MyFormComponent) },

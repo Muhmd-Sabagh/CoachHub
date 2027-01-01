@@ -4,6 +4,7 @@ using CoachHub.Domain.CheckIns;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.FitnessTests;
 using CoachHub.Domain.FoodTracking;
+using CoachHub.Domain.Habits;
 using CoachHub.Domain.Progress;
 using CoachHub.Domain.Settings;
 using CoachHub.Domain.WorkoutTracking;
@@ -70,7 +71,7 @@ internal static class ClientAttentionQuery
     }
 
     /// <summary>
-    /// Everything a client records: food, workouts, body and lifestyle entries, photos, check-ins, and the fitness tests
+    /// Everything a client records: food, workouts, body and lifestyle entries, habits, photos, check-ins, and the fitness tests
     /// they entered. The time is when it was recorded, not the day it is about. Chat and signing in do not count.
     /// </summary>
     private static IQueryable<ClientActivity> Activity(CoachHubDbContext dbContext)
@@ -81,6 +82,7 @@ internal static class ClientAttentionQuery
             .Concat(Of<WorkoutSession>(x => new ClientActivity { ClientId = x.ClientId, At = x.UpdatedAt }))
             .Concat(Progress<WeightEntry>()).Concat(Progress<BodyFatEntry>()).Concat(Progress<BodyMeasurement>())
             .Concat(Progress<SleepEntry>()).Concat(Progress<StepsEntry>()).Concat(Progress<WaterEntry>())
+            .Concat(Of<HabitLog>(x => new ClientActivity { ClientId = x.ClientId, At = x.UpdatedAt }))
             .Concat(Of<ProgressPhoto>(x => new ClientActivity { ClientId = x.ClientId, At = x.CreatedAt }))
             .Concat(Of<CheckIn>(x => new ClientActivity { ClientId = x.ClientId, At = x.SubmittedAt }))
             .Concat(dbContext.Set<TestResult>().AsNoTracking().Where(x => x.RecordedBy == TestRecorder.Client)

@@ -55,6 +55,8 @@ using CoachHub.Infrastructure.CheckIns;
 using CoachHub.Infrastructure.ClientFiles;
 using CoachHub.Infrastructure.Dashboards;
 using CoachHub.Application.Automations;
+using CoachHub.Application.Habits;
+using CoachHub.Infrastructure.Habits;
 using CoachHub.Infrastructure.Automations;
 using CoachHub.Infrastructure.Notifications;
 using CoachHub.Infrastructure.FitnessTests;
@@ -217,6 +219,7 @@ public static class DependencyInjection
         services.AddScoped<ISystemWork, SystemWork>();
         services.AddScoped<IHandoverRepository, HandoverRepository>();
         services.AddScoped<IAutomationRepository, AutomationRepository>();
+        services.AddScoped<IHabitRepository, HabitRepository>();
         if (fileSystem)
         {
             services.AddSingleton<MediaFolder>();

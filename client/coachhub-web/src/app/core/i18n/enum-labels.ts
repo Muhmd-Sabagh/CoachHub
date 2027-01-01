@@ -59,7 +59,7 @@ export const enumValues = {
     'Currency', 'Equipment', 'ExerciseCategory', 'ExerciseEquipment', 'ExerciseSecondaryMuscle', 'FoodCategory',
     'FoodUnit', 'FormAnswer', 'FormQuestion', 'FormSection', 'FormVersion', 'LegacyExerciseImportRecord',
     'LegacyFoodImportRecord', 'MuscleGroup', 'NotificationPreference', 'PaymentAccount', 'QuestionOption', 'SubscriptionAccessRule',
-    'PlatformPlan', 'CoachSubscription', 'CoachPayment', 'CoachClientRules', 'CoachAccessRule', 'ClientHandover', 'Automation', 'AutomationStep', 'AutomationRun', 'AutomationRunStep',
+    'PlatformPlan', 'CoachSubscription', 'CoachPayment', 'CoachClientRules', 'CoachAccessRule', 'ClientHandover', 'Automation', 'AutomationStep', 'AutomationRun', 'AutomationRunStep', 'Habit', 'HabitTerms', 'HabitLog',
   ],
   assessmentFormType: ['InitialAssessment', 'UpdateAssessment', 'CheckIn'],
   formVersionStatus: ['Draft', 'Published'],
@@ -74,6 +74,7 @@ export const enumValues = {
   automationRunStatus: ['Waiting', 'Running', 'Finished', 'Stopped'],
   automationStepStatus: ['Pending', 'Done', 'Skipped', 'Failed'],
   automationProblem: ['PlanMissing', 'FormUnavailable', 'AlreadyAnswered', 'TooLate', 'Unexpected'],
+  habitKind: ['CheckOff', 'Amount', 'Steps', 'WaterMl', 'SleepHours'],
   coachPlanStatus: ['None', 'Trial', 'Active', 'PastDue', 'Ended', 'Suspended'],
 } as const;
 

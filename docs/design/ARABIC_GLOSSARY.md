@@ -84,6 +84,9 @@ Added with the staff screens; for owner approval with the rest.
 | Transfer (a client) | نقل العميل | |
 | Administrator | المسؤول | |
 | Automatic steps | الخطوات التلقائية | P31; a list = قائمة، a step = خطوة (not steps walked, which are الخطوات on the progress screens) |
+| Habit | عادة | P32 |
+| Days in a row (streak) | أيام متتالية | P32 |
+| Badge | وسام (أوسمة) | P32 |
 | Plan template | قالب الخطة | A plan without a client |
 
 ## For the reviewer

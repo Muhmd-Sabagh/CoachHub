@@ -4,18 +4,19 @@ import { catchError, of } from 'rxjs';
 import { I18N_PIPES } from '../../shared/pipes/translate.pipe';
 import { CheckInsService, MyCheckIns } from '../check-ins/check-ins.service';
 import { NutritionDay, NutritionTrackingService, isoDate } from '../nutrition-tracking/nutrition-tracking.service';
+import { MyHabitsComponent } from '../habits/my-habits.component';
 import { ClientFeature } from '../settings/subscription-access.component';
 import { TrainingDay, TrainingTrackingService } from '../training-tracking/training-tracking.service';
 import { MyAccess, MyAccessService, canRead, canWrite } from './access-banner.component';
 
 /**
- * Today on the client's Home (P24): the next workout, the planned meals and a check-in that is due. It shows what those
+ * Today on the client's Home (P24): the next workout, the planned meals, a check-in that is due and today's habits (P32). It shows what those
  * screens' own services return, so the figures never differ. A blocked feature is left out, and so is one that fails to load.
  */
 @Component({
   selector: 'app-my-today',
   standalone: true,
-  imports: [RouterLink, ...I18N_PIPES],
+  imports: [RouterLink, MyHabitsComponent, ...I18N_PIPES],
   template: `
     <section class="today" [attr.aria-label]="'client.today.title' | translate">
       <h2>{{ 'client.today.title' | translate }}</h2>
@@ -60,6 +61,7 @@ import { MyAccess, MyAccessService, canRead, canWrite } from './access-banner.co
           @if (writable('Nutrition') && n.plan && !n.summary.isCompleted) { <span class="button button-secondary">{{ 'client.today.log' | translate }}</span> }
         </a>
       }
+      @if (readable()) { <app-my-habits compact [canRecord]="writable('Progress')" /> }
     </section>
   `,
   styles: [`
@@ -77,6 +79,8 @@ export class MyTodayComponent implements OnInit {
   readonly access = signal<MyAccess | null>(null);
   /** The access rules once known (null when they can't be read), so Home doesn't request them again. */
   readonly accessLoaded = output<MyAccess | null>();
+  /** Habits follow the rule for progress; they wait for it, so a blocked client asks for nothing. */
+  readonly readable = signal(false);
   readonly training = signal<TrainingDay | null>(null);
   readonly nutrition = signal<NutritionDay | null>(null);
   readonly checkIns = signal<MyCheckIns | null>(null);
@@ -91,6 +95,7 @@ export class MyTodayComponent implements OnInit {
       this.access.set(access);
       this.accessLoaded.emit(access);
       const open = (feature: ClientFeature) => canRead(access, feature);
+      this.readable.set(open('Progress'));
       if (open('Training')) this.trainingApi.myDay(today).subscribe({ next: x => this.training.set(x), error: () => undefined });
       if (open('Nutrition')) this.nutritionApi.myDay(today).subscribe({ next: x => this.nutrition.set(x), error: () => undefined });
       if (open('FormsAndCheckIns')) this.checkInApi.mine().subscribe({ next: x => this.checkIns.set(x), error: () => undefined });

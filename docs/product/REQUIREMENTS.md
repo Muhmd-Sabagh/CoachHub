@@ -1056,6 +1056,16 @@ Added on 2026-12-31 (P31). A coach sets up lists of steps that run on a chosen d
 
 A list starts for every new client or by hand. Day 1 is the day the client sets their password. The coach sees each client's progress through the steps and can skip, repeat or stop them.
 
+## 65. Habits, Streaks and Badges
+
+Added on 2027-01-01 (P32). A coach gives a client habits for chosen days of the week, with a first and an optional last day:
+
+- Done or not done
+- An amount with a target and a unit
+- Steps, water or sleep with a target, filled in from the client's own entries
+
+The client records the day's habits from the home page. Planned days done in a row make a streak, and streaks of 3, 7, 14, 30, 60, 100, 200 and 365 days earn a badge. The coach sees each habit's days, streak and badges.
+
 ---
 
 **Goal:** not merely a Workout App or Diet App, but a complete Online Coaching Management Platform for coaches and clients.
