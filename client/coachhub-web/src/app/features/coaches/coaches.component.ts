@@ -76,6 +76,7 @@ export class CoachesComponent implements OnInit {
   }
 
   toggle(coach: Coach): void {
+    if (coach.isActive && !confirm(this.i18n.translate('coaches.confirmDeactivate', { name: coach.displayName }))) return;
     this.error.set(''); this.message.set('');
     this.data.update(coach.id, { displayName: coach.displayName, isActive: !coach.isActive }).subscribe({
       next: updated => { this.message.set(this.i18n.translate(updated.isActive ? 'coaches.nowActive' : 'coaches.nowInactive', { name: updated.displayName })); this.load(); },

@@ -1,16 +1,17 @@
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using CoachHub.Application.Communications;
 
 namespace CoachHub.Infrastructure.Communications;
 
 /// <summary>
 /// Renders a message in its brand's email layout (§63 email branding): the brand name in its
-/// primary color, the brand's header and footer, and the body. Every value is HTML-encoded, so
-/// brand text and message bodies cannot inject markup. An Arabic message is laid out right to left, and each
+/// primary color, the brand's header and footer, and the body. Web addresses become links. Every value is
+/// HTML-encoded, so brand text and message bodies cannot inject markup. An Arabic message is laid out right to left, and each
 /// text in its own direction, because a brand's header may be in the other language.
 /// </summary>
-public static class BrandedEmail
+public static partial class BrandedEmail
 {
     public static (string Html, string Text) Render(OutgoingMessage message)
     {
@@ -55,8 +56,26 @@ public static class BrandedEmail
 
     private static string Encode(string value) => WebUtility.HtmlEncode(value);
 
-    private static string Paragraphs(string value) =>
-        Encode(value.Replace("\r\n", "\n", StringComparison.Ordinal)).Replace("\n", "<br>", StringComparison.Ordinal);
+    private static string Paragraphs(string value)
+    {
+        var text = value.Replace("\r\n", "\n", StringComparison.Ordinal);
+        var html = new StringBuilder();
+        var written = 0;
+        foreach (Match link in WebAddress().Matches(text))
+        {
+            var address = Encode(link.Value);
+            html.Append(Lines(text[written..link.Index]))
+                .Append("<a href=\"").Append(address).Append("\" dir=\"ltr\" style=\"color:#175cd3;word-break:break-all\">").Append(address).Append("</a>");
+            written = link.Index + link.Length;
+        }
+        return html.Append(Lines(text[written..])).ToString();
+
+        static string Lines(string part) => Encode(part).Replace("\n", "<br>", StringComparison.Ordinal);
+    }
+
+    /// <summary>A web address in a text, without the punctuation that ends the sentence around it.</summary>
+    [GeneratedRegex("""https?://[^\s<>"']*[^\s<>"'.,;:!?()،؛؟]""", RegexOptions.IgnoreCase)]
+    private static partial Regex WebAddress();
 
     private static bool IsHexColor(string value) =>
         value.Length == 7 && value[0] == '#' && value.Skip(1).All(Uri.IsHexDigit);

@@ -24,6 +24,7 @@ export const chat = defineTranslations({
     'chat.placeholder': 'Write a message…',
     'chat.message': 'Message',
     'chat.send': 'Send',
+    'chat.readOnly': 'You can read this chat, but you can’t send messages now.',
   },
   ar: {
     'chat.eyebrow': 'المحادثة',
@@ -47,5 +48,6 @@ export const chat = defineTranslations({
     'chat.placeholder': 'اكتب رسالة…',
     'chat.message': 'الرسالة',
     'chat.send': 'إرسال',
+    'chat.readOnly': 'يمكنك قراءة هذه المحادثة، لكن لا يمكنك إرسال رسائل الآن.',
   },
 });

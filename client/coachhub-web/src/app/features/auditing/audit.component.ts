@@ -14,9 +14,10 @@ const coachEntityTypes = [
   'Client', 'ClientTransfer', 'Subscription', 'Invoice', 'Payment', 'FormDefinition', 'FormSubmission', 'DietPlan', 'Meal', 'WorkoutPlan',
   'WorkoutDay', 'FoodItem', 'FoodItemChange', 'Exercise', 'ExerciseChange', 'Package', 'MediaAsset', 'User', 'UserSession',
   'CoachClientRules', 'CoachAccessRule', 'ClientHandover', 'Automation', 'AutomationRun', 'AutomationRunStep', 'Habit', 'HabitLog', 'GroupMessage',
+  'CoachSubscription', 'CoachPayment',
 ];
 const adminEntityTypes = [
-  'Coach', 'User', 'UserSession', 'FoodItem', 'Exercise', 'TestDefinition', 'FoodCategory', 'ExerciseCategory', 'Equipment', 'MuscleGroup',
+  'Coach', 'PlatformPlan', 'CoachSubscription', 'CoachPayment', 'User', 'UserSession', 'FoodItem', 'Exercise', 'TestDefinition', 'FoodCategory', 'ExerciseCategory', 'Equipment', 'MuscleGroup',
   'Currency', 'Brand', 'PlatformSettings', 'SubscriptionAccessRule', 'MediaAsset', 'DataExport',
 ];
 

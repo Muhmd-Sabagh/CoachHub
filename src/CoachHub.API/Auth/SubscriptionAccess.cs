@@ -21,7 +21,8 @@ public sealed class SubscriptionAccessRequirement : IAuthorizationRequirement;
 
 /// <summary>
 /// Applies the access rules (§57), the coach's own over the Administrator's default (P29), to client
-/// endpoints that declare a <see cref="ClientFeatureAttribute"/>: reading (GET, HEAD) needs Full or Read-only access, anything else needs Full. Endpoints without a feature, such as
+/// endpoints that declare a <see cref="ClientFeatureAttribute"/>: reading (GET, HEAD, and what declares
+/// <see cref="AllowedWhenReadOnlyAttribute"/>) needs Full or Read-only access, anything else needs Full. Endpoints without a feature, such as
 /// the account, notifications and the access summary, are never restricted.
 /// </summary>
 public sealed class SubscriptionAccessHandler : AuthorizationHandler<SubscriptionAccessRequirement>
@@ -35,7 +36,8 @@ public sealed class SubscriptionAccessHandler : AuthorizationHandler<Subscriptio
             context.Succeed(requirement);
             return;
         }
-        var write = !HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method);
+        var write = !HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method) &&
+            http.GetEndpoint()?.Metadata.GetMetadata<AllowedWhenReadOnlyAttribute>() is null;
         var decision = await http.RequestServices.GetRequiredService<SubscriptionAccessService>()
             .CheckAsync(clientId, feature.Feature, write, http.RequestAborted);
         if (decision.Allowed) context.Succeed(requirement);

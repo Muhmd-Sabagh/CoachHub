@@ -1601,9 +1601,9 @@ th.actions, td.actions { display: table-cell; text-align: end; }
   .list-table, .list-table tbody, .list-table tr, .list-table td { display: block; }
   .list-table thead { display: none; }
   .list-table tr { padding: 14px 20px; border-bottom: 1px solid var(--gray-200); }
-  .list-table td { padding: 3px 0; border: 0; }
+  .list-table td { padding: 3px 0; border: 0; overflow-wrap: anywhere; }
   .list-table td.table-message { padding: 24px 0; }
-  .list-table td[data-label] { display: grid; grid-template-columns: minmax(90px, 34%) 1fr; gap: 2px 12px; justify-items: start; }
+  .list-table td[data-label] { display: grid; grid-template-columns: minmax(90px, 34%) minmax(0, 1fr); gap: 2px 12px; justify-items: start; }
   .list-table td[data-label]::before { content: attr(data-label); color: var(--gray-500); font-size: 13px; }
   .list-table td[data-label] > * { grid-column: 2; margin-top: 0; }
   .list-table td.actions, .list-table td > .actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 16px; padding-top: 6px; text-align: start; }

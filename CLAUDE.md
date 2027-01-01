@@ -117,7 +117,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 - **Coach plans (D8)** — implemented in P26; see `docs/product/phases/P26_COACH_PLANS.md`.
   - What coaches pay the platform (`CoachPlans` folders: `PlatformPlan`, `CoachSubscription`, `CoachPayment`) is separate from client billing. These coach rows are `IPlatformManaged`: the Administrator writes them, the coach reads their own, clients see nothing.
   - `CoachSubscription.StatusOn` has an SQL twin, `CoachPlanQueries.WithPlanStatus`; keep them identical. The end date is the first day without the plan, then `GraceDays` (7) of full use, then read-only for the coach and their clients.
-  - Read-only is enforced by the `CoachOnly`/`CoachOrAdmin` policies (`WorkspaceAccessRequirement`) and, for clients, by `SubscriptionAccessService`. A coach POST that changes nothing declares `[AllowedWhenReadOnly]`.
+  - Read-only is enforced by the `CoachOnly`/`CoachOrAdmin` policies (`WorkspaceAccessRequirement`) and, for clients, by `SubscriptionAccessService`. A coach or client POST that changes nothing, such as marking messages read, declares `[AllowedWhenReadOnly]`.
   - Anything that adds an active client or a file asks `IWorkspaceLimits` first; files go through `MediaService`, which does.
   - Coaches and clients get their login from an invitation (`InvitationLinks`); nobody types another person's password. The exception is administrators' accounts.
 
