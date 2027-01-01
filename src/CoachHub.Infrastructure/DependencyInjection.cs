@@ -56,6 +56,8 @@ using CoachHub.Infrastructure.ClientFiles;
 using CoachHub.Infrastructure.Dashboards;
 using CoachHub.Application.Automations;
 using CoachHub.Application.Habits;
+using CoachHub.Application.GroupMessages;
+using CoachHub.Infrastructure.GroupMessages;
 using CoachHub.Infrastructure.Habits;
 using CoachHub.Infrastructure.Automations;
 using CoachHub.Infrastructure.Notifications;
@@ -146,6 +148,9 @@ public static class DependencyInjection
         services.AddHostedService<EventNotificationWorker>();
         services.AddHostedService<SubscriptionScheduleWorker>();
         services.AddHostedService<AutomationWorker>();
+        services.AddSingleton<GroupMessageSignal>();
+        services.AddSingleton<IGroupMessageSignal>(provider => provider.GetRequiredService<GroupMessageSignal>());
+        services.AddHostedService<GroupMessageWorker>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
         services.AddScoped<AdminBootstrapper>();
 
@@ -220,6 +225,7 @@ public static class DependencyInjection
         services.AddScoped<IHandoverRepository, HandoverRepository>();
         services.AddScoped<IAutomationRepository, AutomationRepository>();
         services.AddScoped<IHabitRepository, HabitRepository>();
+        services.AddScoped<IGroupMessageRepository, GroupMessageRepository>();
         if (fileSystem)
         {
             services.AddSingleton<MediaFolder>();

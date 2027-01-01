@@ -18,7 +18,8 @@ import { ChatThreadComponent } from './chat-thread.component';
   imports: [FormsModule, RouterLink, ChatThreadComponent, ...I18N_PIPES],
   template: `
     <section class="dashboard-hero"><div><p class="eyebrow">{{ 'messages.eyebrow' | translate }}</p><h1>{{ 'messages.title' | translate }}</h1>
-      <p>{{ 'messages.intro' | translate }}</p></div></section>
+      <p>{{ 'messages.intro' | translate }}</p></div>
+      <a class="button button-secondary" routerLink="/messages/many">{{ 'groupMessages.title' | translate }}</a></section>
     @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
     <div class="layout" [class.has-selection]="!!selected()">
       <section class="card workbench list">
