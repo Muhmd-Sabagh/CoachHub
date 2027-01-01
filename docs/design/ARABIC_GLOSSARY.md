@@ -87,6 +87,7 @@ Added with the staff screens; for owner approval with the rest.
 | Habit | عادة | P32 |
 | Days in a row (streak) | أيام متتالية | P32 |
 | Badge | وسام (أوسمة) | P32 |
+| Message to many clients | رسالة إلى عدة عملاء | P33 |
 | Plan template | قالب الخطة | A plan without a client |
 
 ## For the reviewer

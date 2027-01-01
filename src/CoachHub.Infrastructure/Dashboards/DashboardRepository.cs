@@ -16,6 +16,7 @@ using CoachHub.Domain.DietPlanning;
 using CoachHub.Domain.FoodTracking;
 using CoachHub.Domain.Media;
 using CoachHub.Domain.PlanDelivery;
+using CoachHub.Domain.GroupMessages;
 using CoachHub.Domain.Habits;
 using CoachHub.Domain.Progress;
 using CoachHub.Domain.ReferenceData;
@@ -38,7 +39,7 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
 
     // Account and delivery bookkeeping (sign-ins, session refreshes, notifications) stays in the audit trail but would
     // crowd the coaching changes out of the dashboard's recent activity (P18).
-    private static readonly string[] BookkeepingTypes = [nameof(UserSession), nameof(Notification)];
+    private static readonly string[] BookkeepingTypes = [nameof(UserSession), nameof(Notification), nameof(GroupMessageRecipient)];
 
     public Task<IReadOnlyList<RevenueRow>> RevenueRowsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
         RevenueQuery.RowsAsync(dbContext, from, to, cancellationToken);
@@ -81,7 +82,9 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
 
     private async Task<IReadOnlyList<ActivityItem>> RecentActivityAsync(IQueryable<Client> clients, CancellationToken cancellationToken)
     {
-        var audit = await dbContext.Set<AuditEntry>().AsNoTracking().SeekOptionalCoach(dbContext).Where(x => !BookkeepingTypes.Contains(x.EntityType))
+        var audit = await dbContext.Set<AuditEntry>().AsNoTracking().SeekOptionalCoach(dbContext).Where(x => !BookkeepingTypes.Contains(x.EntityType) &&
+                // One group message (P33) would fill the list with a line per client; the message itself is listed once.
+                !(x.ActorKind == AuditActorKind.System && (x.EntityType == nameof(ChatMessage) || x.EntityType == nameof(Conversation))))
             .OrderByDescending(x => x.OccurredAt).Take(RecentActivityWindow)
             .Select(x => new { x.OccurredAt, x.ActorUserId, x.ActorDisplayName, x.ActorKind, x.EntityType, x.Operation, x.ClientId })
             .ToArrayAsync(cancellationToken);

@@ -1,6 +1,7 @@
 using CoachHub.Infrastructure.Automations;
 using CoachHub.Infrastructure.Clients;
 using CoachHub.Infrastructure.Communications;
+using CoachHub.Infrastructure.GroupMessages;
 using CoachHub.Infrastructure.Notifications;
 using CoachHub.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
@@ -41,6 +42,7 @@ public sealed class WorkerPassTests(CoachHubSqlApiFactory factory) : IClassFixtu
 
     [Theory]
     [InlineData(typeof(AutomationWorker))]
+    [InlineData(typeof(GroupMessageWorker))]
     [InlineData(typeof(NotificationDispatcher))]
     [InlineData(typeof(EventNotificationWorker))]
     [InlineData(typeof(SubscriptionScheduleWorker))]
@@ -49,7 +51,7 @@ public sealed class WorkerPassTests(CoachHubSqlApiFactory factory) : IClassFixtu
         await using var other = await HoldAsync(worker.Name);
         var log = new CapturingLoggerFactory();
         var services = new ServiceCollection().AddSingleton<ILoggerFactory>(log)
-            .AddSingleton(typeof(ILogger<>), typeof(Logger<>)).BuildServiceProvider();
+            .AddSingleton(typeof(ILogger<>), typeof(Logger<>)).AddSingleton<GroupMessageSignal>().BuildServiceProvider();
         using var service = (BackgroundService)ActivatorUtilities.CreateInstance(services, worker, Scopes);
 
         await service.StartAsync(CancellationToken.None);
@@ -62,7 +64,7 @@ public sealed class WorkerPassTests(CoachHubSqlApiFactory factory) : IClassFixtu
     [Fact]
     public void Every_hosted_worker_is_covered() =>
         Assert.Equal(
-            [nameof(AutomationWorker), nameof(EventNotificationWorker), nameof(NotificationDispatcher), nameof(SubscriptionScheduleWorker)],
+            [nameof(AutomationWorker), nameof(EventNotificationWorker), nameof(GroupMessageWorker), nameof(NotificationDispatcher), nameof(SubscriptionScheduleWorker)],
             factory.Services.GetServices<IHostedService>().OfType<BackgroundService>()
                 .Where(x => x.GetType().Namespace!.StartsWith("CoachHub", StringComparison.Ordinal))
                 .Select(x => x.GetType().Name).Order());

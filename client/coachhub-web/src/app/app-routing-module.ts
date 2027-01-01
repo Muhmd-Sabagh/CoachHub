@@ -54,6 +54,7 @@ const routes: Routes = [
           { path: 'assessments', component: AssessmentsComponent },
           { path: 'calendar', loadComponent: () => import('./features/calendar/coach-calendar.component').then(m => m.CoachCalendarComponent) },
           { path: 'messages', loadComponent: () => import('./features/chat/messages.component').then(m => m.MessagesComponent) },
+          { path: 'messages/many', loadComponent: () => import('./features/group-messages/group-messages.component').then(m => m.GroupMessagesComponent) },
           { path: 'check-ins', loadComponent: () => import('./features/check-ins/check-ins.component').then(m => m.CheckInsComponent) },
           { path: 'automations', loadComponent: () => import('./features/automations/automations.component').then(m => m.AutomationsComponent) },
           { path: 'plans', component: PlansComponent },

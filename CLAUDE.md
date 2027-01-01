@@ -16,7 +16,7 @@ CoachHub is a multi-coach online coaching platform: a .NET 10 modular monolith A
 | **D6** | Dashboards report **revenue** (per currency, with a defined recognition rule). |
 | **D8** | The Administrator runs the **platform** (coaches, their plans, defaults) and never sees a coach's clients: counts only. |
 
-**[docs/product/ROADMAP.md](docs/product/ROADMAP.md)** sets the approved phase order (P0–P18, then P18A, P19–P24, P25–P30, P31 and P32; P27 is postponed) and per-phase scope. Work one phase at a time on a `phase/pNN-<slug>` branch and record each phase in `docs/product/phases/PNN_<NAME>.md`.
+**[docs/product/ROADMAP.md](docs/product/ROADMAP.md)** sets the approved phase order (P0–P18, then P18A, P19–P24, P25–P30 and P31–P33; P27 is postponed) and per-phase scope. Work one phase at a time on a `phase/pNN-<slug>` branch and record each phase in `docs/product/phases/PNN_<NAME>.md`.
 
 The owner settled these on 2026-10-12, in addition to D1–D6:
 
@@ -135,6 +135,10 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
   - Streaks and badges are calculated by `HabitProgress`, never stored. A habit's target and weekdays live in dated `HabitTerms`: read them with `TermsOn(day)`, never the latest ones for a past day.
   - Steps, water and sleep habits read the P11 entries; only the other kinds have `HabitLog` rows. Habits are not part of the adherence score.
 
+- **One message to many clients (§66)** — implemented in P33; see `docs/product/phases/P33_GROUP_MESSAGES.md`.
+  - `GroupMessage` is the coach's record; each client gets an ordinary `ChatMessage` through `ChatService`, sent by `GroupMessageSender` in the background. Never send to many clients inside a request.
+  - A client never learns that others got the message. Recipient rows belong to the coach: a handover deletes them.
+
 - **Tenancy (D1, D7)** — implemented in P1; see `docs/product/phases/P01_TENANCY.md`.
   - A coach-owned entity implements `ITenantOwned` (or `IOptionalTenantOwned`) from `Domain/Common/TenantOwnership.cs` and takes `coachId` in its `Create` factory. `TenantModel` then adds its `Coach` foreign key and global query filter automatically; never filter by coach by hand.
   - `ICurrentUser.Scope` (Application) drives the filters: system work is `Unrestricted`, an administrator sees platform rows only (`Platform`, D8), a coach sees their tenant, a client sees only their own rows, anonymous callers see nothing. `CoachHubDbContext` also rejects cross-tenant writes on save.
@@ -238,7 +242,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 
 The codebase implements phases 0–21 of the legacy migration, reworked by product phases P0–P18. Known gaps against REQUIREMENTS.md:
 
-- product phases P0–P18, P10A, P18A (cleanup), P19 (localisation; the client area in Arabic) P20 (photo privacy, check-in search, uploaded videos, tests in the dashboard and reports, metric units), P21 (every staff screen, server message, PDF label and CSV header in Arabic) and P22 (tracking correctness and subscription operations) are delivered. P23's repository work is done (dependencies, runtime requirement, re-review, query plans, runbook; `docs/product/phases/P23_RELEASE_READINESS.md`). P24 (the coach trial's six features, `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`), P25 (platform boundary), P26 (coach plans), P28 (default foods and exercises per coach) and P29 (coach's client rules, handover) are delivered too. P30's full test passed (`docs/product/phases/P30_FULL_TEST.md`), and P31 (automatic steps) and P32 (habits, streaks and badges) are delivered. What remains is staging and the owner's production sign-off (`docs/deployment/PRODUCTION_SIGNOFF.md`).
+- product phases P0–P18, P10A, P18A (cleanup), P19 (localisation; the client area in Arabic) P20 (photo privacy, check-in search, uploaded videos, tests in the dashboard and reports, metric units), P21 (every staff screen, server message, PDF label and CSV header in Arabic) and P22 (tracking correctness and subscription operations) are delivered. P23's repository work is done (dependencies, runtime requirement, re-review, query plans, runbook; `docs/product/phases/P23_RELEASE_READINESS.md`). P24 (the coach trial's six features, `docs/product/phases/P24_COACH_TRIAL_FEATURES.md`), P25 (platform boundary), P26 (coach plans), P28 (default foods and exercises per coach) and P29 (coach's client rules, handover) are delivered too. P30's full test passed (`docs/product/phases/P30_FULL_TEST.md`), and P31 (automatic steps), P32 (habits, streaks and badges) and P33 (one message to many clients) are delivered. What remains is staging and the owner's production sign-off (`docs/deployment/PRODUCTION_SIGNOFF.md`).
 - Scale-out (more than one API instance) is backlog: SignalR has no backplane.
 
 Treat these as planned rework, not conventions to preserve.

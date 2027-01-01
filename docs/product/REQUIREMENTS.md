@@ -1066,6 +1066,10 @@ Added on 2027-01-01 (P32). A coach gives a client habits for chosen days of the 
 
 The client records the day's habits from the home page. Planned days done in a row make a streak, and streaks of 3, 7, 14, 30, 60, 100, 200 and 365 days earn a badge. The coach sees each habit's days, streak and badges.
 
+## 66. One Message to Many Clients
+
+Added on 2027-01-01 (P33). A coach writes one message and sends it to the active clients they choose, by name or by group, such as clients with an overdue check-in. Each client gets it in their own chat, with their own name in it if the coach wants, and doesn't see who else got it. The coach sees who got the message and who read it.
+
 ---
 
 **Goal:** not merely a Workout App or Diet App, but a complete Online Coaching Management Platform for coaches and clients.

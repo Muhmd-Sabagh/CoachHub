@@ -17,6 +17,7 @@ using CoachHub.Domain.ClientFiles;
 using CoachHub.Domain.Coaches;
 using CoachHub.Domain.Communications;
 using CoachHub.Domain.FitnessTests;
+using CoachHub.Domain.GroupMessages;
 using CoachHub.Domain.Habits;
 using CoachHub.Domain.Progress;
 using CoachHub.Domain.WorkoutTracking;
@@ -283,6 +284,9 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
         // Automatic steps are the previous coach's own messages and templates, so they end with the move (P31).
         dbContext.RemoveRange(await dbContext.Set<AutomationRun>().Include(run => run.Steps)
             .Where(run => run.ClientId == client.Id).ToArrayAsync(cancellationToken));
+        // The same goes for the record of group messages the client was part of (P33).
+        dbContext.RemoveRange(await dbContext.Set<GroupMessageRecipient>()
+            .Where(recipient => recipient.ClientId == client.Id).ToArrayAsync(cancellationToken));
         // The open chat is archived: readable by the client only; the new coach starts a new one (P14, owner decision).
         var openChat = await dbContext.Set<Conversation>().IgnoreQueryFilters()
             .SingleOrDefaultAsync(conversation => conversation.ClientId == client.Id && !conversation.IsArchived, cancellationToken);

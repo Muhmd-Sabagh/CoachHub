@@ -147,6 +147,7 @@ async function seed() {
   await call(coachToken, 'PUT', `/api/v1/clients/${client.id}/calendar/training-days`, { weekdays: ['Monday', 'Wednesday', 'Friday'] });
   await call(coachToken, 'POST', '/api/v1/calendar/events', { clientId: client.id, kind: 'Event', title: 'Smoke event', date: today, visibleToClient: true });
   // Automatic steps the client is on (P31): the first has run, the second waits.
+  await call(coachToken, 'POST', '/api/v1/group-messages', { text: 'Hi {name}! (smoke test to many)', clientIds: [client.id] });
   const steps = await call(coachToken, 'POST', '/api/v1/automations', { name: `Smoke steps ${tag}`, isActive: true, startsForNewClients: false, runsAt: '00:00:00',
     steps: [{ day: 1, kind: 'SendMessage', text: 'Welcome, {name}!' }, { day: 7, kind: 'SendMessage', text: 'How was your first week?' }] });
   await call(coachToken, 'POST', `/api/v1/clients/${client.id}/automations`, { automationId: steps.id });
@@ -165,7 +166,7 @@ async function seed() {
 }
 
 const coachPages = (clientId) => [
-  '/dashboard', '/clients', `/clients/${clientId}`, '/subscriptions', '/assessments', '/automations', '/fitness-tests', '/calendar', '/messages',
+  '/dashboard', '/clients', `/clients/${clientId}`, '/subscriptions', '/assessments', '/automations', '/fitness-tests', '/calendar', '/messages', '/messages/many',
   '/check-ins', '/nutrition', '/training', '/plans', '/operations', '/audit', '/settings/branding', '/settings/reference-data',
   '/settings/plan', '/account',
 ];
