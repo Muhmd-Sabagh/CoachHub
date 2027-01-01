@@ -60,7 +60,7 @@
 
 Evening round on the owner's computer:
 
-- Text people typed follows its own language: `dir="auto"` on a chat message, `<bdi>` around notes, replies and reasons, and `unicode-bidi: plaintext` on every text box.
+- Text people typed follows its own language: `dir="auto"` on a chat message, `<bdi>` around notes, replies and reasons, and `unicode-bidi: plaintext` on every text box. Where such text is cut with "…", put the cut on the `<bdi>`, or the wrong end disappears.
 - Times are 24-hour everywhere: use `HH:mm`, never Angular's `shortTime` or `medium`.
 - On a phone an empty `.table-scroll` table shows only its sentence, at the width of the screen.
 
