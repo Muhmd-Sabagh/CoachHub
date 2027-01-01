@@ -50,6 +50,14 @@
 - Saving private notes confirms, and keeps a message that is being written.
 - Recent activity names a client once; prices always show two decimals; a list nobody can add to says who can.
 
+## Follow-up: second browser test (2027-01-01)
+
+- A dialog that creates something opens empty, never with the last entry's values.
+- A search that finds nothing says so and what to do next.
+- A link inside a sentence is underlined and in the brand's text colour (`p > a` without a class).
+- Actions stand on their own row, not inside a detail tile (`.client-links`).
+- Arabic dates use the Arabic comma: `I18nService.formatDate` replaces Angular's.
+
 ## Verification
 
 - Unit tests (new: theme contrast, status tones, menu per role), production build, dead-code check and translation check.

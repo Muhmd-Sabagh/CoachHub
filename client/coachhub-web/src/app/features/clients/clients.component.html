@@ -137,11 +137,13 @@
         <button class="icon-button" type="button" [attr.aria-label]="'common.close' | translate" (click)="detailOpen.set(false)">×</button>
       </header>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+      <div class="client-links">
+        <a class="button button-secondary" [routerLink]="['/clients', d.client.id]">{{ 'clients.openProfile' | translate }}</a>
+        @if (!subscriptionsWorkspace && d.client.isActive) { <button class="button button-secondary" type="button" (click)="handingOver.set(d.client)">{{ 'handover.open' | translate }}</button> }
+      </div>
       <div class="detail-grid">
         <div>
           <span>{{ 'common.status' | translate }}</span><app-status-badge [value]="d.client.status" enumName="clientStatus" />
-          <a class="link-button" [routerLink]="['/clients', d.client.id]">{{ 'clients.openProfile' | translate }}</a>
-          @if (!subscriptionsWorkspace && d.client.isActive) { <button class="link-button" type="button" (click)="handingOver.set(d.client)">{{ 'handover.open' | translate }}</button> }
         </div>
         <div>
           <span>{{ 'clients.joined' | translate }}</span><strong>{{ d.client.joinDate | localDate: 'd MMM y' }}</strong>

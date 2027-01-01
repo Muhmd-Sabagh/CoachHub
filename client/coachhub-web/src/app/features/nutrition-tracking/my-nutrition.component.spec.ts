@@ -65,4 +65,16 @@ describe('MyNutritionComponent', () => {
     expect(meal().querySelector('.meal-top button')).toBeNull();
     expect(root.querySelector('.add-food')).toBeNull();
   });
+
+  it('says when a search finds no food', async () => {
+    await show([]);
+    const input = root.querySelector('.search-row input') as HTMLInputElement;
+    input.value = 'oil';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    (root.querySelector('.search-row button') as HTMLButtonElement).click();
+    http.expectOne(x => x.url.endsWith('/foods')).flush({ items: [], pageNumber: 1, pageSize: 20, totalCount: 0 });
+    await settle();
+    expect(root.querySelector('.add-food [role=status]')?.textContent).toContain('No food found for “oil”');
+  });
 });

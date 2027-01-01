@@ -15,7 +15,7 @@
       ><button class="button button-secondary" type="button" (click)="reset()">{{ 'common.reset' | translate }}</button>
     </form>
     @if (tab() === 'forms') {
-      <button class="button button-primary" (click)="error.set(''); formEditor.set(true)">{{ 'assess.create' | translate }}</button>
+      <button class="button button-primary" (click)="startForm()">{{ 'assess.create' | translate }}</button>
     }
   </div>
   @if (error()) {

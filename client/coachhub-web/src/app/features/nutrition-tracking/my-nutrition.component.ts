@@ -166,6 +166,7 @@ import {
                 <li class="food-line"><span translate="no"><bdi>{{ f | localName }}</bdi></span><button class="link-button" type="button" (click)="pick(f)">{{ 'nutrition.choose' | translate }}</button></li>
               }
             </ul>
+            @if (notFound(); as searched) { <p class="muted" role="status">{{ 'nutrition.noFoods' | translate: { term: searched } }}</p> }
             @if (picked(); as f) {
               <div class="pick-row">
                 <strong translate="no"><bdi>{{ f | localName }}</bdi></strong>
@@ -254,6 +255,8 @@ export class MyNutritionComponent implements OnInit {
   readonly custom = signal(false);
   readonly term = signal('');
   readonly results = signal<DiaryFood[]>([]);
+  /** The search that found nothing, until the next one. */
+  readonly notFound = signal('');
   readonly picked = signal<DiaryFood | null>(null);
   readonly quantity = signal<number | null>(null);
   readonly unitId = signal<string | null>(null);
@@ -352,8 +355,9 @@ export class MyNutritionComponent implements OnInit {
   search(): void {
     const term = this.term().trim();
     if (!term) return;
+    this.notFound.set('');
     this.api.searchFoods(term).subscribe({
-      next: page => (this.results.set(page.items)),
+      next: page => { this.results.set(page.items); this.notFound.set(page.items.length ? '' : term); },
       error: e => (this.error.set(apiErrorMessage(e))),
     });
   }
