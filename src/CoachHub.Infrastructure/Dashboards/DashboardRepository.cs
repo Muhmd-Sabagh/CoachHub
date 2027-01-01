@@ -16,6 +16,7 @@ using CoachHub.Domain.DietPlanning;
 using CoachHub.Domain.FoodTracking;
 using CoachHub.Domain.Media;
 using CoachHub.Domain.PlanDelivery;
+using CoachHub.Domain.Habits;
 using CoachHub.Domain.Progress;
 using CoachHub.Domain.ReferenceData;
 using CoachHub.Domain.WorkoutPlanning;
@@ -126,7 +127,8 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
             await All<BodyMeasurement>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
             await All<SleepEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
             await All<StepsEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
-            await All<WaterEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken);
+            await All<WaterEntry>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken) +
+            await All<HabitLog>().CountAsync(x => x.Date >= from && x.Date <= to, cancellationToken);
         var usage = new PlatformUsage(
             await All<WorkoutSession>().CountAsync(x => x.CompletedAt >= start && x.CompletedAt < end, cancellationToken),
             await All<FoodLogEntry>().CountAsync(x => x.LoggedAt >= start && x.LoggedAt < end, cancellationToken),

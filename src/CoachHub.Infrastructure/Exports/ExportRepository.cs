@@ -7,6 +7,7 @@ using CoachHub.Domain.Clients;
 using CoachHub.Domain.Coaches;
 using CoachHub.Domain.FitnessTests;
 using CoachHub.Domain.FoodTracking;
+using CoachHub.Domain.Habits;
 using CoachHub.Domain.Progress;
 using CoachHub.Domain.Training;
 using CoachHub.Domain.WorkoutTracking;
@@ -44,7 +45,8 @@ public sealed class ExportRepository(CoachHubDbContext dbContext, ICurrentUser c
         await Entries<BodyMeasurement>(clientId, cancellationToken),
         await Entries<SleepEntry>(clientId, cancellationToken),
         await Entries<StepsEntry>(clientId, cancellationToken),
-        await Entries<WaterEntry>(clientId, cancellationToken));
+        await Entries<WaterEntry>(clientId, cancellationToken),
+        await HabitsAsync(clientId, cancellationToken));
 
     public async Task<IReadOnlyList<FoodLogEntry>> FoodLogAsync(Guid clientId, CancellationToken cancellationToken) =>
         await dbContext.Set<FoodLogEntry>().AsNoTracking().Where(x => x.ClientId == clientId).ToArrayAsync(cancellationToken);
@@ -85,6 +87,11 @@ public sealed class ExportRepository(CoachHubDbContext dbContext, ICurrentUser c
             new Dictionary<string, (object? From, object? To)> { ["Dataset"] = (null, dataset), ["Rows"] = (null, rows) });
         await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    private async Task<IReadOnlyList<(Habit Habit, HabitLog Log)>> HabitsAsync(Guid clientId, CancellationToken cancellationToken) =>
+        (await dbContext.Set<HabitLog>().AsNoTracking().Where(x => x.ClientId == clientId)
+            .Join(dbContext.Set<Habit>().AsNoTracking(), log => log.HabitId, habit => habit.Id, (log, habit) => new { habit, log })
+            .ToArrayAsync(cancellationToken)).Select(x => (x.habit, x.log)).ToArray();
 
     private async Task<IReadOnlyList<T>> Entries<T>(Guid clientId, CancellationToken cancellationToken) where T : ProgressEntry =>
         await dbContext.Set<T>().AsNoTracking().Where(x => x.ClientId == clientId).OrderBy(x => x.Date).ToArrayAsync(cancellationToken);

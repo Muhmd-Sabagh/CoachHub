@@ -150,6 +150,12 @@ async function seed() {
   const steps = await call(coachToken, 'POST', '/api/v1/automations', { name: `Smoke steps ${tag}`, isActive: true, startsForNewClients: false, runsAt: '00:00:00',
     steps: [{ day: 1, kind: 'SendMessage', text: 'Welcome, {name}!' }, { day: 7, kind: 'SendMessage', text: 'How was your first week?' }] });
   await call(coachToken, 'POST', `/api/v1/clients/${client.id}/automations`, { automationId: steps.id });
+  // Habits (P32): one to mark, one with an amount, one filled in from the steps above.
+  const habit = { notes: null, unit: null, target: null, weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] };
+  const stretch = await call(coachToken, 'POST', `/api/v1/clients/${client.id}/habits`, { ...habit, kind: 'CheckOff', name: 'Stretch', notes: 'Ten minutes' });
+  await call(coachToken, 'POST', `/api/v1/clients/${client.id}/habits`, { ...habit, kind: 'Amount', name: 'Read', unit: 'pages', target: 10 });
+  await call(coachToken, 'POST', `/api/v1/clients/${client.id}/habits`, { ...habit, kind: 'Steps', name: 'Walk', target: 8000 });
+  await call(clientToken, 'PUT', `/api/v1/me/habits/${stretch.id}/days/${today}`, { value: 1 });
   // Coach A's own rules for clients, and an open offer to hand the client to coach B, still waiting for the client (P29).
   const rules = await call(coachToken, 'GET', '/api/v1/settings/subscriptions');
   await call(coachToken, 'PUT', '/api/v1/settings/subscriptions', { ...rules, rules: rules.rules.map((x) => (x.status === 'Expired' && x.feature === 'Files' ? { ...x, access: 'Blocked' } : x)) });
@@ -167,10 +173,10 @@ const adminPages = ['/dashboard', '/coaches', '/platform-plans', '/nutrition', '
   '/settings/reference-data', '/account'];
 // The administrator has no screen about clients (P25): these addresses must lead back to the dashboard.
 const closedToAdmin = (clientId) => coachPages(clientId).filter((path) => !adminPages.includes(path));
-const clientPages = ['/app', '/app/nutrition', '/app/training', '/app/progress', '/app/tests', '/app/calendar', '/app/chat', '/app/files',
+const clientPages = ['/app', '/app/nutrition', '/app/training', '/app/progress', '/app/habits', '/app/tests', '/app/calendar', '/app/chat', '/app/files',
   '/app/forms', '/app/account'];
 // The client profile's tabs, opened by their buttons.
-const profileTabs = ['overview', 'profile', 'workout', 'nutrition', 'diary', 'progress', 'measurements', 'photos', 'checkins', 'tests', 'calendar',
+const profileTabs = ['overview', 'profile', 'workout', 'nutrition', 'diary', 'progress', 'measurements', 'photos', 'habits', 'checkins', 'tests', 'calendar',
   'reports', 'messages', 'files', 'automations'];
 
 const viewports = { phone: { width: 390, height: 844 }, desktop: { width: 1366, height: 900 } };

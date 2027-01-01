@@ -23,17 +23,18 @@ import { ChatThreadComponent } from '../chat/chat-thread.component';
 import { ClientFilesComponent } from '../client-files/client-files.component';
 import { CoachCalendarComponent } from '../calendar/coach-calendar.component';
 import { ClientAutomationsComponent } from '../automations/client-automations.component';
+import { ClientHabitsComponent } from '../habits/client-habits.component';
 import { ClientReportsComponent } from '../reports/client-reports.component';
 import { ReferenceDataService, ReferenceRecord } from '../settings/reference-data.service';
 
-type Tab = 'overview' | 'profile' | 'workout' | 'nutrition' | 'diary' | 'progress' | 'measurements' | 'photos' | 'checkins' | 'tests' | 'calendar' | 'reports' | 'messages' | 'files' | 'automations';
+type Tab = 'overview' | 'profile' | 'workout' | 'nutrition' | 'diary' | 'progress' | 'measurements' | 'photos' | 'checkins' | 'tests' | 'calendar' | 'reports' | 'messages' | 'files' | 'automations' | 'habits';
 
 /** Everything about one client in one place (§40), starting with the structured profile (§3). */
 @Component({
-  selector: 'app-client-profile', standalone: true, imports: [FormsModule, RouterLink, StatusBadgeComponent, ...I18N_PIPES, ClientNutritionComponent, ClientTrainingComponent, ClientProgressComponent, CheckInsComponent, ClientTestsComponent, ChatThreadComponent, ClientFilesComponent, CoachCalendarComponent, ClientReportsComponent, ClientAutomationsComponent], templateUrl: './client-profile.component.html' })
+  selector: 'app-client-profile', standalone: true, imports: [FormsModule, RouterLink, StatusBadgeComponent, ...I18N_PIPES, ClientNutritionComponent, ClientTrainingComponent, ClientProgressComponent, CheckInsComponent, ClientTestsComponent, ChatThreadComponent, ClientFilesComponent, CoachCalendarComponent, ClientReportsComponent, ClientAutomationsComponent, ClientHabitsComponent], templateUrl: './client-profile.component.html' })
 export class ClientProfileComponent implements OnInit {
   readonly tabs: Tab[] = [
-    'overview', 'profile', 'workout', 'nutrition', 'diary', 'progress', 'measurements', 'photos', 'checkins', 'tests', 'calendar', 'reports',
+    'overview', 'profile', 'workout', 'nutrition', 'diary', 'progress', 'measurements', 'photos', 'habits', 'checkins', 'tests', 'calendar', 'reports',
     'messages', 'files', 'automations',
   ];
   readonly sexes = ['Female', 'Male'];

@@ -9,6 +9,7 @@ using CoachHub.Domain.CheckIns;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.FitnessTests;
 using CoachHub.Domain.FoodTracking;
+using CoachHub.Domain.Habits;
 using CoachHub.Domain.Progress;
 using CoachHub.Domain.WorkoutTracking;
 
@@ -34,7 +35,8 @@ public sealed record ExportClient(Client Client, string CoachName);
 
 public sealed record ExportProgress(
     IReadOnlyList<WeightEntry> Weights, IReadOnlyList<BodyFatEntry> BodyFat, IReadOnlyList<BodyMeasurement> Measurements,
-    IReadOnlyList<SleepEntry> Sleep, IReadOnlyList<StepsEntry> Steps, IReadOnlyList<WaterEntry> Water);
+    IReadOnlyList<SleepEntry> Sleep, IReadOnlyList<StepsEntry> Steps, IReadOnlyList<WaterEntry> Water,
+    IReadOnlyList<(Habit Habit, HabitLog Log)> Habits);
 
 public sealed record ExportCheckIn(CheckIn CheckIn, string FormName, IReadOnlyList<FormAnswer> Answers, IReadOnlyList<QuestionOption> Options);
 
@@ -141,6 +143,9 @@ public sealed class ExportService(IExportRepository repository, TimeProvider tim
             x.Quality is { } quality ? $"Quality {quality}/5" + (x.Notes is null ? "" : " · " + x.Notes) : x.Notes)));
         rows.AddRange(progress.Steps.Select(x => (x.Date, "Steps", (object?)x.Steps, "steps", x.Source, x.Notes)));
         rows.AddRange(progress.Water.Select(x => (x.Date, "Water", (object?)x.AmountMl, "ml", x.Source, x.Notes)));
+        // Habits for steps, water and sleep are the entries above (P32).
+        rows.AddRange(progress.Habits.Select(x => (x.Log.Date, $"Habit: {x.Habit.Name}", (object?)x.Log.Value,
+            x.Habit.Kind == HabitKind.CheckOff ? "done" : x.Habit.Unit ?? string.Empty, EntrySource.Manual, (string?)null)));
         return (Csv.Write(CsvHeaders.Localize(["Date", "Measure", "Value", "Unit", "Source", "Notes"]),
             rows.OrderBy(x => x.Date).ThenBy(x => x.Measure).Select(x => (IReadOnlyList<object?>)[x.Date, x.Measure, x.Value, x.Unit, x.Source, x.Notes])), rows.Count);
     }

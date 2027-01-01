@@ -2,6 +2,7 @@ using CoachHub.Application.Auditing;
 using CoachHub.Application.Adherence;
 using CoachHub.Application.Assessments;
 using CoachHub.Application.Automations;
+using CoachHub.Application.Habits;
 using CoachHub.Application.Calendar;
 using CoachHub.Application.Chat;
 using CoachHub.Application.CheckIns;
@@ -66,6 +67,7 @@ public static class DependencyInjection
         services.AddScoped<AutomationService>();
         services.AddScoped<INewClientAutomations>(sp => sp.GetRequiredService<AutomationService>());
         services.AddScoped<AutomationRunner>();
+        services.AddScoped<HabitService>();
         services.AddScoped<AutomationStepWork>();
         services.AddScoped<SubscriptionService>();
         services.AddScoped<SubscriptionScheduleService>();

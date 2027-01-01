@@ -1,6 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
@@ -31,7 +31,7 @@ type Section = 'overview' | 'body' | 'photos' | 'lifestyle';
   imports: [FormsModule, RouterLink, TrendChartComponent, PhotoCompareComponent, ClientReportsComponent, TestSummaryComponent, ...I18N_PIPES],
   template: `
     <section class="dashboard-hero"><div><p class="eyebrow">{{ 'progress.eyebrow' | translate }}</p><h1>{{ 'progress.title' | translate }}</h1></div>
-      <a class="button button-secondary" routerLink="/app/tests">{{ 'progress.myTests' | translate }}</a></section>
+      <div class="hero-actions"><a class="button button-secondary" routerLink="/app/habits">{{ 'habits.title' | translate }}</a> <a class="button button-secondary" routerLink="/app/tests">{{ 'progress.myTests' | translate }}</a></div></section>
     <nav class="segmented sections" role="tablist" [attr.aria-label]="'progress.sections' | translate">
       @for (s of sections; track s.id) {
         <button type="button" role="tab" [class.active]="section() === s.id" [attr.aria-selected]="section() === s.id" (click)="open(s.id)">{{ s.label | translate }}</button>
@@ -289,14 +289,15 @@ export class MyProgressComponent implements OnInit {
   readonly sleepQuality = signal<number | null>(null);
   readonly waterMl = signal<number | null>(null);
 
-  constructor(private readonly api: ProgressTrackingService, private readonly i18n: I18nService) {}
+  constructor(private readonly api: ProgressTrackingService, private readonly i18n: I18nService, private readonly route: ActivatedRoute) {}
 
   change(summary: SeriesSummary, unit: TranslationKey): string { return changeText(summary, this.i18n.translate(unit)); }
   hours(value: number | null | undefined): string { return hoursText(value, this.i18n); }
   recordText(record: PersonalRecord): string { return recordText(record, this.i18n); }
 
   ngOnInit(): void {
-    this.open('overview');
+    // A habit for steps, water or sleep leads straight to where they are recorded (P32).
+    this.open(this.route.snapshot.queryParamMap.get('section') === 'lifestyle' ? 'lifestyle' : 'overview');
   }
 
   open(section: Section): void {

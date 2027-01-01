@@ -37,6 +37,8 @@ describe('MyTodayComponent (P24)', () => {
     day('nutrition').flush({ plan: null, entries: [], summary: { completedMeals: 0, plannedMeals: 0, isCompleted: false } });
     http.expectOne('/api/v1/me/check-ins').flush(checkIns);
     await settle();
+    http.expectOne('/api/v1/me/habits').flush([]);
+    await settle();
     const rows = [...root.querySelectorAll('a')];
     expect(rows.map(x => x.getAttribute('href'))).toEqual(['/app/forms/f', '/app/training', '/app/nutrition']);
     expect(rows[1].textContent).toContain('Lower');
@@ -44,7 +46,7 @@ describe('MyTodayComponent (P24)', () => {
   });
 
   it('leaves out a blocked feature and offers no action on a read-only one', async () => {
-    show([{ feature: 'Nutrition', access: 'Blocked' }, { feature: 'Training', access: 'ReadOnly' }]);
+    show([{ feature: 'Nutrition', access: 'Blocked' }, { feature: 'Training', access: 'ReadOnly' }, { feature: 'Progress', access: 'Blocked' }]);
     http.expectNone(x => x.url.includes('/me/nutrition/'));
     day('training').flush(training);
     http.expectOne('/api/v1/me/check-ins').flush({ schedule: null, history: [], resubmitCheckInId: null });

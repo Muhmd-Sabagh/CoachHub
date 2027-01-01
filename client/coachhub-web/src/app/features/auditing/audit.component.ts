@@ -13,7 +13,7 @@ import { AuditRecord, AuditService } from './audit.service';
 const coachEntityTypes = [
   'Client', 'ClientTransfer', 'Subscription', 'Invoice', 'Payment', 'FormDefinition', 'FormSubmission', 'DietPlan', 'Meal', 'WorkoutPlan',
   'WorkoutDay', 'FoodItem', 'FoodItemChange', 'Exercise', 'ExerciseChange', 'Package', 'MediaAsset', 'User', 'UserSession',
-  'CoachClientRules', 'CoachAccessRule', 'ClientHandover', 'Automation', 'AutomationRun', 'AutomationRunStep',
+  'CoachClientRules', 'CoachAccessRule', 'ClientHandover', 'Automation', 'AutomationRun', 'AutomationRunStep', 'Habit', 'HabitLog',
 ];
 const adminEntityTypes = [
   'Coach', 'User', 'UserSession', 'FoodItem', 'Exercise', 'TestDefinition', 'FoodCategory', 'ExerciseCategory', 'Equipment', 'MuscleGroup',
