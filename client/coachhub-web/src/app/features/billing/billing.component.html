@@ -44,7 +44,7 @@
                 @if (payment.reference) { <small class="block" translate="no">{{ payment.reference }}</small> }
                 @for (refund of payment.refunds; track refund.id) {
                   <small class="block">{{ 'billing.refundLine' | translate: { amount: (refund.amount | localNumber: '1.2-2'), date: (refund.recordedAt | localDate: 'd MMM y') } }}</small>
-                  <small class="block" translate="no">{{ refund.reason }}</small>
+                  <small class="block" translate="no"><bdi>{{ refund.reason }}</bdi></small>
                 }
                 @if (refundable(payment) > 0) { <button type="button" class="link-button danger" (click)="startRefund(item, payment)">{{ 'billing.refund' | translate }}</button> }
               </div>

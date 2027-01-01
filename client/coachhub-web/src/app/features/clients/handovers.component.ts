@@ -21,7 +21,7 @@ import { HandoverService, Handovers, IncomingHandover, OfferedHandover } from '.
             <div>
               <strong translate="no">{{ item.clientName }}</strong>
               <span>{{ 'handover.from' | translate }} <span translate="no">{{ item.fromCoachName }}</span></span>
-              @if (item.message) { <p translate="no">{{ item.message }}</p> }
+              @if (item.message) { <p translate="no"><bdi>{{ item.message }}</bdi></p> }
               <small class="muted">{{ 'handover.answerBy' | translate: { date: (item.expiresAt | localDate: 'd MMM y') } }}</small>
             </div>
             <div class="form-actions">

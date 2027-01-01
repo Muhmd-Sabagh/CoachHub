@@ -30,7 +30,7 @@ import {
       <div #scroller class="messages" role="log" aria-live="polite" [attr.aria-label]="'chat.conversationWith' | translate: { name: otherName() }">
         @for (m of messages(); track m.id) {
           <div class="bubble" [class.mine]="m.sender === me()">
-            @if (m.text) { <p translate="no">{{ m.text }}</p> }
+            @if (m.text) { <p translate="no" dir="auto">{{ m.text }}</p> }
             @for (a of m.attachments; track a.mediaId) {
               <button type="button" class="attachment" (click)="openFile(a)"><app-icon name="clip" [size]="18" /> <bdi translate="no">{{ a.fileName }}</bdi>&ngsp;<small><bdi>{{ size(a.sizeBytes) }}</bdi></small></button>
             }

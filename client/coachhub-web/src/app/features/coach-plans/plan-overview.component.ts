@@ -41,7 +41,7 @@ import { CoachPayment, CoachPlan } from './coach-plans.service';
             <td [attr.data-label]="'coachPlan.amount' | translate" translate="no">{{ p.amount | localNumber: '1.2-2' }} {{ p.currencyCode }}</td>
             <td [attr.data-label]="'coachPlan.period' | translate">@if (p.periodEnd) { {{ 'common.range' | translate: { from: (p.periodStart | localDate: 'd MMM y'), to: (p.periodEnd | localDate: 'd MMM y') } }} } @else { — }</td>
             <td [attr.data-label]="'coachPlan.reference' | translate"><span translate="no">{{ p.reference || '—' }}</span>
-              @if (p.voidedAt) { <small class="block muted">{{ 'coachPlan.voided' | translate: { date: (p.voidedAt | localDate: 'd MMM y') } }} · <span translate="no">{{ p.voidReason }}</span></small> }</td>
+              @if (p.voidedAt) { <small class="block muted">{{ 'coachPlan.voided' | translate: { date: (p.voidedAt | localDate: 'd MMM y') } }} · <span translate="no"><bdi>{{ p.voidReason }}</bdi></span></small> }</td>
             @if (canVoid()) { <td class="actions">@if (!p.voidedAt) { <button type="button" class="link-button danger" (click)="voidPayment.emit(p)">{{ 'coachPlan.void' | translate }}</button> }</td> }
           </tr>
         } @empty { <tr><td [attr.colspan]="canVoid() ? 5 : 4" class="table-message">{{ 'coachPlan.noPayments' | translate }}</td></tr> }

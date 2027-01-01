@@ -49,7 +49,7 @@ import { ClientFile, ClientFilesService, fileKind } from './client-files.service
               <div class="file">
                 <span class="kind">{{ kindLabel(f.contentType) | translate }}</span>
                 <div class="info"><strong translate="no"><bdi>{{ f.title }}</bdi></strong>
-                  @if (f.description) { <span translate="no">{{ f.description }}</span> }
+                  @if (f.description) { <span translate="no"><bdi>{{ f.description }}</bdi></span> }
                   <small class="muted"><bdi translate="no">{{ f.fileName }}</bdi> · <bdi>{{ size(f.sizeBytes) }}</bdi> · <bdi>{{ f.sharedAt | localDate: 'd MMM y' }}</bdi></small></div>
                 <div class="actions">
                   <button type="button" class="button button-secondary" (click)="open(f)">{{ 'files.open' | translate }}</button>

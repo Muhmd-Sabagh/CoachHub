@@ -51,7 +51,7 @@ import {
               <strong translate="no"><bdi>{{ exerciseName(e) }}</bdi></strong>
               @if (e.block !== 'Main') { <small class="badge">{{ (e.block === 'WarmUp' ? 'training.warmUp' : 'training.coolDown') | translate }}</small> }
               @if (e.planned.length) { <small class="muted block">{{ summary(e.planned) }}</small> }
-              @if (e.plannedNotes) { <small class="muted block" translate="no">{{ e.plannedNotes }}</small> }
+              @if (e.plannedNotes) { <small class="muted block" translate="no"><bdi>{{ e.plannedNotes }}</bdi></small> }
             </div>
             <div class="exercise-actions">
               <button class="link-button" type="button" (click)="toggleHistory(e)">{{ (historyFor() === e.exerciseId ? 'training.close' : 'training.history') | translate }}</button>

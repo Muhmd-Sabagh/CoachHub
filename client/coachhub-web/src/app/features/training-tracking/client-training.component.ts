@@ -147,7 +147,7 @@ import {
           @if (session()?.id === w.id) {
             @if (session(); as s) {
               <li class="session-detail">
-                @if (s.notes) { <p translate="no">“{{ s.notes }}”</p> }
+                @if (s.notes) { <p translate="no">“<bdi>{{ s.notes }}</bdi>”</p> }
                 @for (r of s.records; track r.id) { <p class="pr">🏆 {{ record(r) }}</p> }
                 <div class="table-scroll"><table>
                   <thead><tr><th>{{ 'coachTraining.exercise' | translate }}</th><th>{{ 'coachTraining.prescribed' | translate }}</th><th>{{ 'coachTraining.logged' | translate }}</th><th>{{ 'coachTraining.volumeKg' | translate }}</th></tr></thead>

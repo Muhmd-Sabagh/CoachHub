@@ -14,7 +14,7 @@ import { HandoverService, MyHandover } from '../clients/handover.service';
     @for (item of handovers(); track item.id) {
       <section class="card workbench handover">
         <h2>{{ 'client.handover.title' | translate }} <span translate="no">{{ item.toCoachName }}</span></h2>
-        @if (item.message) { <blockquote><p translate="no">{{ item.message }}</p><footer class="muted" translate="no">{{ item.fromCoachName }}</footer></blockquote> }
+        @if (item.message) { <blockquote><p translate="no"><bdi>{{ item.message }}</bdi></p><footer class="muted" translate="no">{{ item.fromCoachName }}</footer></blockquote> }
         @if (item.status === 'AwaitingClient') {
           <ul>
             <li>{{ 'client.handover.sees' | translate }}</li>

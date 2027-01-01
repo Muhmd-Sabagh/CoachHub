@@ -33,7 +33,7 @@ interface Draft { testId: string; resultId: string | null; date: string; value: 
             @if (t.results[0]?.classification; as c) { <span class="badge" [class.ok]="c === 'Good'" [class.alert]="c === 'Poor'">{{ c | enumLabel: 'testClassification' }}</span> }
           </div>
           @if (t.definition; as def) {
-            @if (instructions(def); as text) { <p class="instructions" translate="no">{{ text }}</p> }
+            @if (instructions(def); as text) { <p class="instructions" translate="no"><bdi>{{ text }}</bdi></p> }
             <small class="muted">{{ cutOffs(def) }}</small>
             @if (def.videoMediaId) { <app-media-video [mediaId]="def.videoMediaId" [label]="def | localName" /> }
             @if (def.youTubeUrl) { <a [href]="def.youTubeUrl" target="_blank" rel="noopener">{{ 'tests.watch' | translate }}</a> }
@@ -65,7 +65,7 @@ interface Draft { testId: string; resultId: string | null; date: string; value: 
                   <span><strong>{{ r.value | localNumber: '1.0-2' }} {{ unit(r.unit) }}</strong> · {{ r.date | localDate: 'd MMM y' }}
                     @if (r.classification) { · {{ r.classification | enumLabel: 'testClassification' }} }
                     @if (r.recordedBy === 'Coach') { <small class="muted">{{ 'tests.byCoach' | translate }}</small> }</span>
-                  @if (r.notes) { <small class="muted block" translate="no">{{ r.notes }}</small> }
+                  @if (r.notes) { <small class="muted block" translate="no"><bdi>{{ r.notes }}</bdi></small> }
                   @if (r.recordedBy === 'Client') {
                     <span class="actions">
                       <button type="button" class="link-button" (click)="editResult(t, r)">{{ 'tests.edit' | translate }}</button>
