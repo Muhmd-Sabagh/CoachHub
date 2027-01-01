@@ -14,7 +14,7 @@ import { Habit, HabitDay, habitAmount } from './habits.service';
       <span class="muted">{{ 'habits.best' | translate: { count: p.bestStreak } }}</span>
       @if (p.recentPercent !== null) { <span class="muted">{{ 'habits.recent' | translate: { percent: p.recentPercent } }}</span> }</p>
     @if (days().length) {
-      <ol [attr.aria-label]="'habits.days' | translate">
+      <ol [class.week]="pickable()" [attr.aria-label]="'habits.days' | translate">
         @for (day of days(); track day.date) {
           <li>
             @if (pickable() && day.state !== 'Off') {
@@ -39,7 +39,9 @@ import { Habit, HabitDay, habitAmount } from './habits.service';
     ol > li { display: grid; justify-items: center; gap: 2px; }
     ol small { color: var(--gray-500); font-size: 12px; }
     .day { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--gray-200); border-radius: 8px; background: transparent; color: var(--gray-500); font-size: 13px; }
-    button.day { width: 40px; height: 40px; cursor: pointer; }
+    .week { display: grid; grid-template-columns: repeat(7, minmax(0, 52px)); }
+    .week .day { width: 100%; height: 40px; }
+    button.day { cursor: pointer; }
     .day.Done { background: var(--success-soft); border-color: var(--success); color: var(--success); font-weight: 700; }
     .day.Missed { border-color: var(--gray-500); text-decoration: line-through; }
     .day.Open { border: 2px dashed var(--brand-ink); color: var(--brand-ink); }

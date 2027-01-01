@@ -45,10 +45,11 @@ import { Habit, HabitDay, HabitsService, habitAmount } from './habits.service';
                   } @else if (habit.isTracked) {
                     <a class="button button-secondary" routerLink="/app/progress" [queryParams]="{ section: 'lifestyle' }">{{ 'habits.record' | translate }}</a>
                   } @else {
-                    <form (submit)="$event.preventDefault(); saveAmount(habit, d, amount.value)">
+                    <!-- Another day is another form, so a number typed for one day never stays for the next. -->
+                    @for (one of [d]; track one.date) { <form (submit)="$event.preventDefault(); saveAmount(habit, d, amount.value)">
                       <input #amount type="number" inputmode="decimal" min="0" max="100000" step="any" [value]="d.value ?? ''" [attr.aria-label]="'habits.amountFor' | translate: { name: habit.name }" />
                       <button class="button button-secondary" [disabled]="busy() === habit.id">{{ 'habits.save' | translate }}</button>
-                    </form>
+                    </form> }
                   }
                 }
               }
