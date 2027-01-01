@@ -30,10 +30,10 @@ Older test scripts still expected what P25, P28 and P29 changed on purpose (the 
 - `IgnoreQueryFilters`: the new uses return counts or yes/no, or read catalogue entries by the ids of a plan the caller may open. Each is a query of its own.
 - `ISystemWork` has one user, the receiving side of a handover, which checks the coach itself.
 - No anonymous endpoint and no raw SQL were added.
-- NuGet: no known vulnerabilities. npm: one, see below.
+- NuGet: no known vulnerabilities. npm: one, fixed since (see below).
 
 ## Open
 
-- **`ws` 7.5.15 (npm, high).** SignalR's client uses it in Node only, so it isn't in the web app that browsers load. The fix, 7.5.16, is two weeks old on 2027-01-01, and the project waits that long before taking a package. Update it before the release commit.
+- **`ws` (npm, high): fixed.** Updated to 7.5.16 on 2027-01-01, once it was two weeks old. SignalR's client uses it in Node only, so it was never in the web app that browsers load.
 - **Memory on the host.** The total comes close to 512 MB. MonsterASP says it counts private memory, which leaves room; [MONSTERASP.md](../../deployment/MONSTERASP.md) has the staging check.
 - **Staging and sign-off** need the owner: the hosting plan, domain and email, then [PRODUCTION_SIGNOFF.md](../../deployment/PRODUCTION_SIGNOFF.md). Windows and IIS, real email, WhatsApp and real phones were not tested here.
