@@ -13,7 +13,6 @@ using CoachHub.Domain.GroupMessages;
 using CoachHub.Infrastructure.Persistence;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CoachHub.IntegrationTests.GroupMessages;
