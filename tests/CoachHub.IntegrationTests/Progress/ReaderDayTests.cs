@@ -2,17 +2,22 @@ using System.Net.Http.Json;
 using CoachHub.API.Common.Localization;
 using CoachHub.Application.Auth;
 using CoachHub.Application.Clients;
+using CoachHub.Application.Dashboards;
 using CoachHub.Application.FoodTracking;
 using CoachHub.Application.Progress;
 using CoachHub.Application.ReferenceData;
+using CoachHub.Domain.Auditing;
+using CoachHub.Domain.Auth;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.DietPlanning;
+using CoachHub.Infrastructure.Persistence;
 using CoachHub.IntegrationTests.Auth;
 using CoachHub.IntegrationTests.Persistence;
 using CoachHub.IntegrationTests.ReferenceData;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CoachHub.IntegrationTests.Progress;
@@ -73,6 +78,35 @@ public sealed class ReaderDayTests(CoachHubSqlApiFactory factory) : IClassFixtur
             new SubscriptionInput(package.Id, CairoDay, 1, 100, currency.Id, null, 0)));
         Assert.Equal(SubscriptionStatus.Active, subscription.Status);
         Assert.Contains((await coach.GetFromJsonAsync<Page>("/api/v1/clients?subscriptionStatus=Active"))!.Items, x => x.Id == client.Id);
+    }
+
+    [Fact]
+    public async Task Work_done_after_midnight_counts_on_that_day()
+    {
+        await using var night = Night();
+        var coachId = await night.CreateCoachAsync();
+        var coach = InCairo((await night.CreateSignedInAccountAsync(AuthRoles.Coach, coachId)).Http);
+        var client = await ReadAsync<ClientResponse>(await coach.PostAsJsonAsync("/api/v1/clients", new ClientCreateInput("Late worker", null, null, null)));
+        var portal = InCairo((await night.CreateSignedInAccountAsync(AuthRoles.Client, coachId, client.Id)).Http);
+        (await portal.PutAsJsonAsync($"/api/v1/me/progress/steps/{CairoDay:yyyy-MM-dd}", new StepsInput(9000))).EnsureSuccessStatusCode();
+        // Everything recorded so far happened at 22:50 UTC.
+        using (var scope = night.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CoachHubDbContext>();
+            var at = new DateTimeOffset(UtcDay, new TimeOnly(22, 50), TimeSpan.Zero);
+            await db.Set<AuditEntry>().IgnoreQueryFilters().ExecuteUpdateAsync(x => x.SetProperty(entry => entry.OccurredAt, at));
+            await db.Set<UserSession>().ExecuteUpdateAsync(x => x.SetProperty(session => session.CreatedAt, at).SetProperty(session => session.RotatedAt, at));
+        }
+
+        async Task<IReadOnlyList<DailyActivity>> ActivityAsync(HttpClient admin) =>
+            (await admin.GetFromJsonAsync<AdminDashboard>($"/api/v1/dashboard/admin?from={UtcDay:yyyy-MM-dd}&to={CairoDay:yyyy-MM-dd}"))!.UserActivity;
+        var inCairo = await ActivityAsync(InCairo(night.CreateAdminClient()));
+        Assert.Equal([UtcDay, CairoDay], inCairo.Select(x => x.Date));
+        Assert.Equal((0, 0), (inCairo[0].ActiveUsers, inCairo[0].Changes));
+        Assert.True(inCairo[1].ActiveUsers >= 2 && inCairo[1].Changes > 0);
+        Assert.True(Assert.Single(await ActivityAsync(night.CreateAdminClient())).Changes > 0);
+
+        Assert.Equal(CairoDay, (await coach.GetFromJsonAsync<Page>("/api/v1/clients"))!.Items.Single(x => x.Id == client.Id).LastActivityOn);
     }
 
     [Theory]

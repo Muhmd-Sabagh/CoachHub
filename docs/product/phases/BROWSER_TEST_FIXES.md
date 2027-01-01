@@ -11,7 +11,9 @@ The server's "today" was the UTC day. Between midnight and 02:00 in Cairo (03:00
 - Without a valid offset, and in background work, the day is the UTC day (`UtcToday()`). Limits on what may be written keep "up to tomorrow in UTC".
 - Offsets outside −12:00 to +14:00 are ignored. A caller who invents an offset moves "today" by a day at most, which could give a client some hours of access around the start or end of a subscription. Accepted.
 
-**Left as it was.** Moments are still grouped by UTC day: the administrator's activity chart and revenue periods count something done at 00:30 in Cairo on the day before, and PDF "submitted" dates and hourly reminders use UTC.
+**Days of moments (2027-01-01).** The administrator's user activity and usage, the coach's recent activity, "Last activity" and the quiet-client rule also follow the reader's day (`DayOf`, `StartOf`).
+
+**Left as it was.** Revenue periods start and end at midnight UTC, so a payment recorded at 00:30 in Cairo counts on the day before. PDF "submitted" dates and hourly reminders use UTC.
 
 ## Smaller fixes
 

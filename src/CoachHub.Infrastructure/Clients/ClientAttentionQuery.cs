@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using CoachHub.Application.Clients;
+using CoachHub.Application.Common.Models;
 using CoachHub.Domain.CheckIns;
 using CoachHub.Domain.Clients;
 using CoachHub.Domain.FitnessTests;
@@ -34,10 +35,10 @@ internal static class ClientAttentionQuery
     /// Active clients who recorded nothing for the coach's quiet days. Left out: who joined, or first subscribed, within
     /// that time, and who has no running subscription when the coach sells them.
     /// </summary>
-    public static IQueryable<Client> Quiet(this IQueryable<Client> clients, CoachHubDbContext dbContext, DateOnly today)
+    public static IQueryable<Client> Quiet(this IQueryable<Client> clients, CoachHubDbContext dbContext, TimeProvider time, DateOnly today)
     {
         var activity = Activity(dbContext);
-        var midnight = new DateTimeOffset(today.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var midnight = time.StartOf(today);
         return clients.Where(client => client.IsActive)
             .Select(client => new
             {
@@ -54,7 +55,7 @@ internal static class ClientAttentionQuery
     }
 
     public static async Task<IReadOnlyDictionary<Guid, ClientAttention>> RunAsync(
-        CoachHubDbContext dbContext, IReadOnlyCollection<Guid> clientIds, DateOnly today, CancellationToken cancellationToken)
+        CoachHubDbContext dbContext, TimeProvider time, IReadOnlyCollection<Guid> clientIds, DateOnly today, CancellationToken cancellationToken)
     {
         if (clientIds.Count == 0) return new Dictionary<Guid, ClientAttention>();
         var clients = dbContext.Set<Client>().AsNoTracking().Where(x => clientIds.Contains(x.Id));
@@ -63,11 +64,11 @@ internal static class ClientAttentionQuery
             x.Id, EndsOn = x.Subscriptions.Where(s => s.CoachId == x.CoachId).Max(s => (DateOnly?)s.EndDate)
         }).ToDictionaryAsync(x => x.Id, x => x.EndsOn, cancellationToken);
         var endsSoon = (await clients.EndsSoon(dbContext, today).Select(x => x.Id).ToArrayAsync(cancellationToken)).ToHashSet();
-        var quiet = (await clients.Quiet(dbContext, today).Select(x => x.Id).ToArrayAsync(cancellationToken)).ToHashSet();
+        var quiet = (await clients.Quiet(dbContext, time, today).Select(x => x.Id).ToArrayAsync(cancellationToken)).ToHashSet();
         var last = await Activity(dbContext).Where(x => clientIds.Contains(x.ClientId)).GroupBy(x => x.ClientId)
             .Select(x => new { ClientId = x.Key, At = x.Max(a => a.At) }).ToDictionaryAsync(x => x.ClientId, x => x.At, cancellationToken);
         return endsOn.ToDictionary(x => x.Key, x => new ClientAttention(x.Value, endsSoon.Contains(x.Key),
-            last.TryGetValue(x.Key, out var at) ? DateOnly.FromDateTime(at.UtcDateTime) : null, quiet.Contains(x.Key)));
+            last.TryGetValue(x.Key, out var at) ? time.DayOf(at) : null, quiet.Contains(x.Key)));
     }
 
     /// <summary>
