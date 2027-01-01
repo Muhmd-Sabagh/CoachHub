@@ -27,8 +27,8 @@ import { Habit, HabitsService, habitAmount } from './habits.service';
             <p class="muted">{{ habit.kind | enumLabel: 'habitKind' }}@if (habit.kind !== 'CheckOff') { · <span translate="no">{{ target(habit) }}</span> } · {{ dayNames(habit) }}</p>
             <p class="muted">{{ (habit.hasEnded ? 'habits.endedOn' : habit.endsOn ? 'habits.until' : 'habits.since') | translate: { date: ((habit.endsOn ?? habit.startsOn) | localDate: 'd MMM y') } }}</p></div>
           <div class="actions">
-            @if (!habit.hasEnded) { <button type="button" class="link-button" [attr.aria-label]="'habits.editNamed' | translate: { name: habit.name }" (click)="edit(habit)">{{ 'common.edit' | translate }}</button> }
-            @if (habit.isTracked || !habit.progress.doneDays) { <button type="button" class="link-button danger" [attr.aria-label]="'habits.deleteNamed' | translate: { name: habit.name }" [disabled]="busy()" (click)="remove(habit)">{{ 'common.delete' | translate }}</button> }
+            @if (!habit.hasEnded) { <button type="button" class="link-button" translate="no" [attr.aria-label]="'habits.editNamed' | translate: { name: habit.name }" (click)="edit(habit)">{{ 'common.edit' | translate }}</button> }
+            @if (habit.isTracked || !habit.progress.doneDays) { <button type="button" class="link-button danger" translate="no" [attr.aria-label]="'habits.deleteNamed' | translate: { name: habit.name }" [disabled]="busy()" (click)="remove(habit)">{{ 'common.delete' | translate }}</button> }
           </div></header>
         <app-habit-progress [habit]="habit" />
       </section>

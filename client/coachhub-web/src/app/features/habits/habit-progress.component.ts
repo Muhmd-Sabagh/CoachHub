@@ -18,8 +18,8 @@ import { Habit, HabitDay, habitAmount } from './habits.service';
         @for (day of days(); track day.date) {
           <li>
             @if (pickable() && day.state !== 'Off') {
-              <button type="button" [class]="'day ' + day.state" [class.chosen]="day.date === chosen()" [attr.aria-pressed]="day.date === chosen()" [attr.aria-label]="describe(day)" [title]="describe(day)" (click)="pick.emit(day.date)">{{ day.date | localDate: 'd' }}</button>
-            } @else { <span [class]="'day ' + day.state" role="img" [attr.aria-label]="describe(day)" [title]="describe(day)">{{ day.date | localDate: 'd' }}</span> }
+              <button type="button" [class]="'day ' + day.state" [class.chosen]="day.date === chosen()" [attr.aria-pressed]="day.date === chosen()" translate="no" [attr.aria-label]="describe(day)" [title]="describe(day)" (click)="pick.emit(day.date)">{{ day.date | localDate: 'd' }}</button>
+            } @else { <span [class]="'day ' + day.state" role="img" translate="no" [attr.aria-label]="describe(day)" [title]="describe(day)">{{ day.date | localDate: 'd' }}</span> }
             @if (pickable()) { <small aria-hidden="true">{{ day.date | localDate: 'EEE' }}</small> }
           </li>
         }
