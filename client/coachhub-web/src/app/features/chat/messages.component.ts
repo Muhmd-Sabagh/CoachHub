@@ -34,7 +34,7 @@ import { ChatThreadComponent } from './chat-thread.component';
               <button type="button" class="row" [class.active]="selected() === c.clientId" (click)="select(c.clientId)">
                 <span class="line"><strong translate="no">{{ c.clientName }}</strong>
                   @if (c.unreadCount) { <span class="badge">{{ c.unreadCount }}</span> }</span>
-                <span class="muted preview">@if (c.lastSender === 'Coach') {{{ 'messages.you' | translate }}}<span translate="no">{{ c.lastMessagePreview }}</span></span>
+                <span class="muted preview">@if (c.lastSender === 'Coach') { <span>{{ 'messages.you' | translate }}</span> }<bdi translate="no">{{ c.lastMessagePreview }}</bdi></span>
                 <small class="muted">{{ c.lastMessageAt | localDate: 'd MMM, HH:mm' }}</small>
               </button>
             </li>
@@ -60,7 +60,9 @@ import { ChatThreadComponent } from './chat-thread.component';
     .row { display: grid; gap: 2px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: start; cursor: pointer; }
     .row.active, .row:hover { background: var(--gray-100); }
     .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .preview { display: flex; gap: 4px; min-width: 0; white-space: nowrap; }
+    /* The message itself is cut, at the end of its own language. */
+    .preview bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .badge { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--brand); color: var(--on-brand); font-size: 0.75rem; text-align: center; }
     .empty, .placeholder { padding: 12px; }
     .back { display: none; }
