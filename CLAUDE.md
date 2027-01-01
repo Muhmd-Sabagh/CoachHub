@@ -213,7 +213,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
 - **PDFs** carry the coach's brand (`PdfBrand`, colours through `PdfColors`) and lay Arabic pages out right to left (`PdfLayout`); write signed numbers and ranges through `PdfLayout.Figure`.
 - **Concurrent saves:** a taken unique value, a stale row or a deadlock answers 409 (`DatabaseConflicts`), never 500. A foreign key that refuses a save is still a 500, so check references and deletes in the service first.
 - **Calculations** belong in Application or Domain as pure, unit-tested code. That covers BMR/TDEE, macro modes, volume, e1RM and adherence. Formulas that must be swappable sit behind a strategy (for example, e1RM uses Epley by default). Coefficients come from coach or platform settings, not constants.
-- **Today:** use `timeProvider.Today()` (`ReaderDay`), the day where the reader is; the web app sends its UTC offset with each request (`ReaderTimeProvider`). `UtcToday()` is only for background work and for limits on what may be written. In the web app never take a day from `toISOString()`. See `docs/product/phases/BROWSER_TEST_FIXES.md`.
+- **Today:** use `timeProvider.Today()` (`ReaderDay`), the day where the reader is, and `DayOf`/`StartOf` to group stored moments by day; the web app sends its UTC offset with each request (`ReaderTimeProvider`). `UtcToday()` is only for background work and for limits on what may be written. In the web app never take a day from `toISOString()`. See `docs/product/phases/BROWSER_TEST_FIXES.md`.
 - **Mobile first:** client-facing Angular screens must work at phone width first.
 - **Media and videos (P20)** — see `docs/product/phases/P20_COMPLETION.md`.
   - Every JPEG, PNG and WebP upload goes through `IImageProcessor` (`SkiaImageProcessor`): metadata stripped, orientation applied, longest side capped. Never store an image around `MediaService`.
@@ -235,7 +235,7 @@ Modules are **folders repeated in each layer** (Clients, DietPlanning, WorkoutPl
     - CSV column names go through `CsvHeaders.Localize`; values stay machine-readable.
     - Text the code builds itself (notifications, access refusals, calendar titles) uses `Messages.Text(code, language, …)`.
     - Pass a domain `ArgumentException` on through `DomainValidation` (`Run` or `MessageOf`), never `exception.Message`: .NET adds the parameter name to it.
-  - Notifications are written in each recipient's language (`NoticeText`).
+    - Notifications are written in each recipient's language (`NoticeText`).
   - **Formats.** Arabic uses Western digits and the Gregorian calendar (`UiCulture.Formatting`, Angular's `ar` locale). Write Arabic counts as "label: number" unless a plural entry covers them.
 
 ## Current state vs target

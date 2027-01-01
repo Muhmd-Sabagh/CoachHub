@@ -27,7 +27,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoachHub.Infrastructure.Clients;
 
-public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepository
+public sealed class ClientRepository(CoachHubDbContext dbContext, TimeProvider timeProvider) : IClientRepository
 {
     public async Task<PagedResult<Client>> ListAsync(
         ClientQuery query,
@@ -55,7 +55,7 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
         if (query.SubscriptionStatus is { } subscriptionStatus)
             clients = WithSubscriptionStatus(clients, subscriptionStatus, today);
         if (query.EndsSoon == true) clients = clients.EndsSoon(dbContext, today);
-        if (query.Quiet == true) clients = clients.Quiet(dbContext, today);
+        if (query.Quiet == true) clients = clients.Quiet(dbContext, timeProvider, today);
 
         IOrderedQueryable<Client> sorted = query.SortBy switch
         {
@@ -124,7 +124,7 @@ public sealed class ClientRepository(CoachHubDbContext dbContext) : IClientRepos
 
     public Task<IReadOnlyDictionary<Guid, ClientAttention>> AttentionAsync(
         IReadOnlyCollection<Guid> clientIds, DateOnly today, CancellationToken cancellationToken) =>
-        ClientAttentionQuery.RunAsync(dbContext, clientIds, today, cancellationToken);
+        ClientAttentionQuery.RunAsync(dbContext, timeProvider, clientIds, today, cancellationToken);
 
     public Task<IReadOnlyDictionary<Guid, SubscriptionPaymentState>> SubscriptionPaymentsAsync(
         IReadOnlyCollection<Guid> subscriptionIds, CancellationToken cancellationToken) =>

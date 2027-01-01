@@ -1,3 +1,4 @@
+using CoachHub.Application.Common.Models;
 using CoachHub.Application.Dashboards;
 using CoachHub.Application.Notifications;
 using CoachHub.Domain.Assessments;
@@ -30,7 +31,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoachHub.Infrastructure.Dashboards;
 
-public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboardRepository
+public sealed class DashboardRepository(CoachHubDbContext dbContext, TimeProvider timeProvider) : IDashboardRepository
 {
     private const int RecentActivityCount = 15;
 
@@ -76,7 +77,7 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
 
         return new CoachFigures(new ClientCounts(total, active, total - active), statuses, checkIns, expired, recent,
             await clients.EndsSoon(dbContext, today).CountAsync(cancellationToken),
-            await clients.Quiet(dbContext, today).CountAsync(cancellationToken), unread,
+            await clients.Quiet(dbContext, timeProvider, today).CountAsync(cancellationToken), unread,
             overdue.Select(x => new OverdueInvoiceLine(x.CurrencyId, x.Code, x.Count, x.Balance)).ToArray());
     }
 
@@ -88,7 +89,7 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
             .OrderByDescending(x => x.OccurredAt).Take(RecentActivityWindow)
             .Select(x => new { x.OccurredAt, x.ActorUserId, x.ActorDisplayName, x.ActorKind, x.EntityType, x.Operation, x.ClientId })
             .ToArrayAsync(cancellationToken);
-        var items = audit.GroupBy(x => (x.ActorKind, x.ActorUserId, x.ClientId, x.EntityType, x.Operation, x.OccurredAt.UtcDateTime.Date))
+        var items = audit.GroupBy(x => (x.ActorKind, x.ActorUserId, x.ClientId, x.EntityType, x.Operation, timeProvider.DayOf(x.OccurredAt)))
             .Select(x => (Last: x.First(), Count: x.Count())).Take(RecentActivityCount).ToArray();
         var ids = items.Where(x => x.Last.ClientId is not null).Select(x => x.Last.ClientId!.Value).Distinct().ToArray();
         var names = await clients.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
@@ -98,21 +99,26 @@ public sealed class DashboardRepository(CoachHubDbContext dbContext) : IDashboar
 
     public async Task<AdminDashboard> AdminAsync(DateOnly from, DateOnly to, DateOnly today, CancellationToken cancellationToken)
     {
-        var start = new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var end = new DateTimeOffset(to.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var start = timeProvider.StartOf(from);
+        var end = timeProvider.StartOf(to.AddDays(1));
+        // Times are stored in UTC; moved by the reader's offset, their date is the day on the reader's calendar.
+        var offset = start.Offset.TotalMinutes;
         var clients = All<Client>();
         var coaches = dbContext.Set<Coach>().AsNoTracking();
 
         // Activity: accounts that signed in (a session started or refreshed) or changed something (the audit trail).
         var sessionDays = await dbContext.Set<UserSession>().AsNoTracking()
             .Where(x => x.CreatedAt >= start && x.CreatedAt < end)
-            .Select(x => new { x.UserId, x.CreatedAt.Year, x.CreatedAt.Month, x.CreatedAt.Day }).Distinct().ToArrayAsync(cancellationToken);
+            .Select(x => new { x.UserId, At = x.CreatedAt.AddMinutes(offset) })
+            .Select(x => new { x.UserId, x.At.Year, x.At.Month, x.At.Day }).Distinct().ToArrayAsync(cancellationToken);
         var refreshDays = await dbContext.Set<UserSession>().AsNoTracking()
             .Where(x => x.RotatedAt != null && x.RotatedAt >= start && x.RotatedAt < end)
-            .Select(x => new { x.UserId, x.RotatedAt!.Value.Year, x.RotatedAt.Value.Month, x.RotatedAt.Value.Day }).Distinct().ToArrayAsync(cancellationToken);
+            .Select(x => new { x.UserId, At = x.RotatedAt!.Value.AddMinutes(offset) })
+            .Select(x => new { x.UserId, x.At.Year, x.At.Month, x.At.Day }).Distinct().ToArrayAsync(cancellationToken);
         var auditDays = await All<AuditEntry>()
             .Where(x => x.OccurredAt >= start && x.OccurredAt < end)
-            .GroupBy(x => new { x.ActorUserId, x.OccurredAt.Year, x.OccurredAt.Month, x.OccurredAt.Day })
+            .Select(x => new { x.ActorUserId, At = x.OccurredAt.AddMinutes(offset) })
+            .GroupBy(x => new { x.ActorUserId, x.At.Year, x.At.Month, x.At.Day })
             .Select(x => new { x.Key.ActorUserId, x.Key.Year, x.Key.Month, x.Key.Day, Changes = x.Count() }).ToArrayAsync(cancellationToken);
         var active = sessionDays.Select(x => (x.UserId, Day: new DateOnly(x.Year, x.Month, x.Day)))
             .Concat(refreshDays.Select(x => (x.UserId, Day: new DateOnly(x.Year, x.Month, x.Day))))
